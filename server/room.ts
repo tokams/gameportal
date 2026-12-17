@@ -6,6 +6,7 @@ import { Deck } from '../games/draw-and-guess/server/words.ts';
 import { ink } from '../games/draw-and-guess/server/board.ts';
 
 const serial = z.number().int().positive();
+export const gameId = 'draw-and-guess';
 export const action = z.discriminatedUnion('type', [
   z.object({ type:z.literal('start') }),
   z.object({ type:z.literal('lobby') }),
@@ -16,6 +17,8 @@ export const action = z.discriminatedUnion('type', [
 export type Action = z.infer<typeof action>;
 export type Peer = { send: (packet: object) => void; end: (reason: string) => void };
 type Seat = { key: string; peer?: Peer; player: Player; left: number };
+type Admission = { name:string } & ({ key:string } | { code:string });
+type NextCode = (previous?: string) => string;
 const token = () => randomBytes(24).toString('base64url');
 
 function invite(origin: string, id: string, now: number) {
@@ -33,10 +36,13 @@ function invite(origin: string, id: string, now: number) {
 }
 
 export class Room {
+  readonly game = gameId;
   readonly id = randomBytes(12).toString('base64url');
   private origin: string;
   private deck = new Deck();
   private invitation: ReturnType<typeof invite> | undefined;
+  private nextCode: NextCode;
+  private lobbyCode: string;
   private display: Seat;
   private seats: Seat[] = [];
   private match?: Match;
@@ -44,8 +50,10 @@ export class Room {
   private idle: number;
   closed = false;
 
-  constructor(origin: string, host: Peer, now: number) {
+  constructor(origin: string, host: Peer, now: number, nextCode: NextCode) {
     this.origin = origin;
+    this.nextCode = nextCode;
+    this.lobbyCode = nextCode();
     this.display = this.makeSeat('display', '', host);
     this.idle = now + 900000;
     this.invitation = invite(origin, this.id, now);
@@ -61,10 +69,14 @@ export class Room {
   private get connected() { return this.seats.filter(s => s.peer); }
   private get canStart() { return !!this.display.peer && this.connected.length >= limits.min; }
 
-  join(key: string, name: string, peer: Peer, now: number) {
+  get code() { return !this.closed && this.invitation ? this.lobbyCode : undefined; }
+
+  join(input: Admission, peer: Peer, now: number) {
     this.tick(now);
-    if (this.closed || !this.display.peer || !this.invitation || this.invitation.key !== key ||
-        now >= this.invitation.expires) return 'Invitation closed. Scan the current code.';
+    if (this.closed || !this.display.peer || !this.invitation ||
+        ('code' in input ? input.code !== this.code : input.key !== this.invitation.key))
+      return 'Invitation closed. Check the TV for a new code.';
+    const {name} = input;
     if (this.seats.length >= limits.max) return 'Room full';
     if (this.seats.some(s => s.player.name.toLowerCase() === name.toLowerCase())) return 'Name taken';
     this.seats.push(this.makeSeat(token().slice(0, 12), name, peer));
@@ -100,6 +112,7 @@ export class Room {
     this.match = undefined;
     this.seats = this.seats.filter(s => s.peer || now - s.left < 60000);
     for (const s of this.seats) s.player.score = 0;
+    this.lobbyCode = this.nextCode(this.lobbyCode);
     this.invitation = invite(this.origin, this.id, now);
     this.idle = now + 900000;
   }
@@ -139,7 +152,7 @@ export class Room {
       phase:'lobby', players:this.seats.map(s => s.player), count:this.connected.length,
       canStart:display && !playing && this.canStart, capacity:limits.max,
       ...(display && this.invitation && this.seats.length < limits.max ?
-        { qr:this.invitation.qr, link:this.invitation.url } : {}),
+        { qr:this.invitation.qr, link:this.invitation.url, code:this.code } : {}),
       ...this.match?.view(seat.player.id, now),
     });
   }

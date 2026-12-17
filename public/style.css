@@ -44,8 +44,8 @@ p, small { color: #d6ceff; }
 small { font-size: .85rem; }
 b, time { color: var(--mint); }
 time { font: bold 1.45rem/1 "Courier New", monospace; }
-button, input { font: inherit; color: inherit; }
-button {
+button, input, .join-link, .back { font: inherit; color: inherit; }
+button, .join-link {
   cursor: pointer;
   padding: .6em 1em;
   background: #272055;
@@ -55,6 +55,12 @@ button {
   box-shadow: 0 .18rem 0 #110c30;
   touch-action: manipulation;
 }
+.join-link, .back { display:grid; place-items:center; min-height:44px; text-decoration:none; }
+.back { color:#d6ceff; background:none; border:0; padding:.4em; box-shadow:none; }
+.back:hover { text-decoration:underline; }
+.options img { width:min(78vw,63cqh); height:auto; border-radius:.8rem; }
+.options .primary, .options .join-link { width:min(76vw,15rem); }
+.catalog .join-link { min-width:11em; }
 button:focus-visible, a:focus-visible { outline: 3px solid #ffdd77; outline-offset: 4px; }
 button:disabled { opacity: .5; cursor: default; }
 button:active:enabled { transform: translateY(2px); }
@@ -137,15 +143,16 @@ body:has(.catalog)::before {
 }
 @media (hover:hover) { button:hover:enabled { filter: brightness(1.1); } }
 @media (max-aspect-ratio: 3/5) {
-  .catalog { padding-top: 7cqh; gap: 4cqh; }
+  .catalog { padding-top: 5cqh; gap: 3cqh; }
   .catalog h1 { width: 86vw; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .catalog { padding-top: 1cqh; }
-  .card { width: min(64vw, 82cqh); font-size: clamp(12px,3.7cqh,18px); }
+  .catalog { padding-top: 1cqh; gap:2cqh; }
+  .card { width: min(64vw, 70cqh); font-size: clamp(12px,3.7cqh,18px); }
   .caption { padding: .42em .65em; }
   .catalog h1 { width: 54cqh; }
   body:has(.catalog)::before { height: 31dvh; }
+  .options img { width:min(60vw,42cqh); }
 }
 
 .center, .roster, .invite, form, .entry, .artist, .tv {
@@ -171,8 +178,9 @@ nav { flex-wrap: wrap; }
   border-radius: .4em;
 }
 .lobby { display:grid; grid-template-columns: 42% 1fr; align-items: center; gap: 4vw; }
-.invite img { display:block; width:min(39vw,68cqh); max-width:100%; border-radius:.5rem; }
-.invite p { line-height:1.5; }
+.invite img { display:block; width:min(39vw,60cqh); max-width:100%; border-radius:.5rem; }
+.invite p { line-height:1.3; }
+.game-code { font:900 min(9cqh,8cqw)/1 monospace; letter-spacing:.06em; white-space:nowrap; }
 .roster { align-items:start; text-align:left; }
 .roster h2 { margin-top: 2cqh; color:var(--mint); }
 .roster nav { justify-content:start; }
@@ -184,6 +192,9 @@ ol li { display:flex; justify-content:space-between; background:#2a2255; padding
 ol li:first-child { background:#453382; }
 form { width:min(90%,21rem); }
 form small { color:#ffb9b4; min-height:1.35em; }
+form small:empty { display:none; }
+#code { font:700 1.4rem/1.2 monospace; letter-spacing:.12em; text-align:center; padding:.5em; }
+#code::placeholder { letter-spacing:normal; font-size:1rem; }
 form input { width:100%; color:var(--ink); padding:.85em; border:3px solid var(--purple); border-radius:.45rem; user-select:text; }
 form button { width:100%; }
 form:focus-within label { color:var(--mint); }
@@ -194,7 +205,8 @@ form:focus-within label { color:var(--mint); }
   .roster { align-items:center; text-align:center; }
   .roster p { display:none; }
   .roster h2 { margin:0; font-size:1em; }
-  .invite img { width:min(35cqh,68vw); }
+  .invite img { width:min(31cqh,68vw); }
+  .game-code { font-size:min(6cqh,12cqw); }
   ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:96%; gap:3px; }
   ul li { font-size:clamp(11px,2.8vw,.9rem); padding:.2em; }
   .roster nav { justify-content:center; }
@@ -203,11 +215,19 @@ form:focus-within label { color:var(--mint); }
   .roster, .invite, .scores { font-size:clamp(12px,4cqh,17px); gap:1.6cqh; }
   .roster h1, .scores h1 { font-size:1.45em; }
   .roster h2 { font-size:1em; margin:0; }
-  .roster p, form label, .center:has(form) .brand { display:none; }
+  .roster p, .center:has(form) .brand { display:none; }
+  form label { position:absolute; clip-path:inset(50%); }
   ul li { font-size:.9em; padding:.2em; }
   ol { grid-template-columns:1fr 1fr; width:92%; }
   form { gap:4px; }
   form input { padding:.5em; }
+  #code { padding:.3em; }
+}
+@container (height < 320px) {
+  .center:has(form) h1 { display:none; }
+  form { display:grid; grid-template-columns:1fr 1fr; width:min(96%,26rem); }
+  form input, form small { grid-column:1/-1; min-width:0; }
+  .options img { display:none; }
 }
 .tv { gap:1.4cqh; }
 .tv header, .tv footer { width:100%; }

@@ -6,7 +6,11 @@ One unprivileged Node 24 process executes TypeScript, serves the local game clie
 
 ## Ownership
 
-A create request opens a display-owned room. The display credential lives in its tab's memory. Only the display receives the rotating two-minute invitation, which travels in a URL fragment. A `/join` controller exchanges it over the secure WebSocket, removes the fragment and saves its distinct player key in tab session storage. A reconnect replaces the old socket for that identity. Starting a match invalidates the invitation. Returning to the lobby issues a new one.
+A create request opens a display-owned room. The display credential lives in its tab's memory. Only the display receives the rotating two-minute QR invitation and a six-digit code. The QR key travels in a URL fragment. The manual code stays stable through QR rotations, supports leading zeros and is unique among open lobbies. Starting a match or closing the room invalidates both invitations. Returning to the lobby issues a new pair.
+
+The portal resolves manual codes against at most 24 rooms, restricting the lookup to the selected game when supplied. After five failed lookups per address in a rolling minute, further code lookups from that address wait until a miss expires. QR and resume remain available. A short code is intended for sharing in the room. Anyone with it can claim an available seat before the host starts.
+
+Both entry paths submit a name and invitation over the secure WebSocket and use the same room admission checks. The controller removes invitation details from the address bar and saves its distinct player key in tab session storage. A reconnect replaces the old socket for that identity.
 
 The server applies validated actions against a monotonic clock. Each match shuffles the connected roster. The deck spans replays. Each round has a new sequence space and progresses through a three-second countdown, 90 seconds of play and a six-second reveal. Only the first correct guess before expiry scores. Wrong replies are private and tagged by round and attempt. Names are bounded and validated before joining. The server does not persist boards, prompts, guesses or credentials.
 
@@ -16,4 +20,4 @@ Loss of the display, current artist or last guesser pauses play. The timer resum
 
 ## Verification
 
-The game tests exercise prompt privacy, scoring races, expiry and isolation. The browser test decodes the displayed QR and plays two turns with touch emulation. For physical acceptance use a TV or laptop with an iPhone and Android phone on Wi-Fi and cellular. Check swiping, drawing while rotated, keyboard focus after a miss, screen lock and rejoin, a second independent room and replay without scanning again.
+The game tests exercise prompt privacy, scoring races, expiry, throttling and isolation. The browser test checks both code entry paths and plays two turns with a QR player and a code player using touch emulation. For physical acceptance use a TV or laptop with an iPhone and Android phone on Wi-Fi and cellular. Check swiping, drawing while rotated, keyboard focus after a miss, screen lock and rejoin, a second independent room and replay without scanning again.

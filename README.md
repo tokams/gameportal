@@ -1,6 +1,8 @@
 # Gameportal
 
-Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose **Draw & Guess**. Each of 2–8 players scans the QR code, enters a name and taps **Join**. Start from the shared screen. Only the artist's phone gets the word. Guessers type on their phones and watch the shared board. The last letter submits automatically.
+Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose **Draw & Guess** → **Host game**. Each of 2–8 players can scan the QR code or enter the six digits shown below it. On a phone, tap **Join game** on the homepage or choose **Draw & Guess** → **Join with code**. Enter a nickname and tap **Join**.
+
+Start from the shared screen. Only the artist's phone gets the word. Guessers type on their phones and watch the shared board. The last letter submits automatically. The code stays the same until the game starts or the room closes. Returning to the lobby issues a fresh code.
 
 ## Local development
 

@@ -89,27 +89,37 @@ function inbox() {
 
 test('lobby isolation, roster cap, invitation rotation, snapshots and disconnect expiry', () => {
   const host = inbox(), other = inbox();
-  const room = new Room('https://example.org', host.peer, 0);
-  const second = new Room('https://example.org', other.peer, 0);
+  const room = new Room('https://example.org', host.peer, 0, previous => previous ? '123456' : '001234');
+  const second = new Room('https://example.org', other.peer, 0, () => '654321');
+  const code: string = host.latest().code;
+  assert.equal(code, '001234');
   const expired = host.latest().link.split('.')[2];
   room.tick(120001);
-  const invite = host.latest().link.split('.').at(-1);
+  assert.equal(host.latest().code, code);
+  const invite: string = host.latest().link.split('.').at(-1);
   const phones = Array.from({length:9}, inbox);
-  assert.ok(room.join(expired, 'No', phones[0].peer, 120002));
-  assert.ok(second.join(invite, 'No', phones[0].peer, 120003));
+  assert.ok(room.join({key:expired, name:'No'}, phones[0].peer, 120002));
+  assert.ok(second.join({key:invite, name:'No'}, phones[0].peer, 120003));
+  assert.ok(second.join({code, name:'No'}, phones[0].peer, 120004));
   for (let i = 0; i < 8; i++) {
-    assert.equal(room.join(invite, 'P'+i, phones[i].peer, 120010+i), undefined);
+    const name = 'P'+i;
+    assert.equal(room.join(i % 2 ? {key:invite, name} : {code, name}, phones[i].peer, 120010+i), undefined);
+    assert.equal(phones[i].latest().code, undefined);
     if (i === 0) {
+      assert.equal(room.join({key:invite, name:'p0'}, phones[1].peer, 120010), 'Name taken');
       room.dispatch(host.peer, {type:'start'}, 120010);
       assert.equal(host.latest().phase, 'lobby');
     }
   }
   assert.equal(other.latest().count, 0);
-  assert.ok(room.join(invite, 'P8', phones[8].peer, 120060));
+  assert.equal(host.latest().code, undefined);
+  assert.equal(room.join({code, name:'P8'}, phones[8].peer, 120060), 'Room full');
   room.dispatch(phones[0].peer, {type:'start'}, 120070);
   assert.equal(host.latest().phase, 'lobby');
   room.dispatch(host.peer, {type:'start'}, 120100);
-  assert.ok(room.join(invite, 'P8', phones[8].peer, 120110));
+  assert.equal(room.code, undefined);
+  assert.ok(room.join({key:invite, name:'P8'}, phones[8].peer, 120110));
+  assert.ok(room.join({code, name:'P8'}, phones[8].peer, 120110));
   room.tick(123100);
   const artist = phones.find(p => p.latest()?.role === 'artist')!;
   const guesser = phones.find(p => p.latest()?.role === 'guesser')!;
@@ -136,11 +146,46 @@ test('lobby isolation, roster cap, invitation rotation, snapshots and disconnect
   room.disconnect(resumed.peer, 124000);
   room.tick(184001);
   assert.equal(host.latest().phase, 'lobby');
+  assert.notEqual(host.latest().code, code);
+  assert.ok(room.join({code, name:'P8'}, phones[8].peer, 184001));
   room.disconnect(host.peer, 184002);
   room.tick(244002);
   assert.ok(room.closed);
+  assert.equal(room.code, undefined);
   second.tick(900001);
   assert.ok(second.closed);
+});
+
+test('five code misses throttle new sockets from that address without blocking QR joins', async t => {
+  const origin = 'https://gameportal.hereme.no';
+  const server = createPortal(origin,'test').listen(0,'127.0.0.1');
+  t.after(() => { server.close(); });
+  await new Promise(resolve => server.once('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const url = 'ws://127.0.0.1:'+address.port+'/socket';
+  function first(input: object, type = 'session') {
+    const ws = new WebSocket(url, {origin});
+    t.after(() => ws.terminate());
+    return new Promise<Record<string,string>>((resolve,reject) => {
+      ws.on('error', reject);
+      ws.on('open', () => ws.send(JSON.stringify(input)));
+      ws.on('message', raw => {
+        const packet = JSON.parse(raw.toString());
+        if (packet.type === type) resolve(packet);
+      });
+      ws.on('close', (_, reason) => resolve({error:reason.toString()}));
+    });
+  }
+  const view = await first({type:'create',game:'draw-and-guess'}, 'view');
+  assert.match(view.code, /^\d{6}$/);
+  const wrong = view.code === '000000' ? '000001' : '000000';
+  for (let i = 0; i < 5; i++) {
+    assert.match((await first({type:'joinCode',code:wrong,name:'A'})).error, /Code not found/);
+  }
+  assert.match((await first({type:'joinCode',code:view.code,name:'A'})).error, /Too many/);
+  const [room,key] = new URL(view.link).hash.slice(1).split('.');
+  assert.equal((await first({type:'join',room,key,name:'A'})).room, room);
 });
 
 test('socket refuses foreign origins and never serves the word list', async t => {

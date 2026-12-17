@@ -4,6 +4,7 @@ const screen = document.querySelector('#screen');
 const connection = document.querySelector('#connection');
 const notice = document.querySelector('#notice');
 const phone = location.pathname === '/join';
+const selectedGame = new URLSearchParams(location.search).get('game') ?? undefined;
 const [room, key] = location.hash.slice(1).split('.');
 const storageKey = 'gameportal.controller';
 let brush;
@@ -39,7 +40,7 @@ function catalog() {
   screen.append(document.querySelector('#catalog').content.cloneNode(true));
   const cards = [...screen.querySelectorAll('.card')];
   for (const [index, card] of cards.entries()) {
-    card.onclick = () => connect({type:'create', game:card.dataset.game});
+    card.onclick = () => gameOptions(card);
     card.onkeydown = event => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
       event.preventDefault();
@@ -49,19 +50,68 @@ function catalog() {
   cards[0].focus({preventScroll:true});
 }
 
-function join(message = '', name = '') {
+function gameOptions(card) {
+  const game = card.dataset.game;
   reset();
-  screen.innerHTML = `<section class="center">${display}<h1>Draw &amp; Guess</h1>
-    <form><label for="nickname">Your name</label>
+  screen.innerHTML = `<section class="center options">
+    <h1></h1>
+    <button class="primary">Host game</button>
+    <a class="join-link" href="/join?game=${encodeURIComponent(game)}">Join with code</a>
+    <button class="back">Back to catalog</button></section>`;
+  screen.querySelector('h1').textContent = card.querySelector('strong').textContent;
+  screen.querySelector('h1').before(card.querySelector('img').cloneNode());
+  const host = screen.querySelector('.primary');
+  host.onclick = () => connect({type:'create', game});
+  host.focus({preventScroll:true});
+  const choices = [...screen.querySelectorAll('button, a')];
+  for (const [index, choice] of choices.entries()) choice.onkeydown = event => {
+    if (event.key === 'Escape') return catalog();
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    choices[(index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
+  };
+  screen.querySelector('.back').onclick = catalog;
+}
+
+function join(message = '', name = '', code = '') {
+  reset();
+  const manual = !room || !key;
+  const card = [...document.querySelector('#catalog').content.querySelectorAll('.card')]
+    .find(card => card.dataset.game === selectedGame);
+  if (manual && selectedGame && !card) return ended('Game unavailable');
+  screen.innerHTML = `<section class="center">${display}<h1>${manual ? 'Join game' : 'Draw &amp; Guess'}</h1>
+    <form>${manual ? `<label for="code">Game code</label>
+    <input id="code" required inputmode="numeric" autocomplete="off" enterkeyhint="next"
+      pattern="[0-9]{3} ?[0-9]{3}" title="Enter the six digits shown on the TV" placeholder="6-digit code">` : ''}
+    <label for="nickname">Your name</label>
     <input id="nickname" required maxlength="16" autocomplete="nickname" autocorrect="off" placeholder="Nickname">
-    <button class="primary">Join</button><small role="alert"></small></form></section>`;
-  const input = screen.querySelector('input');
+    <small role="alert"></small><button class="primary">Join</button>
+    <a class="back" href="/">Back to catalog</a></form></section>`;
+  if (card) screen.querySelector('h1').textContent = card.querySelector('strong').textContent;
+  const input = screen.querySelector('#nickname');
+  const digits = screen.querySelector('#code');
+  if (digits) {
+    digits.value = code;
+    digits.onkeydown = event => {
+      if (event.key === 'Enter' && digits.validity.valid) {
+        event.preventDefault();
+        input.focus({preventScroll:true});
+      }
+    };
+    if (message !== 'Name taken') digits.focus({preventScroll:true});
+  }
+  if (message === 'Name taken') input.focus({preventScroll:true});
   input.value = name;
   screen.querySelector('small').textContent = message;
   screen.querySelector('form').onsubmit = event => {
     event.preventDefault();
     const name = input.value.trim();
-    if (name) connect({type:'join', room, key, name});
+    if (!name) {
+      screen.querySelector('small').textContent = 'Enter your name.';
+      return input.focus({preventScroll:true});
+    }
+    connect(digits ? {type:'joinCode', code:digits.value.replace(' ', ''), game:selectedGame, name}
+      : {type:'join', room, key, name});
   };
 }
 
@@ -70,7 +120,7 @@ function ended(reason) {
   session = null;
   if (phone) sessionStorage.removeItem(storageKey);
   screen.innerHTML = `<section class="center">${display}<h1></h1>${phone
-    ? '<p>Scan the current code on the TV to join.</p>'
+    ? '<a class="join-link primary" href="/join">Join with code</a><a class="back" href="/">Back to catalog</a>'
     : '<button class="primary">Back to catalog</button>'}</section>`;
   screen.querySelector('h1').textContent = reason;
   if (!phone) screen.querySelector('button').onclick = catalog;
@@ -95,8 +145,8 @@ function lost(ws, reason) {
     if (phone && document.hidden) return;
     retry = setTimeout(() => connect({type:'resume', ...session}), 900);
   } else if (phone) {
-    if (reason && !['Name taken','Check your name or invitation'].includes(reason)) return ended(reason);
-    join(reason || 'Unable to connect. Try again.', ws.nickname);
+    if (!ws.joinCode && reason && !['Name taken','Check your name or invitation'].includes(reason)) return ended(reason);
+    join(reason || 'Unable to connect. Try again.', ws.nickname, ws.joinCode);
   } else {
     screen.innerHTML = '<section class="center"><h1></h1><button class="primary">Retry</button><button>Catalog</button></section>';
     screen.querySelector('h1').textContent = reason || 'Unable to open the room';
@@ -112,6 +162,7 @@ function connect(first) {
   else screen.innerHTML = '<section class="center">Connecting…</section>';
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/socket');
   ws.nickname = first.name;
+  ws.joinCode = first.code;
   socket = ws;
   function arm(ms) {
     clearTimeout(watchdog);
@@ -169,8 +220,10 @@ const lobbyButton = button('lobby', 'Lobby');
 
 function lobby(v) {
   return `<section class="lobby">
-    <div class="invite">${v.qr ? `<a target="_blank" rel="noopener" href="${v.link}" aria-label="Join by phone"><img alt="Scan to join" src="${v.qr}"></a>`
-      : '<h2>Room full</h2>'}<p>Scan with your phone.<br>Enter your name and tap Join.</p></div>
+    <div class="invite">${v.qr ? `<a target="_blank" rel="noopener" href="${v.link}" aria-label="Join by phone"><img alt="Scan to join" src="${v.qr}"></a>
+      <p>Scan or enter this code at<br>${location.host}</p>
+      <b class="game-code">${v.code.slice(0,3)} ${v.code.slice(3)}</b>`
+      : '<h2>Room full</h2>'}</div>
     <div class="roster"><h1>Draw &amp; Guess</h1><p>One person draws. Everyone else guesses.</p>
     <h2>${v.count} player${v.count === 1 ? '' : 's'} connected</h2>
     <ul>${v.players.map(p => `<li class="${p.online ? '' : 'away'}">${p.name}${p.online ? '' : ' · away'}</li>`).join('')}</ul>
@@ -264,4 +317,4 @@ else if (room && key) join();
 else if (sessionStorage.getItem(storageKey)) {
   session = JSON.parse(sessionStorage.getItem(storageKey));
   connect({type:'resume', ...session});
-} else ended('Invitation missing');
+} else join();

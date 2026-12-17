@@ -1,17 +1,21 @@
 import { createServer } from 'node:http';
+import { randomInt } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
-import { action, Room, type Peer } from './room.ts';
+import { action, gameId, Room, type Peer } from './room.ts';
 
 const id = z.string().regex(/^[\w-]{16}$/);
 const key = z.string().regex(/^[\w-]{32}$/);
+const name = z.string().trim().min(1).max(16).regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u);
+const game = z.literal(gameId);
+type Budget = { at:number; count:number; misses:number[] };
 const hello = z.discriminatedUnion('type', [
-  z.object({ type:z.literal('create'), game:z.literal('draw-and-guess') }),
+  z.object({ type:z.literal('create'), game }),
   z.object({ type:z.literal('resume'), room:id, key }),
-  z.object({ type:z.literal('join'), room:id, key, name:z.string().trim().min(1).max(16)
-    .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u) }),
+  z.object({ type:z.literal('join'), room:id, key, name }),
+  z.object({ type:z.literal('joinCode'), code:z.string().regex(/^\d{6}$/), name, game:game.optional() }),
   z.object({ type:z.literal('probe') }),
 ]);
 const mime: Record<string,string> = {
@@ -24,6 +28,16 @@ const files = new Map(readdirSync(root).filter(name => mime[extname(name)]).map(
 
 export function createPortal(origin: string, revision: string) {
   const rooms = new Map<string, Room>();
+  // At most 24 rooms. Use their live state directly so no secondary index can go stale.
+  function byCode(code: string) {
+    for (const room of rooms.values()) if (room.code === code) return room;
+  }
+  function nextCode(previous?: string) {
+    let code: string;
+    do { code = String(randomInt(1000000)).padStart(6, '0'); }
+    while (code === previous || byCode(code));
+    return code;
+  }
   const server = createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -38,7 +52,7 @@ export function createPortal(origin: string, revision: string) {
     res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(files.get(file));
   });
   const sockets = new WebSocketServer({ noServer:true, maxPayload:4096, perMessageDeflate:false });
-  const budgets = new Map<string, { at:number; count:number }>();
+  const budgets = new Map<string, Budget>();
   server.on('upgrade', (request, socket, head) => {
     if (request.url !== '/socket' || request.headers.origin !== origin || sockets.clients.size >= 240) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
@@ -46,17 +60,17 @@ export function createPortal(origin: string, revision: string) {
     }
     const address = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress).split(',').at(-1)!.trim();
     const now = performance.now();
-    const budget = budgets.get(address) ?? {at:now, count:0};
+    const budget = budgets.get(address) ?? {at:now, count:0, misses:[]};
     if (now - budget.at >= 10000) { budget.at = now; budget.count = 0; }
     if (++budget.count > 48 || budgets.size > 4096) {
       socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
       return;
     }
     budgets.set(address, budget);
-    sockets.handleUpgrade(request, socket, head, ws => sockets.emit('connection', ws, request));
+    sockets.handleUpgrade(request, socket, head, ws => connected(ws, budget));
   });
 
-  sockets.on('connection', ws => {
+  function connected(ws: WebSocket, budget: Budget) {
     let room: Room | undefined;
     let windowStart = 0, messages = 0;
     const peer: Peer = {
@@ -107,17 +121,27 @@ export function createPortal(origin: string, revision: string) {
       }
       if (input.type === 'create') {
         if (rooms.size >= 24) return peer.end('All rooms busy. Try again.');
-        room = new Room(origin, peer, now);
+        room = new Room(origin, peer, now, nextCode);
         rooms.set(room.id, room);
         return;
       }
-      room = rooms.get(input.room);
-      if (!room) return peer.end('Session ended');
-      const error = input.type === 'resume' ? room.resume(input.key, peer, now)
-        : room.join(input.key, input.name, peer, now);
-      if (error) peer.end(error);
+      let target: Room | undefined;
+      if (input.type === 'joinCode') {
+        budget.misses = budget.misses.filter(at => now - at < 60000);
+        if (budget.misses.length >= 5) return peer.end('Too many tries. Wait a minute or scan the QR code.');
+        target = byCode(input.code);
+        if (!target || (input.game && input.game !== target.game)) {
+          budget.misses.push(now);
+          return peer.end('Code not found. Check the TV and try again.');
+        }
+      } else target = rooms.get(input.room);
+      if (!target) return peer.end('Session ended');
+      const error = input.type === 'resume' ? target.resume(input.key, peer, now)
+        : target.join(input, peer, now);
+      if (error) return peer.end(error);
+      room = target;
     });
-  });
+  }
 
   const sweep = setInterval(() => {
     const now = performance.now();
@@ -125,7 +149,10 @@ export function createPortal(origin: string, revision: string) {
       room.tick(now);
       if (room.closed) rooms.delete(id);
     }
-    for (const [address, budget] of budgets) if (now - budget.at > 10000) budgets.delete(address);
+    for (const [address, budget] of budgets) {
+      // Keep the address through the connection window plus the 8s handshake deadline.
+      if (now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
+    }
   }, 200);
   server.on('close', () => clearInterval(sweep));
   return server;

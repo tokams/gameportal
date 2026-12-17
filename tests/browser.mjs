@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 import jsQR from 'jsqr';
 import { createPortal } from '../server/main.ts';
 
-test('touch catalog, QR join, live drawing, keyboard, two turns and replay', {timeout:90000}, async t => {
+test('catalog and game code entry, QR, live drawing, keyboard, two turns and replay', {timeout:90000}, async t => {
   const origin = 'http://127.0.0.1:18095';
   const server = createPortal(origin, 'browser-test').listen(18095, '127.0.0.1');
   const browser = await chromium.launch({channel:'chrome'});
@@ -43,21 +43,56 @@ test('touch catalog, QR join, live drawing, keyboard, two turns and replay', {ti
     await swipe('End');
   }
   await remote.locator('.card').tap();
+  await remote.getByText('Host game').tap();
   await remote.locator('.invite a').waitFor();
+  const otherCode = await remote.locator('.game-code').textContent();
+  const direct = await open(origin, phone);
+  await direct.getByText('Join game').tap();
+  await direct.getByLabel('Game code').fill(otherCode.replace(' ',''));
+  await direct.getByLabel('Game code').press('Enter');
+  assert.ok(await direct.locator('#nickname').evaluate(el => el === document.activeElement));
+  await direct.locator('#nickname').fill('Kai');
+  await direct.getByText('Join',{exact:true}).tap();
+  await remote.getByText('Kai').waitFor();
   const tv = await open(origin);
   await tv.keyboard.press('ArrowRight');
+  await tv.keyboard.press('Enter');
+  await tv.getByText('Host game').waitFor();
+  await tv.keyboard.press('ArrowDown');
+  assert.ok(await tv.getByText('Join with code').evaluate(el => el === document.activeElement));
+  await tv.keyboard.press('ArrowUp');
   await tv.keyboard.press('Enter');
   const qr = PNG.sync.read(await tv.locator('.invite img').screenshot());
   const link = jsQR(new Uint8ClampedArray(qr.data), qr.width, qr.height).data;
   assert.equal(link, await tv.locator('.invite a').getAttribute('href'));
   assert.notEqual(link, await remote.locator('.invite a').getAttribute('href'));
+  const code = await tv.locator('.game-code').textContent();
+  assert.match(code,/^\d{3} \d{3}$/);
+  assert.notEqual(code,otherCode);
+  remote.once('dialog', d => d.accept());
+  await remote.getByText('Exit to catalog').tap();
+  await direct.getByText('Room closed').waitFor();
   const players = [];
   for (const name of ['Mia','Leo']) {
-    const page = await open(link,phone);
+    const page = await open(name === 'Mia' ? link : origin,phone);
     players.push(page);
-    await page.locator('#nickname').fill(name);
+    if (name === 'Leo') {
+      await page.locator('.card').tap();
+      await page.getByText('Join with code').tap();
+      const digits = page.getByLabel('Game code');
+      await digits.fill(otherCode);
+      await page.locator('#nickname').fill(name);
+      await page.getByText('Join',{exact:true}).tap();
+      await page.getByText(/Code not found/).waitFor();
+      assert.equal(await page.locator('#nickname').inputValue(),name);
+      await digits.fill(code);
+    } else await page.locator('#nickname').fill(name);
     await page.getByText('Join',{exact:true}).tap();
     await page.getByText('Watch the TV').waitFor();
+    if (name === 'Leo') {
+      await page.reload();
+      await page.getByText('Watch the TV').waitFor();
+    }
     await tv.getByText(name,{exact:true}).waitFor();
     assert.equal(await tv.getByText('Start',{exact:true}).isEnabled(), players.length === 2);
   }
@@ -138,6 +173,7 @@ test('touch catalog, QR join, live drawing, keyboard, two turns and replay', {ti
   await tv.getByText('Lobby').click();
   await tv.getByText('2 players connected').waitFor();
   assert.notEqual(await tv.locator('.invite a').getAttribute('href'),link);
+  assert.notEqual(await tv.locator('.game-code').textContent(),code);
   tv.once('dialog', dialog => dialog.accept());
   await tv.getByText('Exit to catalog').click();
   await tv.locator('.card').waitFor();

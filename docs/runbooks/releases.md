@@ -13,7 +13,7 @@ The release test creates temporary commits, an isolated internal network, a loop
 
 ## Routine application updates
 
-Start from a clean checkout after `npm.cmd ci`, type checks, game and browser tests, and the Docker rehearsal. Run `deploy\deploy-online.ps1 -Action Verify -Apply` before changing the service. Schedule around active matches since a restart ends them. Review `-Action Deploy -Plan` and run `-Action Deploy -Apply` to publish the reviewed commit. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. Confirm QR joining and both roles on the public origin. Leave the gateway untouched.
+Start from a clean checkout after `npm.cmd ci`, type checks, game and browser tests, and the Docker rehearsal. Run `deploy\deploy-online.ps1 -Action Verify -Apply` before changing the service. Schedule around active matches since a restart ends them. Review `-Action Deploy -Plan` and run `-Action Deploy -Apply` to publish the reviewed commit. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. On the public origin, choose **Host game** and verify QR joining and six-digit entry from both the homepage and the game menu. Check both roles and confirm that reopening the lobby issues a different code. Leave the gateway untouched.
 
 ## First installation
 
