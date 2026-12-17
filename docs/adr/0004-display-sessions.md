@@ -18,6 +18,12 @@ The platform owns the code and red Exit game button on the display. A host reque
 
 The display chooses English or Polish. Every revision carries the session locale. Validate paired ICU keys and argument types before serving. Preload all released controllers and translations before opening a connection. No game switch downloads a module. An invalid bundle fails launch and a failed match constructor returns the group to its lobby. Versioned snapshots and match-specific actions keep an old controller from modifying a replacement game.
 
+## Background music
+
+The first confirmed display view starts one local music player. The player survives navigation, match changes and transient disconnects, and releases its stream at session end. Store only the mute preference in browser storage. The media element reports live playback and a display gesture can resume blocked autoplay. No room messages, game timing or controller requests depend on music.
+
+The server inventories public M4As at startup and streams requested byte ranges from disk to keep the music library outside the container's in-memory static cache. The player shuffles without replacement and avoids repeating the last song at a shuffle boundary. Log playback errors, skip stalled or failed tracks and stop automatic retries after a library's worth of consecutive failures. The speaker button allows a manual retry.
+
 ## Draw & Guess
 
 The session owns validated settings and per-seat consent. Admission is locked from launch through results. Adult play requires unanimous private opt-in. A roster change invalidates consent and a decline or exit to the catalog resets the rating to family. No prompt packs are static assets. A match owns scores, a shuffled deck for its filter combination, fair cycles, a private versioned offer and the board. Swapping a word does not advance the round. Accept starts a three-second countdown and Go starts one 90-second deadline. Only the artist sees the prompt before the six-second reveal. With hints off, other views receive no answer structure.

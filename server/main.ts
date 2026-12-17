@@ -6,6 +6,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
 import { action, locale, Room, type Peer } from './room.ts';
 import { catalogs } from './catalog.ts';
+import { serveMusic } from './music.ts';
 import type { Game } from './module.ts';
 
 const id = z.string().regex(/^[\w-]{16}$/);
@@ -47,6 +48,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url!.split('?')[0];
+    if(path==='/music.json' || path.startsWith('/music/')) return serveMusic(path,req,res);
     if (path === '/catalog.json') return res.writeHead(200, {'Content-Type':'application/json'}).end(bundle);
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
       .end(JSON.stringify({ service:'gameportal', revision }));

@@ -10,6 +10,8 @@ Tap the line on your phone to type. Without hints the guess grows from the cente
 
 **Exit game** on the shared screen pauses everyone until the host chooses **Keep playing** or confirms the return to the same lobby. **Games** returns to the catalog. Both keep the group and code. **Reset code** replaces just the invitation. **End session** disconnects everyone.
 
+The shared screen shuffles the nine M4A tracks at 25% volume. Every song plays once before the next shuffle. If the browser blocks autoplay, click or press a key on the display to start. The speaker button pauses and resumes music and remembers mute on that browser. Controller phones stay silent.
+
 There is no idle timeout while the display stays connected. If the display disconnects it has 60 seconds to return. A server restart ends sessions. Draw & Guess pauses if the artist disconnects or fewer than two players are online. Reopen the original phone tab to recover the same seat. A missing guesser can rejoin throughout an active match. After 60 seconds waiting for a required player the group returns to the lobby.
 
 ## Local development
@@ -40,6 +42,7 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
 - `public/session.js` handles reconnection, `platform.js` presents the shared UI and `draw.js` presents the match. The drawing controller uses the original single-pointer capture and opaque white canvas.
+- `public/music.js` owns display playback. `server/music.ts` lists and streams M4As from `public/music/`. These files will be downloadable by visitors when deployed.
 
 ## Operations
 

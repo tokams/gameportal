@@ -254,6 +254,9 @@ canvas { display:block; border-radius: .35rem; aspect-ratio:1; width:min(100cqw,
 #language {display:flex;gap:4px}
 #language button {display:grid;place-items:center;min-width:46px;padding:5px}
 #language [aria-pressed=true] {border-color:var(--mint);background:#254054}
+#music {display:grid;place-items:center;padding:6px;min-width:44px}
+#music[aria-pressed=true] {color:var(--mint)}
+#music[aria-pressed=true] .off,#music[aria-pressed=false] .waves {display:none}
 .flag {width:32px;aspect-ratio:3/2;border-radius:2px;forced-color-adjust:none;color-scheme:only light}
 .flag.pl {background:linear-gradient(white 50%,#dc143c 50%)}
 .flag.en {background:linear-gradient(transparent 38%,#ce1126 38% 62%,transparent 62%),linear-gradient(to right,white 42%,#ce1126 42% 58%,white 58%)}
@@ -290,6 +293,8 @@ canvas { display:block; border-radius: .35rem; aspect-ratio:1; width:min(100cqw,
 @container (width < 760px) and (orientation:portrait) {
   .home header {grid-template-columns:1fr 1fr;margin-bottom:1.8cqh}
   .home header .brand {grid-area:1/1/2/-1;width:min(52vw,32cqh);margin:auto}
+  .home header #music {position:absolute;right:0;top:0}
+  .home header:has(#music) {grid-template-rows:minmax(44px,auto) auto}
   .home header :is(button,a) {font-size:clamp(12px,3.2vw,15px);padding:3px;white-space:normal}
   #language button {min-width:40px}
   .browse {flex-direction:column;gap:2cqh}

@@ -28,10 +28,31 @@ document.addEventListener('touchmove',event=>{
 export function mount(controllers,bundle) {
   let t, view, draft='', choice, preview, dialog, timer, code='';
   let activeGame;
+  const speaker=phone?null:document.createElement('button');
+  let stopMusic;
+  if(speaker) {
+    speaker.id='music';
+    speaker.type='button';
+    speaker.hidden=true;
+    speaker.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q4 4 0 8M19 5q6 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>`;
+  }
+  async function startMusic() {
+    const [module,response]=await Promise.all([import('./music.js'),fetch('/music.json',{signal:AbortSignal.timeout(10000)})]);
+    if(!response.ok) throw Error('Music library '+response.status);
+    const tracks=await response.json();
+    if(!tracks.length || !view) return;
+    stopMusic=module.playMusic(tracks,speaker);
+    speaker.hidden=false;
+  }
   function language(lang) {
     document.documentElement.lang=lang;
     t=translator(bundle,lang);
     connection.textContent=t('reconnect');
+    if(speaker) {
+      speaker.title=t('music');
+      speaker.setAttribute('aria-label',t('music'));
+    }
   }
   language(stored?.locale ?? (phone?'en':preferred));
   function message(key) {
@@ -50,12 +71,13 @@ export function mount(controllers,bundle) {
     connection.hidden=false;
     screen.inert=true;
   },onEnd(reason) {
+    stopMusic?.();
+    view=null;
     connection.hidden=true;
     screen.inert=false;
     activeGame?.destroy();
     activeGame=null;
     if(phone && (!reason || ['seatLost','badCode','throttle','fullCode'].includes(reason))) {
-      view=null;
       return codeForm(reason);
     }
     screen.innerHTML=`<section class="center">${brand}<h1>${t(reason||'ended')}</h1>
@@ -170,6 +192,7 @@ export function mount(controllers,bundle) {
         <div class="playfield"></div><section class="center decision" hidden></section>`;
       activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,
         send:input=>transport.send({type:'game',match:v.match,input})});
+      if(speaker) screen.querySelector('.matchbar [data-act=requestExit]').before(speaker);
     }
     const decision=screen.querySelector('.decision');
     decision.hidden=v.phase!=='confirmExit';
@@ -216,6 +239,7 @@ export function mount(controllers,bundle) {
     }
     view=v;
     language(v.locale);
+    if(speaker && !previous) startMusic().catch(error=>console.error('Music unavailable',error));
     if(!phone) localStorage.setItem('gameportal.locale',v.locale);
     if(v.match) return match(v,previous);
     activeGame?.destroy();
@@ -229,6 +253,7 @@ export function mount(controllers,bundle) {
     if(v.phase==='join' && !dialog && previous?.locale===v.locale && previous.adult===v.adult &&
        screen.querySelector('#nickname')) return updateJoin(v);
     screen.innerHTML=v.phase==='join'?joining(v):phone?waiting(v):display(v);
+    if(speaker) screen.querySelector('#language')?.after(speaker);
     const nickname=screen.querySelector('#nickname');
     if(nickname) {
       updateJoin(v);

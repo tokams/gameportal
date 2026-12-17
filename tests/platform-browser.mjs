@@ -2,10 +2,65 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createPortal} from '../server/main.ts';
+import {games} from '../server/registry.ts';
 import {defaults,settings} from '../games/draw-and-guess/server/settings.ts';
 import {duel} from './fixtures.ts';
 import {translator} from '../public/i18n.js';
 import {checkKeyboard} from './keyboard.mjs';
+
+test('only the display plays all nine M4As, reshuffles, and remembers mute', {timeout:45000},async t=>{
+  const origin='http://127.0.0.1:18099';
+  const server=createPortal(origin,'music',games).listen(18099,'127.0.0.1');
+  const browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=user-gesture-required','--mute-audio']});
+  t.after(async()=>{await browser.close();server.close()});
+  const tv=await browser.newPage({locale:'en-US'});
+  tv.setDefaultTimeout(6000);
+  const phone=await browser.newPage();
+  const errors=[],phoneMusic=[];
+  tv.on('pageerror',e=>errors.push(e.message));
+  tv.on('console',msg=>{if(msg.type()==='error') errors.push(msg.text())});
+  phone.on('request',req=>{if(req.url().startsWith(origin+'/music'))phoneMusic.push(req.url())});
+  // Let the browser apply autoplay policy before Playwright evaluates anything on the TV.
+  await Promise.all([tv.waitForRequest(req=>req.resourceType()==='media'),tv.goto(origin)]);
+  await tv.locator('#music[aria-pressed=false]').waitFor();
+  await phone.goto(await tv.locator('.invite a').getAttribute('href'));
+  await phone.locator('#nickname').fill('Leo');
+  await phone.locator('form .primary').click();
+  await phone.locator('.waiting').waitFor();
+  await tv.locator('#music[aria-pressed=false]').waitFor();
+  await tv.locator('.card').click();
+  await tv.locator('.lobby').waitFor();
+  const audio=tv.locator('audio');
+  const played=[];
+  for(let i=0;i<10;i++){
+    await tv.waitForFunction(last=>{
+      const a=document.querySelector('audio');
+      return a.currentSrc!==last && !a.paused && a.currentTime>0 && a.readyState>=2;
+    },played.at(-1));
+    played.push(await audio.evaluate(a=>a.currentSrc));
+    if(i<9) await audio.evaluate(a=>a.currentTime=a.duration-0.18);
+  }
+  assert.equal(new Set(played.slice(0,9)).size,9);
+  assert.notEqual(played[8],played[9]);
+  await tv.locator('[data-act=games]').click();
+  await tv.locator('.card').waitFor();
+  assert.equal(await audio.evaluate(a=>a.currentSrc),played[9]);
+  await tv.locator('#music').click();
+  assert.ok(await audio.evaluate(a=>a.paused));
+  await tv.reload();
+  await tv.locator('#music[aria-pressed=false]').waitFor();
+  await tv.locator('.card').click();
+  await tv.locator('.lobby').waitFor();
+  assert.ok(await audio.evaluate(a=>a.paused && !a.currentSrc));
+  await tv.locator('#music').click();
+  await tv.locator('#music[aria-pressed=true]').waitFor();
+  tv.once('dialog',d=>d.accept());
+  await tv.locator('[data-act=end]').click();
+  await tv.locator('.center h1').waitFor();
+  assert.equal(await audio.count(),0);
+  assert.deepEqual(phoneMusic,[]);
+  assert.deepEqual(errors,[]);
+});
 
 test('TV sessions, live EN/PL changes, avatar race, browsing and separate displays', {timeout:70000},async t=>{
   const origin='http://127.0.0.1:18098';

@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added a continuous nine-track M4A shuffle to the shared display, with a speaker button, remembered mute and no music requests from controller phones.
+
 - Removed the connected display's idle timeout. Rescanning a QR in a reused phone tab now resumes a matching seat or resolves the new invitation. A sleeping guesser retains their place during play. Artist loss pauses the game.
 - Added shared in-game room codes, a waiting screen for newcomers, and a host exit confirmation that pauses everyone until cancellation or return to the lobby.
 - Updated the catalog, lobby, character picker and Draw & Guess screens from the wireframes. Added Polish and English flags, visible session controls, direct settings choices and stable keyboard layouts with centered guesses or individual letter slots.

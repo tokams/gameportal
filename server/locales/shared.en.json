@@ -2,6 +2,7 @@
   "choose": "Choose a game",
   "games": "Games",
   "language": "Language",
+  "music": "Background music",
   "phone": "One phone per player",
   "range": "{min, number}–{max, number} players",
   "scan": "Scan to join",

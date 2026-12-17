@@ -17,6 +17,8 @@ Start from a clean checkout after `npm.cmd ci`, type checks, game and browser te
 
 For the controller smoke test, rescan the QR in the joined tab and check the same seat returns. Check nickname, code and both guess modes with the native keyboard open and closed. During play, enter the displayed code on another phone. Verify it waits without seeing a prompt. Lock the artist's phone and check the same artist resumes with the board intact. Cancel **Exit game** once and verify the timer was frozen. Then confirm the exit and check the waiting phone sees the join form. Select **Games** to check the catalog.
 
+For releases with background music, check that `/music.json` lists only recordings intended for public download. Verify a range request for the start of a listed M4A returns 206 and `audio/mp4`. Test the speaker button on the display, check the song continues into a match, and confirm controller phones make no music requests.
+
 ## First installation
 
 Use a clean checkout with Windows OpenSSH and the existing trusted relay host key. The relay needs Python 3.9+, tar, Docker Compose and local Docker socket access for the deployment account. Check DNS A and any AAAA addresses, host identity, storage, container health, ingress membership and the baseline responses for HerEme, its community, admin and Dongjel as described in [the proposal](../../PROPOSAL.md). Stop if these do not match. Coordinate the gateway maintenance window with the operator.
