@@ -49,7 +49,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     const page = await browser.newPage(options);
     page.setDefaultTimeout(12500);
     page.on('pageerror', error => {console.error(error);failures.push(error.message)});
-    page.on('console', msg => { if (msg.type() === 'error') failures.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error') failures.push(msg.location().url+' '+msg.text()); });
     sent.set(page, []);
     page.on('websocket', socket => socket.on('framesent', frame => sent.get(page).push(JSON.parse(frame.payload))));
     await page.goto(url);
@@ -64,7 +64,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   }
   const shot=async(p,n)=>{if(process.env.PREVIEW)await p.screenshot({animations:'disabled',path:process.env.PREVIEW+'/'+n+'-'+lang+(hints?'-hints':'')+'.png'})};
   const remote = await open(origin,phone);
-  await remote.locator('.card').waitFor();
+  await remote.locator('.card').first().waitFor();
   await shot(remote,'small-home');
   const swipe = await touch(remote);
   const bounds = () => remote.evaluate(() => [
@@ -78,6 +78,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     await swipe('End');
   }
   const end=async p=>{
+    await p.locator('[data-act=gear]').click();
     p.once('dialog',dialog=>dialog.accept());
     await p.locator('[data-act=end]').click();
     await p.locator('.center h1').waitFor();
@@ -88,9 +89,12 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await display.send('Emulation.setAutoDarkModeOverride', {enabled:true});
   const code=await tv.locator('.game-code').textContent();
   assert.match(code,/^\d{3} \d{3}$/);
-  const qr=PNG.sync.read(await tv.locator('.invite img').screenshot());
+  await tv.locator('[data-act=gear]').click();
+  await tv.locator('[data-act=plain]').click();
+  const qr=PNG.sync.read(await tv.locator('.plain-qr').screenshot());
   const link=jsQR(new Uint8ClampedArray(qr.data),qr.width,qr.height).data;
   assert.equal(link,await tv.locator('.invite a').getAttribute('href'));
+  await tv.locator('[data-act=back]').click();
   const players=[];
   for(const name of ['Mia','Leo']){
     const page=await open(name==='Mia'?link:origin+'/join',{...phone,locale:lang==='en'?'pl':'en'});
@@ -105,7 +109,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     await page.locator('.waiting').waitFor();
     await tv.getByText(name,{exact:true}).waitFor();
   }
-  await tv.locator('.card').focus();
+  await tv.locator('.card').last().focus();
   await tv.keyboard.press('ArrowRight');
   await tv.keyboard.press('Enter');
   await tv.locator('[data-act=settings]').click();
@@ -129,7 +133,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   assert.equal(await artist.locator('.offer h1').textContent(),answer);
   await artist.locator('[data-act=accept]').tap();
   await tv.locator('canvas').waitFor();
-  assert.equal(await tv.locator('.game-code').textContent(),code);
+  assert.equal(await tv.locator('.game-code, .aperture, .plain-qr').count(),0);
   assert.equal(await tv.locator('.mask').count(),Number(hints));
   if(hints) {
     // Automatic darkening can turn a bright underline almost black on the TV.
@@ -216,7 +220,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await input.tap();
   await input.fill('A');
   if(hints) assert.equal(await guesser.locator('.mask i').first().textContent(),'A');
-  else assert.equal(await input.evaluate(el=>getComputedStyle(el).textAlign),'center');
+  else assert.equal(await input.evaluate(el=>getComputedStyle(el).textAlign),'left');
   await shot(guesser,'typing');
   await input.fill('');
   const wrong=answer.replace(/\p{L}/gu,'X');
@@ -265,7 +269,9 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await tv.reload();
   await tv.locator('[data-act=confirmExit]').click();
   await late.locator('#nickname').waitFor();
+  await tv.locator('[data-act=enlarge]').click();
   assert.equal(await tv.locator('.invite a').getAttribute('href'),link);
+  await tv.locator('[data-act=back]').click();
   assert.equal(await tv.locator('.game-code').textContent(),code);
   await end(tv);
   await artist.locator('.center h1').waitFor();

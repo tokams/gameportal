@@ -14,7 +14,7 @@ for(const file of readdirSync(root).filter(f=>f.endsWith('.js')||f==='index.html
   if(literal) throw Error('Untranslated UI literal in '+file+': '+literal[0]);
 }
 for(const game of games) {
-  readFileSync(new URL(game.namespace+'.svg',root));
+  readFileSync(new URL(game.namespace+'.png',root));
   readFileSync(new URL(game.namespace+'.js',root));
 }
 console.log('Validated controls, card art and bilingual ICU catalogs');

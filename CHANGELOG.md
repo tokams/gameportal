@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18
+
+- Implemented the Arcane shelf, shared lobby, bilingual host controls, roster, Ludek arrivals and phone character collections.
+- Added live Arcane and plain invitations from one room URL, with a reduced-motion path and an enlarged view. Full rooms and active games hide both QR and digits.
+- Updated Draw & Guess controllers, whiteboard layout and private guessing. Exiting a match restores family mode.
+- Added the two-player Don’t Press It! practice round with private instructions, replay and disconnect recovery.
+
 ## 2026-12-17
 
 - Added a continuous nine-track M4A shuffle to the shared display, with a speaker button, remembered mute and no music requests from controller phones.

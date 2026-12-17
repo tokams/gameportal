@@ -20,7 +20,7 @@ const hello = z.discriminatedUnion('type', [
   z.strictObject({ type:z.literal('probe') }),
 ]);
 const mime: Record<string,string> = {
-  '.html':'text/html; charset=utf-8', '.css':'text/css', '.png':'image/png',
+  '.html':'text/html; charset=utf-8', '.css':'text/css', '.png':'image/png', '.gz':'application/gzip',
   '.svg':'image/svg+xml', '.js':'text/javascript', '.webmanifest':'application/manifest+json'
 };
 const root = new URL('../public/', import.meta.url);

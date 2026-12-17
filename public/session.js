@@ -8,7 +8,7 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
   // A camera can navigate an existing /join document by changing only its fragment.
   if(phone) window.addEventListener('hashchange',()=>location.reload());
   let ws, retry, watchdog, lostAt, received, version=0;
-  let active=true;
+  let active=true, lastInvite;
   const clear=()=>{ clearTimeout(watchdog);clearTimeout(retry); };
   const send=data=>{
     if(ws?.readyState===WebSocket.OPEN && ws.bufferedAmount<65536) ws.send(JSON.stringify(data));
@@ -35,6 +35,14 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
       sessionStorage.removeItem(storage);
       if(invite) return connect();
       return onEnd('seatLost');
+    }
+    if(!identity && phone && invite && ['badCode','fullCode','invalid'].includes(reason)) {
+      lastInvite=invite;
+      if(reason==='badCode' && invite.type==='resolve') reason='invalid';
+      invite=null;
+      version=0;
+      history.replaceState(null,'','/join');
+      return onEnd(reason);
     }
     if(reason && !(reason==='occupied' && identity && !phone && lostAt)) {
       if(!identity && phone && !version) {
@@ -113,6 +121,23 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
   });
   return {
     start:connect,send,
+    cancel() {
+      const socket=ws;
+      ws=null;
+      socket?.close();
+      clear();
+      invite=lastInvite=null;
+      version=0;
+      lostAt=null;
+    },
+    recheck() {
+      if(ws) disconnect(ws);
+      connect();
+    },
+    retry() {
+      if(!invite && !identity && lastInvite) invite=lastInvite;
+      connect();
+    },
     code(code) {
       if(ws) return;
       let device=localStorage.getItem('gameportal.device');

@@ -176,7 +176,9 @@ test('optional loss continues, required loss freezes and resumes or expires to l
 test('only the host can pause for exit, cancel preserves the board and deadline, confirm keeps the room',()=>{
   const {room,tv,roles,play,send}=match(3);
   const {artist,others:[a,b]}=roles();
-  const {code,match:id}=tv.view();
+  const code=room.code!;
+  const {match:id}=tv.view();
+  assert.equal(tv.view().code,undefined);
   const answer=artist.view().answer;
   play(artist,'accept',{offer:artist.view().offer},10);
   room.tick(3010);
