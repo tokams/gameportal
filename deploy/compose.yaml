@@ -1,0 +1,24 @@
+name: gameportal
+services:
+  web:
+    image: gameportal-web:${REVISION:?Set REVISION to the full Git commit}
+    build:
+      context: ..
+      args:
+        REVISION: ${REVISION:?Set REVISION to the full Git commit}
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      ingress:
+        aliases: [gameportal-web]
+
+networks:
+  ingress:
+    external: true
+    name: gameportal_ingress

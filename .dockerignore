@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!deploy/
+deploy/*
+!deploy/web.conf
+!public/
+!public/**

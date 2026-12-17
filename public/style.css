@@ -1,0 +1,72 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0b27 url("/stars.png") repeat center top / 672px;
+  color: #fff8e9;
+  font: bold 1rem/1.3 "Courier New", monospace;
+  text-transform: uppercase;
+  image-rendering: pixelated;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  padding-top: min(2rem, 4svh);
+}
+
+/* Keep the arch centered as the sides of the landscape crop on phones. */
+main::after {
+  content: "";
+  width: 100%;
+  height: min(65svh, 135vw, 81svh - 5.5rem);
+  min-height: min(12rem, 45svh);
+  background: url("/portal.png") center bottom / auto 100% repeat-x;
+}
+
+h1 {
+  width: min(90vw, 91svh, 64rem);
+  margin: auto 0 0;
+}
+
+h1 span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  margin: 0 0 1em;
+  color: #6df9e2;
+  font-size: clamp(1rem, min(4.5vw, 2.8svh), 2rem);
+  letter-spacing: .22em;
+  text-indent: .22em;
+}
+
+h1 span::before,
+h1 span::after {
+  content: "";
+  width: 2.5em;
+  height: .12em;
+  background: currentColor;
+  box-shadow: 0 .19em #26516b;
+}
+
+h1 img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+p {
+  margin: 1em 0 auto;
+  padding: .35em .85em;
+  font-size: clamp(.875rem, 2svh, 1.5rem);
+  letter-spacing: .12em;
+  color: #ded2ff;
+  border: 2px solid #665598;
+  background: #211942;
+  box-shadow: 0 .2em #100c27;
+}
