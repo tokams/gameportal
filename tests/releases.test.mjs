@@ -28,7 +28,8 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
   const sources = ['public', 'deploy', 'games', 'server', 'package.json', 'package-lock.json', 'tsconfig.json', 'Dockerfile', '.dockerignore'];
   function upload(label) {
     const file = join(dir, 'public/index.html');
-    writeFileSync(file, readFileSync(file, 'utf8').replace('</title>', ' ' + label + '</title>'));
+    // Vary the served HTML hash without inserting untranslated copy in the UI.
+    writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', '<!-- release ' + label + ' --></head>'));
     git('add', ...sources);
     git('-c', 'user.name=Rehearsal', '-c', 'user.email=test@example.invalid', 'commit', '-qm', label);
     const revision = git('rev-parse', 'HEAD');
