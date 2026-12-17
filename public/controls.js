@@ -172,8 +172,8 @@ export function guess(view, send, t, draft) {
     pasted=pasted || e.inputType==='insertFromPaste';
   };
   input.onpaste=()=>{pasted=true};
-  input.oncompositionstart=()=>composing=true;
-  input.oncompositionend=()=>{composing=false;update(true)};
+  input.addEventListener('compositionstart',()=>{composing=true});
+  input.addEventListener('compositionend',()=>{composing=false;update(true)});
   input.oninput=e=>{if(!e.isComposing) update(true)};
   input.onkeydown=e=>{
     if(e.key==='Enter' && !e.isComposing) {
