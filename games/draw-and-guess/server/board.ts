@@ -20,7 +20,7 @@ export class Board {
   sequence = 0;
 
   snapshot() {
-    return { strokes: this.history.slice(this.history.lastIndexOf(null) + 1), sequence: this.sequence };
+    return { canUndo:this.history.length>0, strokes: this.history.slice(this.history.lastIndexOf(null) + 1), sequence: this.sequence };
   }
 
   apply(seq: number, delta: Ink, now: number) {

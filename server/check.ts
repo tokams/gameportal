@@ -1,0 +1,20 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {catalogs} from './catalog.ts';
+import {games} from './registry.ts';
+
+const bundle=catalogs(games);
+const root=new URL('../public/',import.meta.url);
+for(const file of readdirSync(root).filter(f=>f.endsWith('.js')||f==='index.html')){
+  const source=readFileSync(new URL(file,root),'utf8');
+  for(const [,id] of source.matchAll(/\bt\('([\w.]+)'(?=[,)])/g)){
+    const [ns,key]=id.includes('.')?id.split('.'):['shared',id];
+    if(!bundle[ns]?.en[key]) throw Error('Missing UI key '+id+' in '+file);
+  }
+  const literal=source.match(/(?:aria-label|placeholder|title)="[\p{L}][^"]*"|<[a-z][^<>]*>(?!Gameportal<)\s*\p{L}[^<$\n]*</u);
+  if(literal) throw Error('Untranslated UI literal in '+file+': '+literal[0]);
+}
+for(const game of games) {
+  readFileSync(new URL(game.namespace+'.svg',root));
+  readFileSync(new URL(game.namespace+'.js',root));
+}
+console.log('Validated controls, card art and bilingual ICU catalogs');

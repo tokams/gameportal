@@ -83,8 +83,8 @@ class Releases:
         tag = self.project + "-web:" + revision
         release = dict(directory=str(root), revision=revision, tag=tag, archive=checksum,
                        compose=digest(root / "deploy/compose.yaml"),
-                       files={url: digest(root / "public" / file)
-                              for url, file in [("/", "index.html"), ("/style.css", "style.css"), ("/app.js", "app.js")]})
+                       files={"/": digest(root / "public/index.html"), "/style.css": digest(root / "public/style.css"),
+                              **{"/" + file.name: digest(file) for file in (root / "public").glob("*.js")}})
         self.compose(release, "config", "--quiet")
         if tag not in docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").splitlines():
             self.compose(release, "build", "web")

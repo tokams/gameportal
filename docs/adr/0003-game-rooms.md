@@ -4,6 +4,8 @@ Accepted 2026-12-17. Supersedes the static server choice in [ADR 0001](0001-stat
 
 One unprivileged Node 24 process executes TypeScript, serves the local game client, answers `/ready` and handles `/socket` on 8080. Caddy terminates TLS. The server checks the exact public Origin and limits connections, handshakes, frame size, message rates, rooms and board history. A release probe exchanges the expected revision without creating a room. Use one replica while rooms are in memory.
 
+The session and game flow below is historical. See [ADR 0004](0004-display-sessions.md) for current behavior.
+
 ## Ownership
 
 A create request opens a display-owned room. The display credential lives in its tab's memory. Only the display receives the rotating two-minute QR invitation and a six-digit code. The QR key travels in a URL fragment. The manual code stays stable through QR rotations, supports leading zeros and is unique among open lobbies. Starting a match or closing the room invalidates both invitations. Returning to the lobby issues a new pair.

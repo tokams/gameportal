@@ -1,164 +1,179 @@
-import { test } from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { Deck, validateWords, words } from '../games/draw-and-guess/server/words.ts';
-import { Match } from '../games/draw-and-guess/server/match.ts';
-import { Room, action, type Peer } from '../server/room.ts';
-import { createPortal } from '../server/main.ts';
 import WebSocket from 'ws';
+import {games} from '../server/registry.ts';
+import {createPortal} from '../server/main.ts';
+import {setup,inbox} from './fixtures.ts';
+import {Deck,pool,normalize,mask} from '../games/draw-and-guess/server/words.ts';
+import {categories,difficulties,defaults,settings} from '../games/draw-and-guess/server/settings.ts';
 
-function game(size = 2) {
-  const players = Array.from({length:size}, (_, i) =>
-    ({id:String(i), name:'P'+i, online:true, score:0}));
-  return new Match(players, {draw: () => 'TABLE'}, 1, 0);
-}
-
-test('the deck validates and draws each prompt once before reshuffling', () => {
-  assert.equal(words.length, 100);
-  for (const invalid of ['ab','Bat','snow man','abcdefghijkl','cat']) {
-    assert.throws(() => validateWords(['cat',invalid]));
-  }
-  const deck = new Deck();
-  let last;
-  for (let i = 0; i < 4; i++) {
-    const batch = words.map(() => deck.draw());
-    assert.notEqual(batch[0], last);
-    assert.equal(new Set(batch).size, 100);
-    last = batch.at(-1);
-  }
-});
-
-test('TABLE stays private and a three-way race closes once at the server', () => {
-  const match = game(3);
-  const [artist, leo, mia] = match.order;
-  assert.equal(match.view(artist.id, 2999).answer, undefined);
-  match.advance(3000, true);
-  assert.equal(match.view(artist.id, 3000).answer, 'TABLE');
-  for (const id of ['display', leo.id, mia.id]) {
-    const snapshot = match.view(id, 3200);
-    assert.equal(snapshot.length, 5);
-    assert.ok(!JSON.stringify(snapshot).includes('TABLE'));
-  }
-  assert.equal(match.guess(artist, 1, 1, 'TABLE', 3100), undefined);
-  assert.equal(match.guess(leo, 1, 1, 'chair', 3200), 'wrong');
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    assert.equal(match.guess(mia, 1, attempt, 'zzzzz', 3200 + attempt), 'wrong');
-  }
-  assert.equal(match.guess(mia, 1, 6, 'table', 3210), 'slow');
-  assert.equal(match.guess(leo, 1, 2, 'tables', 3400), 'invalid');
-  assert.equal(match.guess(leo, 1, 2, 'table', 3600), undefined);
-  assert.equal(match.guess(leo, 1, 3, ' Table ', 3800), 'won');
-  assert.equal(match.guess(mia, 1, 1, 'TABLE', 3800), undefined);
-  assert.equal(match.view('display', 3800).answer, 'TABLE');
-  assert.deepEqual(match.order.map(p => p.score), [1,1,0]);
-  leo.online = false;
-  match.advance(9800, true);
-  assert.equal(match.artist, mia);
-  match.advance(12800, true);
-  assert.equal(match.guess(artist, 1, 4, 'TABLE', 12810), undefined);
-  assert.equal(match.guess(artist, 2, 1, 'TABLE', 102800), undefined);
-  match.advance(102800, true);
-  assert.equal(match.view('display', 102800).winner, undefined);
-  match.advance(108800, true);
-  assert.deepEqual(match.view('display', 108800).ranking?.map(p => p.rank), [1,1,3]);
-});
-
-test('extra guesser loss does not pause, required losses freeze time for at most 60 seconds', () => {
-  const m = game(3);
-  m.advance(3000, true);
-  m.order[1].online = false;
-  assert.equal(m.advance(4000, true), undefined);
-  m.order[2].online = false;
-  m.advance(5000, true);
-  assert.equal(m.playing, false);
-  assert.equal(m.view('display', 20000).remaining, 88000);
-  m.order[2].online = true;
-  m.advance(20000, true);
-  assert.equal(m.deadline, 108000);
-  m.artist.online = false;
-  m.advance(30000, true);
-  assert.equal(m.advance(90000, true), 'expired');
-});
-
-function inbox() {
-  const packets: object[] = [];
-  const peer: Peer = {send(data) { packets.push(structuredClone(data)); },
-    end(reason) { packets.push({type:'closed', reason}); }};
-  return {peer, packets, latest: () => packets.at(-1) as Record<string, any>,
-    key: () => (packets[0] as {key:string}).key};
-}
-
-test('lobby isolation, roster cap, invitation rotation, snapshots and disconnect expiry', () => {
-  const host = inbox(), other = inbox();
-  const room = new Room('https://example.org', host.peer, 0, previous => previous ? '123456' : '001234');
-  const second = new Room('https://example.org', other.peer, 0, () => '654321');
-  const code: string = host.latest().code;
-  assert.equal(code, '001234');
-  const expired = host.latest().link.split('.')[2];
-  room.tick(120001);
-  assert.equal(host.latest().code, code);
-  const invite: string = host.latest().link.split('.').at(-1);
-  const phones = Array.from({length:9}, inbox);
-  assert.ok(room.join({key:expired, name:'No'}, phones[0].peer, 120002));
-  assert.ok(second.join({key:invite, name:'No'}, phones[0].peer, 120003));
-  assert.ok(second.join({code, name:'No'}, phones[0].peer, 120004));
-  for (let i = 0; i < 8; i++) {
-    const name = 'P'+i;
-    assert.equal(room.join(i % 2 ? {key:invite, name} : {code, name}, phones[i].peer, 120010+i), undefined);
-    assert.equal(phones[i].latest().code, undefined);
-    if (i === 0) {
-      assert.equal(room.join({key:invite, name:'p0'}, phones[1].peer, 120010), 'Name taken');
-      room.dispatch(host.peer, {type:'start'}, 120010);
-      assert.equal(host.latest().phase, 'lobby');
+test('bilingual pack validation, every filter, exhaustion and strict matching',()=>{
+  for(const adult of [false,true]){
+    const all=pool({...defaults,adult});
+    assert.equal(all.length,adult?48:341);
+    for(const category of ['mixed',...categories]) for(const difficulty of ['mixed',...difficulties]){
+      const rows=pool(settings.parse({...defaults,adult,category,difficulty}));
+      assert.ok(rows.length>=2);
+      assert.ok(rows.every(p=>p.adultOnly===adult && (category==='mixed'||p.category===category) && (difficulty==='mixed'||p.difficulty===difficulty)));
+      for(const locale of ['en','pl'] as const) {
+        const deck=new Deck(rows);
+        const batch=rows.map(()=>deck.draw(locale).answer);
+        assert.equal(new Set(batch).size,rows.length);
+        const next=deck.draw(locale);
+        assert.ok(next.reshuffled);
+        assert.ok(next.answer!==batch.at(-1));
+      }
     }
   }
-  assert.equal(other.latest().count, 0);
-  assert.equal(host.latest().code, undefined);
-  assert.equal(room.join({code, name:'P8'}, phones[8].peer, 120060), 'Room full');
-  room.dispatch(phones[0].peer, {type:'start'}, 120070);
-  assert.equal(host.latest().phase, 'lobby');
-  room.dispatch(host.peer, {type:'start'}, 120100);
-  assert.equal(room.code, undefined);
-  assert.ok(room.join({key:invite, name:'P8'}, phones[8].peer, 120110));
-  assert.ok(room.join({code, name:'P8'}, phones[8].peer, 120110));
-  room.tick(123100);
-  const artist = phones.find(p => p.latest()?.role === 'artist')!;
-  const guesser = phones.find(p => p.latest()?.role === 'guesser')!;
-  const prompt = artist.latest().answer;
-  const stroke = action.parse({type:'ink', round:1, seq:1, delta:{op:'stroke',color:'black',size:6,points:[[0,0],[1,1]]}});
-  const before = host.packets.length;
-  room.dispatch(guesser.peer, stroke, 123120);
-  room.dispatch(artist.peer, stroke, 123125);
-  room.dispatch(artist.peer, stroke, 123130);
-  assert.equal(host.packets.length, before+1);
-  assert.equal(host.latest().type, 'ink');
-  for (const delta of [{op:'more',points:[[1.1,0]]},{op:'stroke',color:'pink',size:6,points:[[0,0]]}]) {
-    assert.equal(action.safeParse({...stroke, delta}).success, false);
+  assert.throws(()=>new Deck(pool(defaults).slice(0,1)));
+  assert.equal(normalize(' STÓŁ ','pl'),normalize('sto\u0301ł','pl'));
+  for(const word of ['stol','TABLE']) assert.notEqual(normalize('STÓŁ','pl'),normalize(word,'pl'));
+  assert.equal(normalize('French   Revolution','en'),'french revolution');
+  assert.equal(normalize('Rewolucja francuska','pl'),'rewolucja francuska');
+  assert.equal(normalize('it’s','en'),"it's");
+  assert.equal(mask('sto\u0301ł','pl'),'____');
+  assert.equal(mask('French Revolution','en'),'______ __________');
+  assert.equal(mask('TABLE','en'),'_____');
+});
+
+test('adult mode stays private, unanimous and bound to current roster',()=>{
+  const {send,tv,join,guest}=setup(games);
+  const a=join(0),b=join(1);
+  send(tv,'select',{game:games[0].id});
+  assert.deepEqual(tv.view().settings,defaults);
+  send(a,'apply',{settings:{...defaults,adult:true}});
+  assert.equal(tv.view().settings.adult,false);
+  send(tv,'apply',{settings:{...defaults,adult:true}});
+  assert.equal(guest().view().adult,true);
+  send(a,'consent',{accept:true});
+  send(tv,'start');
+  assert.equal(tv.view().phase,'lobby');
+  assert.equal(tv.view().canStart,false);
+  assert.equal(b.view().consent,false);
+  send(b,'consent',{accept:false});
+  assert.equal(tv.view().settings.adult,false);
+  send(tv,'apply',{settings:{...defaults,adult:true}});
+  for(const p of [a,b])send(p,'consent',{accept:true});
+  assert.equal(tv.view().canStart,true);
+  const c=join(2);
+  assert.equal(tv.view().canStart,false);
+  assert.equal(a.view().consent,false);
+  for(const p of [a,b,c])send(p,'consent',{accept:true});
+  send(tv,'start');
+  const artist=[a,b,c].find(p=>p.view().role==='artist')!;
+  assert.ok(pool({...defaults,adult:true}).some(r=>r.text.en.toUpperCase()===artist.view().answer));
+  assert.ok([a,b,c].filter(p=>p!==artist).every(p=>!p.view().answer));
+  assert.equal(tv.view().answer,undefined);
+  send(tv,'games');
+  send(tv,'select',{game:games[0].id});
+  assert.equal(tv.view().settings.adult,false);
+});
+
+function match(size=2,hints=false){
+  const group=setup(games);
+  const {send,tv,join}=group;
+  const players=Array.from({length:size},(_,i)=>join(i));
+  send(tv,'select',{game:games[0].id});
+  send(tv,'apply',{settings:{...defaults,hints}});
+  send(tv,'start');
+  function roles(){
+    const artist=players.find(p=>p.view().role==='artist')!;
+    return {artist,others:players.filter(p=>p!==artist)};
   }
-  room.disconnect(artist.peer, 123200);
-  assert.ok(host.latest().pause);
-  const resumed = inbox();
-  assert.equal(room.resume(artist.key(), resumed.peer, 123400), undefined);
-  assert.equal(resumed.latest().answer, prompt);
-  assert.equal(host.latest().answer, undefined);
-  assert.equal(guesser.latest().answer, undefined);
-  assert.equal(resumed.latest().board.strokes.length, 1);
-  assert.equal(guesser.latest().board, undefined);
-  room.disconnect(resumed.peer, 124000);
-  room.tick(184001);
-  assert.equal(host.latest().phase, 'lobby');
-  assert.notEqual(host.latest().code, code);
-  assert.ok(room.join({code, name:'P8'}, phones[8].peer, 184001));
-  room.disconnect(host.peer, 184002);
-  room.tick(244002);
-  assert.ok(room.closed);
-  assert.equal(room.code, undefined);
-  second.tick(900001);
-  assert.ok(second.closed);
+  function play(p:typeof tv,type:string,more:object,now:number){
+    send(p,'game',{match:p.view().match,input:{type,round:p.view().round,...more}},now);
+  }
+  return {...group,players,roles,play};
+}
+test('private offers survive disconnect and swap, wrong roles and stale accepts have no effect',()=>{
+  const {room,roles,tv,play}=match(3);
+  const {artist,others:[a,b]}=roles();
+  let offer=artist.view().offer;
+  for(let i=0;i<3;i++){
+    play(artist,'swap',{offer},20+i);
+    offer=artist.latest().offer;
+  }
+  const answer=artist.latest().answer;
+  play(artist,'accept',{offer:1},25);
+  play(a,'accept',{offer},26);
+  assert.equal(tv.view().phase,'offer');
+  room.disconnect(artist.peer,30);
+  assert.equal(tv.view().phase,'paused');
+  const resumed=inbox();
+  room.resume(artist.key(),resumed.peer,500);
+  assert.equal(resumed.view().answer,answer);
+  assert.equal(resumed.view().offer,offer);
+  play(resumed,'accept',{offer},501);
+  play(resumed,'accept',{offer},800);
+  play(a,'guess',{attempt:1,text:answer},900);
+  room.tick(3501);
+  assert.equal(tv.view().phase,'play');
+  for(const p of [tv,a,b]) for(const k of ['answer','mask','length','offer','text']) assert.ok(!(k in p.view()));
+  const stroke={seq:1,delta:{op:'stroke',size:6,color:'black',points:[[0,0],[1,1]]}};
+  play(a,'ink',stroke,3502);
+  assert.equal(tv.latest().type,'view');
+  play(resumed,'ink',stroke,3503);
+  assert.equal(tv.latest().type,'ink');
+  for(const p of [a,b])play(p,'guess',{attempt:1,text:answer},3504);
+  play(b,'guess',{attempt:2,text:'late'},3505);
+  assert.equal(b.latest().phase,'result');
+  assert.equal(tv.view().winner,a.view().players.find((p:{id:string})=>p.id===a.view().self).name);
+  assert.equal(tv.view().board.strokes.length,1);
+  assert.equal(tv.view().solved,undefined);
+  room.tick(9504);
+  assert.equal(tv.view().round,2);
+  assert.equal(tv.view().phase,'offer');
+});
+
+test('artist rotation, four turns, shared ties, timeout and replay for 2, 7 and 8 seats',()=>{
+  for(const size of [2,7,8]){
+    const {tv,roles,players,room,play,send}=match(size,true);
+    const order=[];
+    let now=20;
+    for(let r=1;r<=4;r++){
+      const {artist}=roles();
+      order.push(artist.view().self);
+      play(artist,'accept',{offer:artist.view().offer},now);
+      room.tick(now+=3000);
+      assert.equal(tv.view().mask,mask(artist.view().answer,'en'));
+      room.tick(now+=90000);
+      assert.equal(tv.view().phase,'result');
+      assert.equal(tv.view().winner,undefined);
+      room.tick(now+=6000);
+    }
+    assert.equal(new Set(order).size,Math.min(size,4));
+    for(let i=1;i<4;i++)assert.notEqual(order[i-1],order[i]);
+    assert.ok(tv.view().ranking.every((p:{rank:number})=>p.rank===1));
+    const previous=tv.view().match;
+    send(tv,'start',{},now+1);
+    assert.notEqual(tv.view().match,previous);
+    assert.equal(tv.view().players.length,players.length);
+    assert.equal(tv.view().round,1);
+  }
+});
+
+test('optional loss continues, required loss freezes and resumes or expires to lobby',()=>{
+  const {room,tv,roles,play}=match(3);
+  const {artist,others:[a,b]}=roles();
+  play(artist,'accept',{offer:artist.view().offer},10);
+  room.tick(3010);
+  room.disconnect(a.peer,4000);
+  assert.equal(tv.view().phase,'play');
+  room.disconnect(b.peer,5010);
+  assert.equal(tv.view().phase,'paused');
+  room.resume(b.key(),b.peer,10000);
+  assert.equal(tv.view().phase,'countdown');
+  room.tick(13000);
+  assert.equal(tv.view().remaining,88000);
+  room.disconnect(artist.peer,14000);
+  room.tick(74000);
+  assert.equal(tv.view().phase,'lobby');
+  assert.equal(tv.view().players.length,1);
 });
 
 test('five code misses throttle new sockets from that address without blocking QR joins', async t => {
   const origin = 'https://gameportal.hereme.no';
-  const server = createPortal(origin,'test').listen(0,'127.0.0.1');
+  const server = createPortal(origin,'test',games).listen(0,'127.0.0.1');
   t.after(() => { server.close(); });
   await new Promise(resolve => server.once('listening', resolve));
   const address = server.address();
@@ -177,19 +192,19 @@ test('five code misses throttle new sockets from that address without blocking Q
       ws.on('close', (_, reason) => resolve({error:reason.toString()}));
     });
   }
-  const view = await first({type:'create',game:'draw-and-guess'}, 'view');
+  const view = await first({type:'create',locale:'pl'}, 'view');
   assert.match(view.code, /^\d{6}$/);
   const wrong = view.code === '000000' ? '000001' : '000000';
   for (let i = 0; i < 5; i++) {
-    assert.match((await first({type:'joinCode',code:wrong,name:'A'})).error, /Code not found/);
+    assert.match((await first({type:'code',device:'a'.repeat(32),code:wrong})).error, /badCode/);
   }
-  assert.match((await first({type:'joinCode',code:view.code,name:'A'})).error, /Too many/);
+  assert.match((await first({type:'code',device:'a'.repeat(32),code:view.code})).error, /throttle/);
   const [room,key] = new URL(view.link).hash.slice(1).split('.');
-  assert.equal((await first({type:'join',room,key,name:'A'})).room, room);
+  assert.equal((await first({type:'resolve',room,key},'view')).locale,'pl');
 });
 
 test('socket refuses foreign origins and never serves the word list', async t => {
-  const server = createPortal('https://gameportal.hereme.no','test').listen(0,'127.0.0.1');
+  const server = createPortal('https://gameportal.hereme.no','test',games).listen(0,'127.0.0.1');
   t.after(() => { server.close(); });
   await new Promise(resolve => server.once('listening', resolve));
   const address = server.address();
@@ -200,6 +215,7 @@ test('socket refuses foreign origins and never serves the word list', async t =>
     assert.match(error.message,/403/);
     resolve();
   }));
-  const res = await fetch('http://'+host+'/games/draw-and-guess/server/words/en.json');
-  assert.equal(res.status,404);
+  for(const file of ['family.json','adult.json','games/draw-and-guess/server/words/adult.json','server-only/adult.json']){
+    assert.equal((await fetch('http://'+host+'/'+file)).status,404);
+  }
 });

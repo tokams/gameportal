@@ -60,10 +60,22 @@ export async function verifyPublic({ verify, files }, options) {
   assert.equal(missing.status, 404);
   // A retained static release has no game protocol to probe on rollback.
   if (files['/app.js']) {
-    assert.match(page.body.toString(), /Draw &amp; Guess/);
+    assert.match(page.body.toString(), /src="\/app\.js"/);
     const script = await request('/app.js', options);
     assert.equal(script.status, 200);
     assert.equal(sha(script.body), files['/app.js']);
+    if (files['/platform.js']) {
+      const catalog = await request('/catalog.json', options);
+      assert.equal(catalog.status, 200);
+      const {shared,draw} = JSON.parse(catalog.body);
+      for (const locale of ['en','pl']) assert.ok(shared[locale].join && draw[locale].title);
+      await Promise.all(Object.keys(files).filter(path => path.endsWith('.js') && path !== '/app.js')
+        .map(async path => {
+          const response = await request(path,options);
+          assert.equal(response.status,200);
+          assert.equal(sha(response.body),files[path],path);
+        }));
+    }
     await probeSocket(verify, options);
   }
   for (const [path, response] of [['/', page], ['/style.css', css]]) {

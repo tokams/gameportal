@@ -1,8 +1,12 @@
 # Gameportal
 
-Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose **Draw & Guess** → **Host game**. Each of 2–8 players can scan the QR code or enter the six digits shown below it. On a phone, tap **Join game** on the homepage or choose **Draw & Guess** → **Join with code**. Enter a nickname and tap **Join**.
+Open [Gameportal](https://gameportal.hereme.no/) on the shared screen. Pick English or Polski. Friends can join before you choose a game. Each player scans the QR code or uses [Join game](https://gameportal.hereme.no/join) and enters the six digits. Pick a nickname and a free character. Tap the portrait to change it while waiting.
 
-Start from the shared screen. Only the artist's phone gets the word. Guessers type on their phones and watch the shared board. The last letter submits automatically. The code stays the same until the game starts or the room closes. Returning to the lobby issues a fresh code.
+Choose **Draw & Guess** for 2–8 people. The default is four turns with family prompts and no letter hints. Settings let the host choose 1–24 turns, hints, category, difficulty and an optional adult pack. The adult pack requires each player to opt in privately. This is self-declaration. A decline restores family play.
+
+Only the artist sees the offered prompt. Choose **Another word** or **Accept word**. Drawing starts after three seconds. Guessers submit with **Guess** or Enter. With hints enabled, the last letter submits automatically. The first correct guess within 90 seconds earns one point for each of the artist and guesser. Spelling and Polish accents matter.
+
+**Games** keeps the group together. Use the session menu to replace the invitation or end the group. The display and players can reload within the 60-second reconnect window. A server restart ends sessions.
 
 ## Local development
 
@@ -23,15 +27,16 @@ $env:PORTAL_ORIGIN = "http://127.0.0.1:8080"
 npm.cmd start
 ```
 
+To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=yes` only for `node --test tests/browser.mjs`. The live test creates temporary sessions on the public site. The default suite uses loopback.
+
 ## Layout
 
-- `server/main.ts` serves the public directory, readiness and the origin-checked WebSocket endpoint.
-- `server/room.ts` owns admissions, credentials, presence, lifetime and role-specific delivery.
-- `games/draw-and-guess/server/` owns the deck, match state, deadlines and drawing history. The word file stays server-side.
-- `public/app.js` renders server views. The local controls handle keyboard composition and immediate drawing. `public/pointer.js` captures a single finger and releases input on interruption.
-
-The catalog and controller occupy the visible viewport. The app prevents page dragging during play and leaves native keyboard and browser controls available. Use the browser's Home Screen option for standalone launch.
+- `server/main.ts` serves the public files, validated catalogs, readiness and the origin-checked WebSocket endpoint.
+- `server/room.ts` owns display sessions, invitations, seats, locale, settings, consent and game transitions.
+- `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
+- `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
+- `public/session.js` handles reconnection, `platform.js` presents the shared UI and `draw.js` presents the match. The drawing controller uses the original single-pointer capture and opaque white canvas.
 
 ## Operations
 
-See [ADR 0003](docs/adr/0003-game-rooms.md) for the room protocol and [the release runbook](docs/runbooks/releases.md) for verification and recovery. Replacing the single application container ends in-memory rooms. No HerEme release is required for ordinary game updates.
+See [ADR 0004](docs/adr/0004-display-sessions.md) and the [release runbook](docs/runbooks/releases.md). One Node process holds the sessions in memory. The existing HerEme gateway needs no changes.

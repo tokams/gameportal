@@ -60,9 +60,11 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.equal(ready.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await ready.json(), { service: 'gameportal', revision });
   const html = await (await get('/', 200, 'text/html')).text();
-  assert.match(html, /Draw &amp; Guess/);
+  assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
-  await get('/games/draw-and-guess/server/words/en.json', 404);
+  const catalog = await (await get('/catalog.json',200,'application/json')).json();
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.shared[lang].join);
+  for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   await get('/app.js', 200, 'text/javascript');
   await get('/manifest.webmanifest', 200, 'application/manifest+json');
   assert.match(html, /href="\/style\.css"/);

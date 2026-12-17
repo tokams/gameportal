@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+- Added persistent display sessions, host-controlled English and Polish, stable invitations, 24 avatars and a shared catalog and lobby.
+- Updated Draw & Guess with private offers, optional letter hints, filtered bilingual family and adult packs, unanimous adult consent, fair drawing turns and a resumable timer.
+
 - Fixed the dark drawing board on TVs with automatic browser darkening. The shared display and artist now paint the same opaque white background beneath the ink.
 - Added six-digit lobby codes alongside QR invitations. Players can join from the homepage or select a game and choose to host or join. Incorrect code lookups are rate limited.
 

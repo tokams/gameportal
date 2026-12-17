@@ -7,7 +7,7 @@ COPY server/ server/
 COPY games/ games/
 COPY public/ public/
 USER node
-RUN node games/draw-and-guess/server/words.ts
+RUN node server/check.ts
 ARG REVISION
 RUN test "${#REVISION}" = 40 && echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
     || { echo "REVISION must be a full Git SHA-1" >&2; exit 1; }

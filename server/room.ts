@@ -1,27 +1,29 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import QRCode from 'qrcode';
-import { limits, Match, type Player } from '../games/draw-and-guess/server/match.ts';
-import { Deck } from '../games/draw-and-guess/server/words.ts';
-import { ink } from '../games/draw-and-guess/server/board.ts';
+import type { Game, Match, Locale, Player } from './module.ts';
 
-const serial = z.number().int().positive();
-export const gameId = 'draw-and-guess';
+export const locale = z.enum(['en','pl']);
+const avatar = z.int().min(0).max(23);
+const name = z.string().trim().min(1).max(16).regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u);
+const rev = z.int().positive();
 export const action = z.discriminatedUnion('type', [
-  z.object({ type:z.literal('start') }),
-  z.object({ type:z.literal('lobby') }),
-  z.object({ type:z.literal('exit') }),
-  z.object({ type:z.literal('guess'), round:serial, attempt:serial, text:z.string().max(64) }),
-  z.object({ type:z.literal('ink'), round:serial, seq:serial, delta:ink }),
+  z.strictObject({type:z.literal('join'),name,avatar,rev}),
+  z.strictObject({type:z.literal('avatar'),avatar,rev}),
+  z.strictObject({type:z.literal('language'),locale,rev}),
+  z.strictObject({type:z.literal('select'),game:z.string(),rev}),
+  z.strictObject({type:z.literal('apply'),settings:z.record(z.string(),z.unknown()),rev}),
+  z.strictObject({type:z.literal('consent'),accept:z.boolean(),rev}),
+  z.strictObject({type:z.literal('game'),match:z.string(),input:z.unknown()}),
+  ...(['reset','games','lobby','start','end','leave'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
 ]);
 export type Action = z.infer<typeof action>;
-export type Peer = { send: (packet: object) => void; end: (reason: string) => void };
-type Seat = { key: string; peer?: Peer; player: Player; left: number };
-type Admission = { name:string } & ({ key:string } | { code:string });
-type NextCode = (previous?: string) => string;
+export type Peer = { send:(packet:object)=>void; end:(reason:string)=>void };
+type Seat = { key:string; peer?:Peer; left:number; player:Player };
+type NextCode = (previous?:string)=>string;
 const token = () => randomBytes(24).toString('base64url');
 
-function invite(origin: string, id: string, now: number) {
+function invite(origin: string, id: string) {
   const key = token();
   const url = origin + '/join#' + id + '.' + key;
   const grid = QRCode.create(url, {errorCorrectionLevel:'M'}).modules;
@@ -32,169 +34,249 @@ function invite(origin: string, id: string, now: number) {
   const size = grid.size + 8;
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 '+size+' '+size+
     '" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg>';
-  return {key, url, qr: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'), expires:now + 120000};
+  return {key, url, qr: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')};
 }
 
+
 export class Room {
-  readonly game = gameId;
   readonly id = randomBytes(12).toString('base64url');
-  private origin: string;
-  private deck = new Deck();
-  private invitation: ReturnType<typeof invite> | undefined;
-  private nextCode: NextCode;
-  private lobbyCode: string;
-  private display: Seat;
-  private seats: Seat[] = [];
-  private match?: Match;
-  private lastRound = 0;
-  private idle: number;
-  closed = false;
+  private origin:string;
+  private host:{key:string;peer?:Peer;left:number;player?:never};
+  private invitation:ReturnType<typeof invite>;
+  private nextCode:NextCode;
+  private digits:string;
+  private guests = new Set<Peer>();
+  private seats:Seat[]=[];
+  private games:Game[];
+  private selected?:Game;
+  private prefs = new Map<string,Record<string,unknown>>();
+  private agreed = new Set<string>();
+  private match?:Match;
+  private matchId?:string;
+  private idle:number;
+  private rev=1;
+  private version=0;
+  private attempts:number[]=[];
+  private language:Locale;
+  closed=false;
 
-  constructor(origin: string, host: Peer, now: number, nextCode: NextCode) {
-    this.origin = origin;
-    this.nextCode = nextCode;
-    this.lobbyCode = nextCode();
-    this.display = this.makeSeat('display', '', host);
-    this.idle = now + 900000;
-    this.invitation = invite(origin, this.id, now);
+  constructor(origin:string, host:Peer, now:number, nextCode:NextCode, language:Locale, games:Game[]) {
+    this.origin=origin;
+    this.games=games;
+    this.language=language;
+    this.nextCode=nextCode;
+    this.digits=nextCode();
+    this.invitation=invite(origin,this.id);
+    this.idle=now+900000;
+    this.host={key:token(),peer:host,left:0};
+    this.credential(host,this.host.key);
     this.broadcast(now);
   }
 
-  private makeSeat(id: string, name: string, peer: Peer): Seat {
-    const key = token();
-    peer.send({ type:'session', room:this.id, key });
-    return { key, peer, left:0, player:{id, name, online:true, score:0} };
+  get code() { return this.closed ? undefined : this.digits; }
+  private get capacity() { return this.selected?.max ?? 8; }
+  private get settings() { return this.selected && (this.prefs.get(this.selected.id) ?? this.selected.defaults); }
+  private get adult() { return this.settings?.adult === true; }
+  private get available() { return !!this.selected?.available(this.settings!); }
+  private get canJoin() { return !this.closed && this.host.peer && !this.match && this.seats.length < this.capacity; }
+  private get ready() {
+    return !!this.host.peer && !!this.selected && this.available && (!this.match || this.match.finished) &&
+      this.seats.length>=this.selected.min && this.seats.every(s=>s.peer && (!this.adult || this.agreed.has(s.player.id)));
+  }
+  private credential(peer:Peer, key:string) { peer.send({type:'session',room:this.id,key,locale:this.language}); }
+  private notify(peer:Peer, key:string) { peer.send({type:'notice',key,version:++this.version}); }
+  private revoke(reason:string) {
+    for(const guest of this.guests) guest.end(reason);
+    this.guests.clear();
   }
 
-  private get connected() { return this.seats.filter(s => s.peer); }
-  private get canStart() { return !!this.display.peer && this.connected.length >= limits.min; }
-
-  get code() { return !this.closed && this.invitation ? this.lobbyCode : undefined; }
-
-  join(input: Admission, peer: Peer, now: number) {
+  resolve(input:{code:string}|{key:string},peer:Peer,now:number) {
     this.tick(now);
-    if (this.closed || !this.display.peer || !this.invitation ||
-        ('code' in input ? input.code !== this.code : input.key !== this.invitation.key))
-      return 'Invitation closed. Check the TV for a new code.';
-    const {name} = input;
-    if (this.seats.length >= limits.max) return 'Room full';
-    if (this.seats.some(s => s.player.name.toLowerCase() === name.toLowerCase())) return 'Name taken';
-    this.seats.push(this.makeSeat(token().slice(0, 12), name, peer));
-    this.idle = now + 900000;
-    this.broadcast(now);
+    if(this.closed || ('code' in input ? input.code!==this.code : input.key!==this.invitation.key)) return 'badCode';
+    this.attempts=this.attempts.filter(at=>now-at<60000);
+    if(this.attempts.length>=64 || this.guests.size>=16) return 'throttle';
+    this.attempts.push(now);
+    if(!this.canJoin) return 'fullCode';
+    this.guests.add(peer);
+    this.preview(peer);
   }
 
-  resume(key: string, peer: Peer, now: number) {
+  private preview(peer:Peer) {
+    peer.send({type:'view',phase:'join',rev:this.rev,version:++this.version,locale:this.language,
+      taken:this.seats.map(s=>s.player.avatar), adult:this.adult,open:!!this.canJoin});
+  }
+
+  resume(key:string,peer:Peer,now:number) {
     this.tick(now);
-    const seat = [this.display, ...this.seats].find(s => s.key === key);
-    if (this.closed || !seat) return 'Session ended';
-    const old = seat.peer;
-    seat.peer = peer;
-    seat.player.online = true;
-    old?.end('Opened elsewhere');
-    this.match?.advance(now, !!this.display.peer);
+    const seat=this.host.key===key ? this.host : this.seats.find(s=>s.key===key);
+    if(this.closed || !seat) return 'lost';
+    if(seat===this.host && seat.peer) return 'occupied';
+    seat.peer?.end('occupied');
+    seat.peer=peer;
+    if(seat.player) seat.player.online=true;
+    this.match?.advance(now,!!this.host.peer);
     this.broadcast(now);
   }
 
-  disconnect(peer: Peer, now: number) {
+  disconnect(peer:Peer, now:number) {
+    if(this.guests.delete(peer) || this.closed) return;
     this.tick(now);
-    const seat = [this.display, ...this.seats].find(s => s.peer === peer);
-    if (this.closed || !seat) return;
-    seat.peer = undefined;
-    seat.left = now;
-    seat.player.online = false;
-    this.match?.advance(now, !!this.display.peer);
+    const seat=this.host.peer===peer ? this.host : this.seats.find(s=>s.peer===peer);
+    if(!seat || this.closed) return;
+    seat.peer=undefined;
+    seat.left=now;
+    if(seat.player) seat.player.online=false;
+    this.match?.advance(now,!!this.host.peer);
     this.broadcast(now);
   }
 
-  private lobby(now: number) {
-    if (this.match) this.lastRound = this.match.round;
-    this.match = undefined;
-    this.seats = this.seats.filter(s => s.peer || now - s.left < 60000);
-    for (const s of this.seats) s.player.score = 0;
-    this.lobbyCode = this.nextCode(this.lobbyCode);
-    this.invitation = invite(this.origin, this.id, now);
-    this.idle = now + 900000;
+  private rosterChanged() {
+    this.agreed.clear();
+    if(this.adult) this.rev++;
   }
-
+  private retire() {
+    this.match?.dispose();
+    this.match=undefined;
+    this.matchId=undefined;
+  }
+  private select(game?:Game) {
+    this.retire();
+    if(this.selected && this.selected!==game && this.adult)
+      this.prefs.set(this.selected.id,{...this.settings,adult:false});
+    this.selected=game;
+    this.agreed.clear();
+    this.rev++;
+  }
   private close() {
-    this.closed = true;
-    for (const s of [this.display, ...this.seats]) s.peer?.end('Room closed');
+    this.retire();
+    this.closed=true;
+    this.revoke('ended');
+    this.host.peer?.end('ended');
+    for(const s of this.seats) s.peer?.end('ended');
   }
 
-  tick(now: number) {
-    if (this.closed) return;
-    if ((!this.display.peer && now - this.display.left >= 60000) ||
-        ((!this.match || this.match.phase === 'scores') && now >= this.idle)) return this.close();
-    if (!this.match) {
-      const size = this.seats.length;
-      this.seats = this.seats.filter(s => s.peer || now - s.left < 60000);
-      if (this.invitation && now >= this.invitation.expires) {
-        this.invitation = invite(this.origin, this.id, now);
-      } else if (this.seats.length === size) return;
-    } else {
-      const change = this.match.advance(now, !!this.display.peer);
-      if (!change) return;
-      if (change === 'expired') {
-        if (!this.display.peer) return this.close();
-        this.lobby(now);
-      } else if (this.match.phase === 'scores') this.idle = now + 900000;
-    }
+  tick(now:number) {
+    if(this.closed) return;
+    if((!this.host.peer && now-this.host.left>=60000) || ((!this.match || this.match.finished) && now>=this.idle))
+      return this.close();
+    const change=this.match?.advance(now,!!this.host.peer);
+    if(change==='expired') this.select(this.selected);
+    if(change && (!this.match || this.match.finished)) this.idle=now+900000;
+    const before=this.seats.length;
+    this.seats=this.seats.filter(s=>s.peer || now-s.left<60000);
+    if(before!==this.seats.length) this.rosterChanged();
+    else if(!change) return;
     this.broadcast(now);
   }
 
-  private snapshot(seat: Seat, now: number) {
-    if (!seat.peer) return;
-    const display = seat === this.display;
-    const playing = this.match && this.match.phase !== 'scores';
-    seat.peer.send({
-      type:'view', name:seat.player.name, role:display ? 'display' : 'player',
-      phase:'lobby', players:this.seats.map(s => s.player), count:this.connected.length,
-      canStart:display && !playing && this.canStart, capacity:limits.max,
-      ...(display && this.invitation && this.seats.length < limits.max ?
-        { qr:this.invitation.qr, link:this.invitation.url, code:this.code } : {}),
-      ...this.match?.view(seat.player.id, now),
+  private snapshot(peer:Peer, now:number, player?:Player) {
+    const display=!player;
+    const catalog=display && !this.selected ? this.games.map(({id,namespace,min,max})=>
+      ({id,namespace,min,max,available:this.seats.length<=max})) : undefined;
+    peer.send({
+      type:'view',version:++this.version,rev:this.rev,locale:this.language,displayOnline:!!this.host.peer,
+      phase:this.selected?'lobby':'browse',role:display?'display':'player',self:player?.id,
+      players:this.seats.map(s=>s.player),capacity:this.capacity,catalog,
+      game:this.selected?.id, namespace:this.selected?.namespace, settings:this.settings, available:this.available,
+      canStart:display && this.ready, consent:player && this.agreed.has(player.id),
+      pending:this.adult && this.seats.some(s=>!this.agreed.has(s.player.id)),
+      ...(display && this.canJoin ? {qr:this.invitation.qr,link:this.invitation.url,code:this.digits}:{}),
+      ...(this.match && {match:this.matchId,...(player ? this.match.playerView(player.id,now) : this.match.publicView(now))}),
     });
   }
-
-  private broadcast(now: number) {
-    for (const seat of [this.display, ...this.seats]) this.snapshot(seat, now);
+  private broadcast(now:number) {
+    if(this.host.peer) this.snapshot(this.host.peer,now);
+    for(const s of this.seats) if(s.peer) this.snapshot(s.peer,now,s.player);
+    for(const peer of this.guests) this.preview(peer);
   }
 
-  dispatch(peer: Peer, input: Action, now: number) {
+  dispatch(peer:Peer, input:Action, now:number) {
     this.tick(now);
-    if (this.closed) return;
-    const match = this.match;
-    if (this.display.peer === peer) {
-      if (input.type === 'exit') return this.close();
-      if (input.type === 'lobby' && match) this.lobby(now);
-      else if (input.type === 'start' && (!match || match.phase === 'scores') && this.canStart) {
-        if (match) this.lastRound = match.round;
-        this.seats = this.connected;
-        this.invitation = undefined;
-        this.match = new Match(this.seats.map(s => s.player), this.deck, this.lastRound + 1, now);
-      } else return;
-      this.broadcast(now);
+    if(this.closed) return;
+    const host=this.host.peer===peer;
+    const seat=this.seats.find(s=>s.peer===peer);
+    if(input.type==='game') {
+      if(!seat || !this.match || input.match!==this.matchId) return;
+      const effect=this.match.handleAction(seat.player.id,input.input,now);
+      if(effect==='changed') this.broadcast(now);
+      else if(effect) {
+        const packet={...effect.packet,match:this.matchId,version:++this.version};
+        if(effect.audience==='display') this.host.peer?.send(packet);
+        else { peer.send(packet); if('resync' in effect.packet) this.snapshot(peer,now,seat.player); }
+      }
       return;
     }
-
-    const seat = this.seats.find(s => s.peer === peer);
-    if (!seat || !match || !match.playing) return;
-    if (input.type === 'guess') {
-      const result = match.guess(seat.player, input.round, input.attempt, input.text, now);
-      if (result === 'won') this.broadcast(now);
-      else if (result) peer.send({ type:'feedback', result, round:input.round, attempt:input.attempt });
-    } else if (input.type === 'ink' && seat.player === match.artist && input.round === match.round) {
-      if (!match.board.apply(input.seq, input.delta, now)) {
-        this.snapshot(seat, now);
-        peer.send({type:'notice', message:'Board resynced. Slow down or undo a stroke.'});
-        return;
-      }
-      if (input.delta.op === 'undo' || input.delta.op === 'clear') {
-        this.snapshot(this.display, now);
-        this.snapshot(seat, now);
-      } else if (input.seq % 100 === 0) this.snapshot(this.display, now);
-      else this.display.peer?.send(input);
-    }
+    if(input.rev!==this.rev) return this.notify(peer,'stale');
+    if(input.type==='join' && this.guests.has(peer)) {
+      if(!this.canJoin) return this.notify(peer,'closed');
+      if(this.seats.some(s=>s.player.name.toLowerCase()===input.name.toLowerCase())) return this.notify(peer,'nameTaken');
+      if(this.seats.some(s=>s.player.avatar===input.avatar)) return this.notify(peer,'taken');
+      const slot=Array.from({length:8},(_,i)=>i).find(i=>!this.seats.some(s=>s.player.slot===i))!;
+      const player={id:token().slice(0,12),name:input.name,avatar:input.avatar,online:true,slot};
+      const key=token();
+      this.guests.delete(peer);
+      this.seats.push({peer,key,player,left:0});
+      this.credential(peer,key);
+      this.rosterChanged();
+    } else if(host) {
+      if(input.type==='end') return this.close();
+      if(input.type==='games') this.select();
+      else if(input.type==='lobby' && this.match) this.select(this.selected);
+      else if(input.type==='start' && this.ready) {
+        let match:Match;
+        try {
+          match=this.selected!.createMatch(this.seats.map(s=>s.player),{...this.settings},this.language,now);
+        } catch (error) {
+          console.error('Match initialization failed',this.selected!.id,error instanceof Error?error.name:'unknown');
+          this.select(this.selected);
+          this.broadcast(now);
+          return this.notify(peer,'failed');
+        }
+        this.retire();
+        this.match=match;
+        this.matchId=token();
+        this.rev++;
+        this.revoke('closed');
+      } else if(this.match) return;
+      else if(input.type==='language') {
+        this.language=input.locale;
+        this.agreed.clear();
+        this.rev++;
+      } else if(input.type==='reset') {
+        this.digits=this.nextCode(this.digits);
+        this.invitation=invite(this.origin,this.id);
+        this.revoke('invalid');
+        this.rev++;
+      } else if(input.type==='select') {
+        const game=this.games.find(g=>g.id===input.game);
+        if(!game || this.seats.length>game.max) return this.notify(peer,'unavailable');
+        this.select(game);
+      } else if(input.type==='apply' && this.selected) {
+        const result=this.selected.settings.safeParse(input.settings);
+        if(!result.success) return this.notify(peer,'error');
+        this.prefs.set(this.selected.id,result.data);
+        this.agreed.clear();
+        this.rev++;
+      } else return;
+    } else if(seat && !this.match) {
+      if(input.type==='leave') {
+        this.seats=this.seats.filter(s=>s!==seat);
+        peer.end('ended');
+        this.rosterChanged();
+      } else if(input.type==='avatar') {
+        if(this.seats.some(s=>s!==seat && s.player.avatar===input.avatar)) return this.notify(peer,'taken');
+        seat.player.avatar=input.avatar;
+        this.notify(peer,'save');
+      } else if(input.type==='consent' && this.adult) {
+        if(input.accept) this.agreed.add(seat.player.id);
+        else {
+          this.prefs.set(this.selected!.id,{...this.settings,adult:false});
+          this.agreed.clear();
+          this.rev++;
+        }
+      } else return;
+    } else return;
+    this.idle=now+900000;
+    this.broadcast(now);
   }
 }

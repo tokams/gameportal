@@ -3,7 +3,7 @@ import { capturePointer } from './pointer.js';
 // All board coordinates are fractions of a square, independent of CSS pixels.
 const colors = {black:'#17182b', blue:'#1856d9', red:'#e33142', green:'#00845a', white:'#fff'};
 const side = 1024;
-export function board(canvas, initial, send, brush) {
+export function board(canvas, initial, send, brush, t) {
   canvas.width = canvas.height = side;
   const ctx = canvas.getContext('2d', {alpha:false});
   // Paint the paper into every snapshot so browser themes cannot recolor it behind the ink.
@@ -50,6 +50,7 @@ export function board(canvas, initial, send, brush) {
     return [unit((event.clientX-rect.left)/rect.width), unit((event.clientY-rect.top)/rect.height)];
   }
   function start(event) {
+    undo.disabled=clear.disabled=true;
     const delta = {op:'stroke', points:[point(event)], color, size:color === 'white' ? 32 : size};
     paint(delta);
     transmit(delta);
@@ -62,7 +63,15 @@ export function board(canvas, initial, send, brush) {
     if (pending.length === 1) timer = setTimeout(flush, 32);
     if (pending.length === 32) flush();
   }
-  const pointer = capturePointer(canvas, { start, move, release:flush });
+  const undo=tools.querySelector('[data-op=undo]');
+  const clear=tools.querySelector('[data-op=clear]');
+  undo.disabled=!initial.canUndo;
+  clear.disabled=!initial.strokes.length;
+  const pointer = capturePointer(canvas, { start, move, release(){
+    flush();
+    undo.disabled=false;
+    clear.disabled=false;
+  } });
   const buttons = [...tools.querySelectorAll('button')];
   function mark() {
     for (const button of buttons) {
@@ -76,12 +85,17 @@ export function board(canvas, initial, send, brush) {
     const button = event.target.closest('button');
     if (!button || pointer.active) return;
     const data = button.dataset;
-    if (data.color) color = data.color;
+    if (data.color) {
+      if(data.color==='white' && color!=='white') brush.pen=color;
+      color=data.color;
+    }
+    if(data.op==='pen' && color==='white') color=brush.pen;
     if (data.size) {
-      if (color === 'white') color = 'black';
+      if (color === 'white') color = brush.pen;
       size = Number(data.size);
     }
-    if (data.op === 'undo' || (data.op === 'clear' && confirm('Clear the drawing? You can undo this.'))) {
+    if (data.op === 'undo' || (data.op === 'clear' && confirm(t('draw.confirm')))) {
+      undo.disabled=clear.disabled=true;
       transmit({op:data.op});
     }
     Object.assign(brush, {color, size});
@@ -90,42 +104,108 @@ export function board(canvas, initial, send, brush) {
   return { destroy() { clearTimeout(timer); pointer.destroy(); } };
 }
 
-export function guess(view, send) {
-  const input = document.querySelector('#guess');
-  const slots = [...document.querySelectorAll('.slots span')];
-  const feedback = document.querySelector('#feedback');
-  let attempt = view.attempt, waiting = false, composing = false, clear;
-  function hint(message) {
+
+export function graphemes(value,locale) {
+  return Array.from(new Intl.Segmenter(locale,{granularity:'grapheme'}).segment(value.normalize('NFC')),s=>s.segment);
+}
+
+export function hintValue(raw,pattern,locale,paste=false) {
+  const parts=graphemes(raw.trim().replace(/\s+/gu,' ').replace(/[’‘]/gu,"'"),locale);
+  const mask=graphemes(pattern.replace(/[’‘]/gu,"'"),locale);
+  const letters=[];
+  let i=0, answer='';
+  for(const ch of mask) {
+    if(i===parts.length) break;
+    if(ch!=='_') {
+      if(parts[i]===ch) i++;
+      else if(paste) return null;
+      answer+=ch;
+    } else {
+      if(!/^\p{L}\p{M}*$/u.test(parts[i])) return null;
+      letters.push(parts[i]);
+      answer+=parts[i++];
+    }
+  }
+  if(i!==parts.length) return null;
+  return {letters,answer,complete:letters.length===mask.filter(c=>c==='_').length};
+}
+
+export function guess(view, send, t, draft) {
+  const input=document.querySelector('#guess');
+  const slots=[...document.querySelectorAll('.mask i')];
+  const feedback=document.querySelector('#feedback');
+  const submit=document.querySelector('.submit');
+  let attempt=view.attempt,waiting=false,composing=false,clear,pasted=false;
+  function hint(key) {
     clearTimeout(clear);
-    feedback.textContent = message;
-    clear = setTimeout(() => { feedback.textContent = ''; }, 1200);
+    feedback.textContent=t(key);
+    clear=setTimeout(()=>feedback.textContent='',2000);
   }
-  function update() {
-    if (composing || waiting) return;
-    const text = input.value.trim();
-    const valid = /^[a-zA-Z]*$/.test(text) && text.length <= slots.length;
-    if (!valid) {
-      hint('Use up to ' + slots.length + ' letters');
-      input.value = '';
-    }
-    slots.forEach((slot, i) => slot.textContent = valid ? (text[i] ?? '').toUpperCase() : '');
-    if (valid && text.length === slots.length) {
-      waiting = true;
-      send({type:'guess', round:view.round, attempt:++attempt, text});
+  function lock(value){
+    waiting=value;
+    if(submit) {
+      submit.disabled=value;
+      submit.textContent=t(value?'draw.pending':'draw.guess');
     }
   }
-  input.oncompositionstart = () => { composing = true; };
-  input.oncompositionend = () => { composing = false; update(); };
-  input.onbeforeinput = event => { if (waiting) event.preventDefault(); };
-  input.oninput = event => { if (!event.isComposing) update(); };
-  input.onkeydown = event => { if (event.key === 'Enter') event.preventDefault(); };
-  if (!matchMedia('(pointer: coarse)').matches) input.focus({preventScroll:true});
-  return { feedback(message) {
-    if (!waiting || message.round !== view.round || message.attempt !== attempt) return;
-    waiting = false;
-    input.value = '';
-    update();
-    hint(message.result === 'slow' ? 'Slow down' : 'Try again');
-    input.focus({preventScroll:true});
-  }, destroy() { clearTimeout(clear); } };
+  function update(auto=false) {
+    if(composing || waiting) return;
+    draft.text=input.value;
+    if(!view.mask) return;
+    const data=hintValue(input.value,view.mask,view.locale,pasted);
+    pasted=false;
+    if(!data) {
+      draft.text=input.value='';
+      hint('draw.hintError');
+    }
+    slots.forEach((slot,i)=>slot.textContent=data?.letters[i]?.toLocaleUpperCase(view.locale)??'');
+    if(auto && data?.complete) submitGuess(data.answer);
+  }
+  function submitGuess(text) {
+    if(waiting || composing || !text.trim()) return;
+    if(text.length>192) return hint('error');
+    lock(true);
+    send({type:'guess',round:view.round,attempt:++attempt,text});
+  }
+  input.onbeforeinput=e=>{
+    if(waiting) e.preventDefault();
+    pasted=pasted || e.inputType==='insertFromPaste';
+  };
+  input.onpaste=()=>{pasted=true};
+  input.oncompositionstart=()=>composing=true;
+  input.oncompositionend=()=>{composing=false;update(true)};
+  input.oninput=e=>{if(!e.isComposing) update(true)};
+  input.onkeydown=e=>{
+    if(e.key==='Enter' && !e.isComposing) {
+      e.preventDefault();
+      if(!view.mask) submitGuess(input.value);
+    }
+  };
+  if(submit) {
+    submit.onpointerdown=e=>e.preventDefault();
+    submit.onclick=()=>{input.focus({preventScroll:true});submitGuess(input.value)};
+  }
+  input.value=draft.text||'';
+  update();
+  if(draft.retry) {
+    feedback.textContent=t('draw.retry');
+    const retry=document.createElement('button');
+    retry.textContent=t('retry');
+    retry.onclick=()=>{retry.remove();view.mask?update(true):submitGuess(input.value)};
+    feedback.append(retry);
+    draft.retry=false;
+  }
+  if(!matchMedia('(pointer: coarse)').matches) input.focus({preventScroll:true});
+  return {
+    feedback(message) {
+      if(!waiting || message.round!==view.round || message.attempt!==attempt) return;
+      lock(false);
+      input.value='';
+      update();
+      hint(message.key);
+      input.focus({preventScroll:true});
+    },
+    offline(){draft.retry=!!draft.text},
+    destroy(){clearTimeout(clear)}
+  };
 }
