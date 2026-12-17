@@ -4,8 +4,11 @@ import { capturePointer } from './pointer.js';
 const colors = {black:'#17182b', blue:'#1856d9', red:'#e33142', green:'#00845a', white:'#fff'};
 const side = 1024;
 export function board(canvas, initial, send, brush) {
-  const ctx = canvas.getContext('2d');
   canvas.width = canvas.height = side;
+  const ctx = canvas.getContext('2d', {alpha:false});
+  // Paint the paper into every snapshot so browser themes cannot recolor it behind the ink.
+  ctx.fillStyle = colors.white;
+  ctx.fillRect(0, 0, side, side);
   ctx.lineJoin = ctx.lineCap = 'round';
   let last, sequence = initial.sequence;
   function paint(stroke) {

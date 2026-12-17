@@ -238,7 +238,8 @@ form:focus-within label { color:var(--mint); }
 .tv footer>small { justify-self:end; }
 .tv footer div { color:var(--mint); }
 .tv footer div small { display:block; margin-top:.4em; font:700 .85rem/1.1 system-ui; }
-canvas { display:block; background:white; border-radius: .35rem; aspect-ratio:1; width:min(100cqw, 78cqh); height:auto; }
+canvas, .tools [data-color]::before { color-scheme:only light; forced-color-adjust:none; }
+canvas { display:block; border-radius: .35rem; aspect-ratio:1; width:min(100cqw, 78cqh); height:auto; }
 .artist { gap:1.5cqh; }
 .artist header { justify-content:space-between; width:min(100cqw,72cqh); }
 .artist h1 { font-size:clamp(18px,5vw,1.4rem); }

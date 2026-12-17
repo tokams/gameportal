@@ -20,4 +20,6 @@ Loss of the display, current artist or last guesser pauses play. The timer resum
 
 ## Verification
 
-The game tests exercise prompt privacy, scoring races, expiry, throttling and isolation. The browser test checks both code entry paths and plays two turns with a QR player and a code player using touch emulation. For physical acceptance use a TV or laptop with an iPhone and Android phone on Wi-Fi and cellular. Check swiping, drawing while rotated, keyboard focus after a miss, screen lock and rejoin, a second independent room and replay without scanning again.
+The game tests exercise prompt privacy, scoring races, expiry, throttling and isolation. The browser test checks both code entry paths and plays two turns with a QR player and a code player using touch emulation. It compares visible ink and paper colors with automatic darkening enabled on the display. Both canvases paint an opaque white base before applying strokes so that the browser theme cannot change the paper behind the drawing.
+
+For physical acceptance use a TV or laptop with an iPhone and Android phone on Wi-Fi and cellular. Check that the white board, all four pen colors and erased areas match on the TV and phone. Check swiping, drawing while rotated, keyboard focus after a miss, screen lock and rejoin, a second independent room and replay without scanning again.

@@ -5,6 +5,25 @@ import { PNG } from 'pngjs';
 import jsQR from 'jsqr';
 import { createPortal } from '../server/main.ts';
 
+const paper = [255,255,255,255], ink = [23,24,43,255];
+function waitForPixel(page, rgba, x = .5, y = .5) {
+  return page.waitForFunction(({rgba,x,y}) => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return false;
+    const pixel = canvas.getContext('2d').getImageData(canvas.width*x,canvas.height*y,1,1).data;
+    return pixel.every((value,i) => value === rgba[i]);
+  }, {rgba,x,y});
+}
+
+// Sample the composited image too. Browser darkening can change what the TV shows.
+async function visibleBoard(page) {
+  const {width,height,data} = PNG.sync.read(await page.locator('canvas').screenshot());
+  return (x,y) => {
+    const i = (Math.floor(y*height)*width + Math.floor(x*width))*4;
+    return [...data.subarray(i,i+4)];
+  };
+}
+
 test('catalog and game code entry, QR, live drawing, keyboard, two turns and replay', {timeout:90000}, async t => {
   const origin = 'http://127.0.0.1:18095';
   const server = createPortal(origin, 'browser-test').listen(18095, '127.0.0.1');
@@ -54,7 +73,9 @@ test('catalog and game code entry, QR, live drawing, keyboard, two turns and rep
   await direct.locator('#nickname').fill('Kai');
   await direct.getByText('Join',{exact:true}).tap();
   await remote.getByText('Kai').waitFor();
-  const tv = await open(origin);
+  const tv = await open(origin, {colorScheme:'dark'});
+  const display = await tv.context().newCDPSession(tv);
+  await display.send('Emulation.setAutoDarkModeOverride', {enabled:true});
   await tv.keyboard.press('ArrowRight');
   await tv.keyboard.press('Enter');
   await tv.getByText('Host game').waitFor();
@@ -105,17 +126,16 @@ test('catalog and game code entry, QR, live drawing, keyboard, two turns and rep
   const drag = await touch(artist);
   const rect = await surface.boundingBox();
   const at = (x,y) => [rect.x+x*rect.width,rect.y+y*rect.height];
-  const drawn = () => document.querySelector('canvas')?.getContext('2d').getImageData(512,512,1,1).data[3] > 0;
-  const blank = () => document.querySelector('canvas')?.getContext('2d').getImageData(512,512,1,1).data[3] === 0;
+  assert.deepEqual((await visibleBoard(tv))(.5,.5),paper);
   await drag('Start',at(.1,.1));
   await drag('Start',at(.1,.1),at(.5,.5));
   await drag('Move',at(.1,.05),at(.5,.51));
   await drag('Cancel');
-  assert.equal(await artist.evaluate(blank),true);
+  await waitForPixel(artist,paper);
   assert.equal(await artist.evaluate(() => scrollY),0);
   await drag('Start',at(.01,.01));
   await drag('Move',at(.99,.99));
-  await tv.waitForFunction(drawn);
+  await waitForPixel(tv,ink);
   await drag('End');
   await drag('Start',at(.75,.5));
   for(let i=1;i<=24;i++) {
@@ -123,19 +143,35 @@ test('catalog and game code entry, QR, live drawing, keyboard, two turns and rep
     await drag('Move',at(.5+.25*Math.cos(angle),.5+.25*Math.sin(angle)));
   }
   await drag('End');
+  const pens = [
+    ['red',.2,[227,49,66,255]], ['blue',.4,[24,86,217,255]], ['green',.6,[0,132,90,255]],
+  ];
+  await artist.getByLabel('Thick').tap();
+  for (const [color,x,rgba] of pens) {
+    await artist.getByLabel(color,{exact:true}).tap();
+    await drag('Start',at(x,.85));
+    await drag('End');
+    await waitForPixel(tv,rgba,x,.85);
+  }
+  for (const page of [tv,artist]) {
+    const pixel = await visibleBoard(page);
+    assert.deepEqual(pixel(.1,.5),paper);
+    assert.deepEqual(pixel(.5,.5),ink);
+    for (const [color,x,rgba] of pens) assert.deepEqual(pixel(x,.85),rgba,color);
+  }
   await artist.getByText('Eraser').tap();
   await drag('Start', at(.5,.5));
   await drag('End');
-  await tv.waitForFunction(() => document.querySelector('canvas').getContext('2d').getImageData(512,512,1,1).data[0] === 255);
+  await waitForPixel(tv,paper);
   await artist.getByText('Undo').tap();
-  await tv.waitForFunction(() => document.querySelector('canvas').getContext('2d').getImageData(512,512,1,1).data[0] < 100);
+  await waitForPixel(tv,ink);
   artist.once('dialog', dialog => dialog.accept());
   await artist.getByText('Clear').tap();
-  await tv.waitForFunction(blank);
+  await waitForPixel(tv,paper);
   await artist.getByText('Undo').tap();
-  await tv.waitForFunction(drawn);
+  await waitForPixel(tv,ink);
   await artist.setViewportSize({width:844,height:390});
-  await artist.waitForFunction(drawn);
+  await waitForPixel(artist,ink);
   const rotated = await surface.boundingBox();
   assert.equal(rotated.width,rotated.height);
   assert.ok(rotated.y >= 0 && rotated.y+rotated.height <= 390);
@@ -143,7 +179,8 @@ test('catalog and game code entry, QR, live drawing, keyboard, two turns and rep
   await tv.getByText('Game paused').waitFor();
   await artist.context().setOffline(false);
   await artist.reload();
-  await artist.waitForFunction(drawn);
+  await waitForPixel(artist,ink);
+  assert.deepEqual((await visibleBoard(tv))(.1,.5),paper);
   assert.equal(await artist.locator('h1 b').textContent(),answer);
   const guesses = () => sent.get(guesser).filter(v=>v.type==='guess');
   const input = guesser.locator('#guess');
@@ -159,11 +196,11 @@ test('catalog and game code entry, QR, live drawing, keyboard, two turns and rep
   assert.ok(await input.evaluate(el => el === document.activeElement));
   await input.fill(answer.toLowerCase());
   await tv.getByText(/got it!/).waitFor();
-  await tv.waitForFunction(drawn);
+  await waitForPixel(tv,ink);
   await artist.locator('#guess').waitFor();
   const second = await guesser.locator('h1 b').textContent();
   assert.notEqual(second,answer);
-  await tv.waitForFunction(blank);
+  await waitForPixel(tv,paper);
   await artist.locator('#guess').fill(second);
   await tv.getByText('You solved 2 of 2').waitFor();
   await tv.getByText('Play again').click();
