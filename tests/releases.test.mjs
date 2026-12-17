@@ -25,10 +25,11 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
   let tls;
   const command = (...args) => controllerCommand('/work', project, edge, ...args);
   const invoke = (...args) => transact('docker', ['exec', '-i', controller, 'sh', '-ec', command(...args)], tls);
+  const sources = ['public', 'deploy', 'games', 'server', 'package.json', 'package-lock.json', 'tsconfig.json', 'Dockerfile', '.dockerignore'];
   function upload(label) {
     const file = join(dir, 'public/index.html');
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/Release [A-Z]/, 'Release ' + label));
-    git('add', 'public', 'deploy', 'Dockerfile', '.dockerignore');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('</title>', ' ' + label + '</title>'));
+    git('add', ...sources);
     git('-c', 'user.name=Rehearsal', '-c', 'user.email=test@example.invalid', 'commit', '-qm', label);
     const revision = git('rev-parse', 'HEAD');
     const run = randomUUID().replaceAll('-', '');
@@ -41,7 +42,7 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
   try {
     git('init', '-q');
     git('config', 'core.autocrlf', 'false');
-    for (const name of ['public', 'Dockerfile', '.dockerignore', 'deploy']) {
+    for (const name of sources) {
       cpSync(new URL('../' + name, import.meta.url), join(dir, name), { recursive: true });
     }
     docker('build', '-t', controller, '-f', 'tests/controller.Dockerfile', 'tests');
@@ -94,9 +95,9 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     assert.equal(state().pending, null);
     assert.deepEqual(state().active, original);
 
-    const config = join(dir, 'deploy/web.conf');
-    writeFileSync(config, readFileSync(config, 'utf8').replace('listen 8080;',
-      'listen 8080; location = /style.css { return 503; }'));
+    const config = join(dir, 'server/main.ts');
+    writeFileSync(config, readFileSync(config, 'utf8').replace("if (path === '/ready')",
+      "if (path === '/style.css') return res.writeHead(503).end(); if (path === '/ready')"));
     const bad = upload('C');
     await assert.rejects(invoke('deploy', ...bad), /503/);
     assert.deepEqual(state().active, original);

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true, "noEmit": true, "target": "ES2023", "module": "NodeNext",
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "types": ["node"]
+  },
+  "include": ["server", "games", "tests/*.ts"]
+}

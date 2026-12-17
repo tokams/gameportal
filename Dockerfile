@@ -1,10 +1,17 @@
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+WORKDIR /srv/gameportal
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
 
-COPY deploy/web.conf /etc/nginx/conf.d/default.conf
-COPY --chown=101:101 public/ /srv/gameportal/
-
+COPY server/ server/
+COPY games/ games/
+COPY public/ public/
+USER node
+RUN node games/draw-and-guess/server/words.ts
 ARG REVISION
 RUN test "${#REVISION}" = 40 && echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
-    || { echo "REVISION must be a full Git SHA-1" >&2; exit 1; }; \
-    printf '{"service":"gameportal","revision":"%s"}\n' "$REVISION" > /srv/gameportal/ready
+    || { echo "REVISION must be a full Git SHA-1" >&2; exit 1; }
+ENV REVISION=$REVISION
 LABEL org.opencontainers.image.revision=$REVISION
+EXPOSE 8080
+CMD ["node","server/main.ts"]

@@ -2,7 +2,7 @@
 
 ## Local rehearsal
 
-Use Node 24, Git and a local Linux Docker Engine with Compose. The rehearsal runs a disposable Linux operator with Docker socket access. Only run reviewed code on a development engine. The web container never receives the socket.
+Run `npm.cmd ci` first to install the WebSocket probe and test dependencies. Use Node 24, Git and a local Linux Docker Engine with Compose. The rehearsal runs a disposable Linux operator with Docker socket access. Only run reviewed code on a development engine. The web container never receives the socket.
 
 ```powershell
 node.exe --test tests/welcome.test.mjs tests/releases.test.mjs
@@ -11,7 +11,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File deploy/deploy-online.ps1
 
 The release test creates temporary commits, an isolated internal network, a loopback Caddy instance and an ephemeral CA. It transports the same controller over Docker exec. It checks archive rejection, private bootstrap, HTTPS promotion, A → B → A, connection loss, recovery, failed CSS verification and offline/restart behavior. Expected failure cases emit diagnostics. The test never contacts the relay. It does not exercise the production SSH account, public DNS or certificate authority.
 
-## Before production
+## Routine application updates
+
+Start from a clean checkout after `npm.cmd ci`, type checks, game and browser tests, and the Docker rehearsal. Run `deploy\deploy-online.ps1 -Action Verify -Apply` before changing the service. Schedule around active matches since a restart ends them. Review `-Action Deploy -Plan` and run `-Action Deploy -Apply` to publish the reviewed commit. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. Confirm QR joining and both roles on the public origin. Leave the gateway untouched.
+
+## First installation
 
 Use a clean checkout with Windows OpenSSH and the existing trusted relay host key. The relay needs Python 3.9+, tar, Docker Compose and local Docker socket access for the deployment account. Check DNS A and any AAAA addresses, host identity, storage, container health, ingress membership and the baseline responses for HerEme, its community, admin and Dongjel as described in [the proposal](../../PROPOSAL.md). Stop if these do not match. Coordinate the gateway maintenance window with the operator.
 
@@ -24,7 +28,7 @@ The commands below are for production rollout. Without `-Apply`, Gameportal only
 
 ## Diagnosis and recovery
 
-Use `deploy\deploy-online.ps1 -Action Verify -Apply` to check the active record against current image identity, container health, private HTTP and, once promoted, trusted HTTPS. The public checks compare readiness and caching, page and CSS hashes, and a missing asset. A successful deployment record alone does not establish live health.
+Use `deploy\deploy-online.ps1 -Action Verify -Apply` to check the active record against current image identity, container health, private HTTP and, once promoted, trusted HTTPS. The public checks compare readiness and caching, page and CSS hashes, the game script and WebSocket revision for game releases, and a missing asset. A successful deployment record alone does not establish live health.
 
 The authoritative file is `/home/dongjel/services/gameportal/releases.json`. It records active, previous and pending releases with paths and image IDs. A failed cutover emits bounded Compose output, restores the last verified image and still exits unsuccessfully. Failed initial startup removes only the candidate project. If recovery cannot be verified or the session is interrupted, inspect the pending entry and availability of the recorded image. Resolve the reported dependency and run `deploy\deploy-online.ps1 -Action Recover -Apply` to restore and verify the last good release. A normal rollback swaps the two verified releases. A missing or retagged image must be investigated before continuing.
 

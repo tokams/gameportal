@@ -43,7 +43,7 @@ test('a shortened commit cannot produce a release image', () => {
   assert.match(build.stderr, /REVISION must be a full Git SHA-1/);
 });
 
-test('a healthy build serves the welcome page and identifies its revision', async t => {
+test('a healthy build serves the catalog and identifies its revision', async t => {
   local('build', 'web');
   t.after(() => local('down', '--rmi', 'all'));
   local('up', '-d', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '90');
@@ -60,14 +60,18 @@ test('a healthy build serves the welcome page and identifies its revision', asyn
   assert.equal(ready.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await ready.json(), { service: 'gameportal', revision });
   const html = await (await get('/', 200, 'text/html')).text();
-  assert.match(html, /Welcome to Gameportal/);
-  assert.match(html, /Release [A-Z]/);
+  assert.match(html, /Draw &amp; Guess/);
+  await get('/join', 200, 'text/html');
+  await get('/games/draw-and-guess/server/words/en.json', 404);
+  await get('/app.js', 200, 'text/javascript');
+  await get('/manifest.webmanifest', 200, 'application/manifest+json');
   assert.match(html, /href="\/style\.css"/);
   const css = await (await get('/style.css', 200, 'text/css')).text();
   assert.ok(css.length > 0);
   for (const [, path] of (html + css).matchAll(/(?:src=|url\()"([^"]+)"/g)) {
-    assert.match(path, /^\/[\w.-]+\.png$/);
-    const image = await get(path, 200, 'image/png');
+    if (path.endsWith('.js')) continue;
+    assert.match(path, /^\/[\w.-]+\.(png|svg)$/);
+    const image = await get(path, 200, path.endsWith('.svg') ? 'image/svg+xml' : 'image/png');
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(new URL('../public' + path, import.meta.url)));
   }
   await get('/missing.css', 404);

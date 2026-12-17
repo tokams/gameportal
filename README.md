@@ -1,36 +1,35 @@
 # Gameportal
 
-Gameportal serves the Release A welcome page from a standalone container. The artwork and CSS are local. There are no scripts or runtime application dependencies.
+Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose **Draw & Guess**. Each of 2–8 players scans the QR code, enters a name and taps **Join**. Start from the shared screen. Only the artist's phone gets the word. Guessers type on their phones and watch the shared board. The last letter submits automatically.
 
-## Run the local checks
+## Local development
 
-Use Git, Node.js 24 and Docker with Linux containers and Compose. From the repository root in PowerShell run
-
-```powershell
-node.exe --test tests/welcome.test.mjs
-```
-
-The suite checks the production Compose configuration, rejects a shortened revision and builds the working tree in an isolated Compose project. It passes the current HEAD to the test build. It waits for container health, checks the HTTP responses over a temporary loopback port and removes the test resources. No npm install, external ingress network or relay access is required.
-
-## Preview a committed build
-
-Run these commands from a clean checkout with Docker Desktop running.
+Use Node.js 24, npm and Git. Chrome is used by the touch browser test. The release rehearsal also needs a local Linux Docker Engine with Compose.
 
 ```powershell
-$env:REVISION = (git rev-parse HEAD).Trim()
-docker compose -f deploy/compose.yaml build web
-if ($LASTEXITCODE -ne 0) { throw "Build failed" }
-docker run --rm -p 127.0.0.1:8080:8080 "gameportal-web:$env:REVISION"
+npm.cmd ci
+npm.cmd run check
+npm.cmd test
+npm.cmd run test:browser
+npm.cmd run test:docker
 ```
 
-Open [the welcome page](http://127.0.0.1:8080/) and [readiness JSON](http://127.0.0.1:8080/ready). Stop the preview with Ctrl+C.
+To preview in several tabs on one computer, run the following and open [the catalog](http://127.0.0.1:8080/). Click the lobby QR to open a controller in another tab. For physical phones use an origin reachable from all devices. Use HTTPS outside local development.
 
-## Service contract
+```powershell
+$env:PORTAL_ORIGIN = "http://127.0.0.1:8080"
+npm.cmd start
+```
 
-Nginx serves `public/` on port 8080. The build adds `/ready` with the service name `gameportal` and the full commit in `revision`. The endpoint disables caching. Unknown files return 404. Change the visible label in `public/index.html` for the release B rehearsal.
+## Layout
 
-The production Compose definition expects the external, internal-only Docker network `gameportal_ingress`. The gateway will reach the container at `gameportal-web:8080`. See [ADR 0001](docs/adr/0001-static-service.md) and the [deployment proposal](PROPOSAL.md).
+- `server/main.ts` serves the public directory, readiness and the origin-checked WebSocket endpoint.
+- `server/room.ts` owns admissions, credentials, presence, lifetime and role-specific delivery.
+- `games/draw-and-guess/server/` owns the deck, match state, deadlines and drawing history. The word file stays server-side.
+- `public/app.js` renders server views. The local controls handle keyboard composition and immediate drawing. `public/pointer.js` captures a single finger and releases input on interruption.
 
-## Releases
+The catalog and controller occupy the visible viewport. The app prevents page dragging during play and leaves native keyboard and browser controls available. Use the browser's Home Screen option for standalone launch.
 
-The [release runbook](docs/runbooks/releases.md) covers local rehearsal, private bootstrap, gateway coordination, HTTPS promotion, rollback and recovery. See [ADR 0002](docs/adr/0002-release-transactions.md) for the transaction boundary. The operator defaults to a local plan. Public rollout is a separate step.
+## Operations
+
+See [ADR 0003](docs/adr/0003-game-rooms.md) for the room protocol and [the release runbook](docs/runbooks/releases.md) for verification and recovery. Replacing the single application container ends in-memory rooms. No HerEme release is required for ordinary game updates.

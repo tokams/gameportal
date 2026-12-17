@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import WebSocket from 'ws';
 
 const hostname = 'gameportal.hereme.no';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -27,6 +28,29 @@ function request(path, options) {
   });
 }
 
+function probeSocket(revision, options) {
+  return new Promise((resolve, reject) => {
+    const target = options ? options.hostname + ':' + options.port : hostname;
+    const socket = new WebSocket('wss://' + target + '/socket', {
+      ...options, origin: 'https://' + hostname, handshakeTimeout: 8000,
+    });
+    const deadline = setTimeout(() => socket.terminate(), 10000);
+    socket.on('error', reject);
+    socket.once('open', () => socket.send(JSON.stringify({ type:'probe' })));
+    socket.once('message', data => {
+      try {
+        assert.deepEqual(JSON.parse(data.toString()), { type:'ready', revision });
+        resolve();
+      } catch (error) { reject(error); }
+      finally { socket.close(); }
+    });
+    socket.once('close', () => {
+      clearTimeout(deadline);
+      reject(new Error('WebSocket closed before readiness'));
+    });
+  });
+}
+
 export async function verifyPublic({ verify, files }, options) {
   const [ready, missing, page, css] = await Promise.all(
     ['/ready', '/missing.css', '/', '/style.css'].map(path => request(path, options)));
@@ -34,6 +58,14 @@ export async function verifyPublic({ verify, files }, options) {
   assert.equal(ready.headers['cache-control'], 'no-store');
   assert.deepEqual(JSON.parse(ready.body), { service: 'gameportal', revision: verify });
   assert.equal(missing.status, 404);
+  // A retained static release has no game protocol to probe on rollback.
+  if (files['/app.js']) {
+    assert.match(page.body.toString(), /Draw &amp; Guess/);
+    const script = await request('/app.js', options);
+    assert.equal(script.status, 200);
+    assert.equal(sha(script.body), files['/app.js']);
+    await probeSocket(verify, options);
+  }
   for (const [path, response] of [['/', page], ['/style.css', css]]) {
     assert.equal(response.status, 200);
     assert.equal(sha(response.body), files[path], 'Unexpected response for ' + path);

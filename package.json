@@ -1,0 +1,29 @@
+{
+  "name": "gameportal",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/main.ts",
+    "check": "tsc --noEmit && node games/draw-and-guess/server/words.ts",
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "node --test tests/browser.mjs",
+    "test:docker": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "ws": "8.23.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/qrcode": "1.5.6",
+    "@types/ws": "8.18.2",
+    "jsqr": "1.4.0",
+    "playwright": "1.66.0",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2"
+  }
+}

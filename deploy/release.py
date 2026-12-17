@@ -84,7 +84,7 @@ class Releases:
         release = dict(directory=str(root), revision=revision, tag=tag, archive=checksum,
                        compose=digest(root / "deploy/compose.yaml"),
                        files={url: digest(root / "public" / file)
-                              for url, file in [("/", "index.html"), ("/style.css", "style.css")]})
+                              for url, file in [("/", "index.html"), ("/style.css", "style.css"), ("/app.js", "app.js")]})
         self.compose(release, "config", "--quiet")
         if tag not in docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").splitlines():
             self.compose(release, "build", "web")
@@ -112,7 +112,7 @@ class Releases:
         require(json.loads(fetch("/ready")) == dict(service="gameportal", revision=release["revision"]),
                 "Private readiness mismatch")
         require(fetch("/") == (Path(release["directory"]) / "public/index.html").read_text().strip(),
-                "Private welcome page mismatch")
+                "Private catalog mismatch")
         if public:
             print(json.dumps(dict(verify=release["revision"], files=release["files"])), flush=True)
             require(select.select([sys.stdin], [], [], 60)[0] and sys.stdin.readline().strip() == release["revision"],

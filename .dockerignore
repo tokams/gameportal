@@ -1,7 +1,9 @@
 **
 !Dockerfile
-!deploy/
-deploy/*
-!deploy/web.conf
+!package*.json
+!server/
+!server/**
+!games/
+!games/**
 !public/
 !public/**
