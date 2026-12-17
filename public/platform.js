@@ -22,11 +22,11 @@ window.visualViewport?.addEventListener('scroll',viewport);
 window.addEventListener('resize',viewport);
 viewport();
 document.addEventListener('touchmove',event=>{
-  if(event.cancelable && !event.target.closest('input,.shelf,.scroll,.mask')) event.preventDefault();
+  if(event.cancelable && !event.target.closest('input,.shelf,.scroll,.mask,.guess')) event.preventDefault();
 },{passive:false});
 
 export function mount(controllers,bundle) {
-  let t, view, draft='', choice, preview, theme=0, dialog, timer, code='';
+  let t, view, draft='', choice, preview, dialog, timer, code='';
   let activeGame;
   function language(lang) {
     document.documentElement.lang=lang;
@@ -53,17 +53,21 @@ export function mount(controllers,bundle) {
     connection.hidden=true;
     screen.inert=false;
     activeGame?.destroy();
-    if(phone && !view && (!reason || ['badCode','throttle','fullCode'].includes(reason))) return codeForm(reason);
+    activeGame=null;
+    if(phone && (!reason || ['seatLost','badCode','throttle','fullCode'].includes(reason))) {
+      view=null;
+      return codeForm(reason);
+    }
     screen.innerHTML=`<section class="center">${brand}<h1>${t(reason||'ended')}</h1>
       <a class="join-link primary" href="${phone?'/join':'/'}">${t(phone?'expired':'newHost')}</a></section>`;
   }});
   function codeForm(reason) {
-    screen.innerHTML=`<section class="center">${brand}<form>
+    screen.innerHTML=`<section class="entry scroll">${brand}<form>
       <label for="code">${t('codeEntry')}</label>
       <input id="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{3} ?[0-9]{3}" required placeholder="000 000">
       <small role="alert">${reason?t(reason):''}</small>
-      <button class="primary" aria-label="${t('continue')}">→</button>
-      <a class="back" href="/">Gameportal</a></form></section>`;
+      <nav><a class="back" href="/">Gameportal</a>
+      <button class="primary" aria-label="${t('continue')}">→</button></nav></form></section>`;
     const input=screen.querySelector('#code');
     input.value=code;
     input.focus({preventScroll:true});
@@ -77,11 +81,12 @@ export function mount(controllers,bundle) {
     return `<span class="portrait a${id}" role="img" aria-label="${t('avatar'+id)}"></span>`;
   }
   function picker(taken) {
-    return `<section class="center picker">
+    const ids=Array.from({length:24},(_,i)=>i);
+    return `<section class="picker">
       <h1>${t('avatar')}</h1>
-      <select aria-label="${t('theme')}" id="theme">${themes.map((key,i)=>`<option value="${i}" ${theme===i?'selected':''}>${t(key)}</option>`).join('')}</select>
-      <div class="faces">${Array.from({length:24},(_,i)=>i).filter(i=>group(i)===theme).map(i=>
-        button('pick-'+i,avatar(i)+(taken.includes(i)?`<small>${t('taken')}</small>`:''),preview===i?'selected':'',taken.includes(i))).join('')}</div>
+      <div class="themes scroll">${themes.map((key,theme)=>`<h2>${t(key)}</h2>
+        <div class="faces">${ids.filter(i=>group(i)===theme).map(i=>
+          button('pick-'+i,avatar(i)+(taken.includes(i)?`<small>${t('taken')}</small>`:''),preview===i?'selected':'',taken.includes(i))).join('')}</div>`).join('')}</div>
       <b>${t('avatar'+preview)}</b>
       <nav>${button('cancel',t('cancel'))}${button('save',t(view.phase==='join'?'continue':'save'),'primary',taken.includes(preview))}</nav>
     </section>`;
@@ -89,45 +94,52 @@ export function mount(controllers,bundle) {
   function joining(v) {
     choice??=Array.from({length:24},(_,i)=>i).find(i=>!v.taken.includes(i));
     if(dialog==='picker') return picker(v.taken);
-    return `<section class="center joining">${brand}<form>
+    return `<section class="entry joining scroll">${brand}<form>
       ${v.adult?`<b class="warning">${t('draw.adultInfo')}</b>`:''}
       <button type="button" data-act="edit" class="edit">${avatar(choice)}${t('avatar')}</button>
       <label for="nickname">${t('name')}</label>
       <input id="nickname" placeholder="${t('name')}" required maxlength="16" autocomplete="nickname" autocorrect="off">
-      <small role="alert">${!v.open?t('closed'):v.taken.includes(choice)?t('taken'):''}</small>
-      <button class="primary" ${!v.open||v.taken.includes(choice)?'disabled':''}>${t('join')}</button>
-      <a class="back" href="/join">${t('cancel')}</a></form></section>`;
+      <small role="alert"></small>
+      <nav><a class="back" href="/join">${t('cancel')}</a>
+      <button class="primary">${t('join')}</button></nav></form></section>`;
+  }
+  function updateJoin(v) {
+    const error=!v.open?'closed':v.taken.includes(choice)?'taken':null;
+    screen.querySelector('form small').textContent=error?t(error):'';
+    screen.querySelector('form .primary').disabled=!!error;
   }
   function roster(v) {
     return `<div class="seats">${Array.from({length:8},(_,i)=>{
       const p=v.players.find(p=>p.slot===i);
       return p?`<div class="seat ${p.online?'':'away'}" title="${p.name}">${avatar(p.avatar)}<span>${p.name}</span>${p.online?'':`<small>${t('away')}</small>`}</div>`
-        :`<div class="seat empty" aria-label="${t('slot',{n:i+1})}"><span>+</span></div>`;
+        :`<div class="seat empty" aria-label="${t('slot',{n:i+1})}"><span>+</span><small>${t('open')}</small></div>`;
     }).join('')}</div>`;
   }
+  function digits(v) {
+    return `<b class="game-code">${v.code.slice(0,3)} ${v.code.slice(3)}</b>`;
+  }
   function invite(v) {
-    if(!v.qr) return `<h2>${t('full')}</h2>`;
+    if(!v.qr) return v.game?`<img class="cover" src="/${v.namespace}.svg" alt="">`:`<h2>${t('full')}</h2>`;
     return `<div class="invite"><a href="${v.link}" target="_blank" rel="noopener"><img alt="${t('scan')}" src="${v.qr}"></a>
-      <div><b class="game-code">${v.code.slice(0,3)} ${v.code.slice(3)}</b>
-      <p>${t('codeLink',{url:location.host+'/join'})}</p></div></div>`;
+      <div>${v.game?'':t('scanOrEnter')}<p>${location.host}/join</p>${v.game?'':digits(v)}</div></div>`;
   }
   function waiting(v) {
     const me=v.players.find(p=>p.id===v.self);
     if(dialog==='picker') return picker(v.players.filter(p=>p!==me).map(p=>p.avatar));
-    return `<section class="center waiting scroll">${brand}
-      ${button('edit',avatar(me.avatar)+t('edit'),'edit')}
-      <h1>${t('joined',{name:me.name})}</h1>
-      ${v.game?`<div class="tile"><h2>${t(v.namespace+'.title')}</h2><p>${t(v.namespace+'.rules')}</p>
-        ${controllers[v.game].summary(v,t,button)}</div>`:''}
-      <b>${t(!v.displayOnline?'tvAway':v.game?'watch':'browse')}</b>${button('leave',t('leave'),'back')}</section>`;
+    return `<section class="center waiting scroll">
+      <header class="identity">${button('edit',avatar(me.avatar)+me.name,'edit')}<b>${v.players.length} / ${v.capacity}</b></header>
+      ${v.game?`<small>${t('nextGame')}</small><h1>${t(v.namespace+'.title')}</h1><p>${t(v.namespace+'.rules')}</p>
+        <div class="tile">${controllers[v.game].summary(v,t,button)}</div>`:
+        `${avatar(me.avatar)}<h1>${t('joined',{name:me.name})}</h1><p>${t('watch')}</p>`}
+      <div class="tile">${t(!v.displayOnline?'tvAway':v.game?'watch':'browse')}</div>${button('leave',t('leave'),'back')}</section>`;
   }
   function display(v) {
-    const lang=`<select id="language" aria-label="${t('language')}">${['en','pl'].map(l=>`<option ${v.locale===l?'selected':''} value="${l}">${t(l)}</option>`).join('')}</select>`;
-    const header=`<header>${v.game?button('games','← '+t('games')):`<a class="join-link" href="/join">${t('joinGame')}</a>`}${brand}
-      <nav>${lang}<button data-act="menu" aria-label="${t('menu')}">•••</button></nav></header>`;
-    const menu=dialog==='menu'?`<aside class="menu tile">${button('reset',t('resetCode'))}${button('end',t('end'))}${button('cancel',t('cancel'))}</aside>`:'';
+    const lang=`<div id="language" role="group" aria-label="${t('language')}">${['pl','en'].map(l=>
+      `<button data-act="lang-${l}" aria-label="${t(l)}" title="${t(l)}" aria-pressed="${v.locale===l}"><span class="flag ${l}"></span></button>`).join('')}</div>`;
+    const header=`<header><nav>${v.game?button('games','← '+t('games')):`<a class="join-link" href="/join">${t('joinGame')}</a>`}${lang}</nav>${brand}
+      <nav>${button('reset',t('resetCode'))}${button('end',t('end'))}</nav></header>`;
     const count=`<b>${t('count',{count:v.players.length})} / ${v.capacity}</b>`;
-    if(!v.game) return `<section class="home">${header}${menu}
+    if(!v.game) return `<section class="home">${header}
       <div class="browse"><aside class="tile rail">${invite(v)}${count}${roster(v)}</aside>
         <div class="library"><h2 class="eyebrow">${t('choose')}</h2><div class="shelf">
         ${v.catalog.map(g=>`<button class="card" data-game="${g.id}" ${g.available?'':'disabled'}>
@@ -137,17 +149,54 @@ export function mount(controllers,bundle) {
         </div><p>${t('phone')}</p></div>
       </div></section>`;
     const game=controllers[v.game];
-    return `<section class="home">${header}${menu}
+    if(dialog==='settings') return game.settings(v,t,button);
+    return `<section class="home">${header}
       <div class="tile lobby"><div class="info">
         ${invite(v)}
-        <div class="description"><h1>${t(v.namespace+'.title')}</h1><p>${t(v.namespace+'.rules')}</p>
-          ${game.summary(v,t,button)}</div>
-        <div class="actions">${button('settings',t('settings'))}
-          ${button('start',t('start'),'primary',!v.canStart)}
+        <div class="description"><h1>${t(v.namespace+'.title')}</h1><p>${t(v.namespace+'.rules')}</p></div>
+        <div class="actions">${v.qr?digits(v):t('full')}
+          ${button('start','▶ '+t('start'),'primary',!v.canStart)}
           <small>${v.pending?t('draw.waiting'):v.players.length<2?t(v.players.length?'oneMore':'waiting'):''}</small>
           <a href="/join" class="back">${t('joinByCode')}</a></div>
-      </div><div class="roster">${count}${roster(v)}</div></div>
-      ${dialog==='settings'?game.settings(v,t,button):''}</section>`;
+      </div><div class="roster"><div class="roster-title">${count}
+        ${button('settings','⚙ '+t('settings')+' · '+v.locale.toUpperCase()+' · '+game.summaryLine(v,t))}</div>
+        ${game.warnings(v,t,button)}${roster(v)}</div></div></section>`;
+  }
+  function match(v,previous) {
+    if(previous?.match!==v.match) {
+      activeGame?.destroy();
+      screen.innerHTML=`${phone?'':`<header class="matchbar"><h2>${t(v.namespace+'.title')}</h2>
+        <div><small>${t('code')}</small> ${digits(v)}</div>${button('requestExit','× '+t('exitGame'),'danger')}</header>`}
+        <div class="playfield"></div><section class="center decision" hidden></section>`;
+      activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,
+        send:input=>transport.send({type:'game',match:v.match,input})});
+    }
+    const decision=screen.querySelector('.decision');
+    decision.hidden=v.phase!=='confirmExit';
+    const exit=screen.querySelector('[data-act=requestExit]');
+    if(exit) {
+      exit.onclick=()=>action('requestExit');
+      exit.disabled=!decision.hidden;
+      if(previous?.match!==v.match || previous.phase==='confirmExit') exit.focus({preventScroll:true});
+    }
+    screen.querySelector('.playfield').hidden=!decision.hidden;
+    if(decision.hidden) {
+      decision.replaceChildren();
+      activeGame.render(v);
+      return;
+    }
+    activeGame.pause();
+    if(decision.childElementCount) return;
+    decision.innerHTML=`<h2 class="eyebrow">${t('paused')}</h2>${phone?`<h1>${t('watch')}</h1>`:
+      `<h1>${t('confirmExit')}</h1><nav>${button('cancelExit',t('keepPlaying'))}${button('confirmExit',t('exitGame'),'danger')}</nav>`}`;
+    if(phone) return;
+    for(const el of decision.querySelectorAll('button')) el.onclick=()=>action(el.dataset.act);
+    decision.onkeydown=e=>{
+      if(e.key==='Escape') action('cancelExit');
+      if(e.key==='ArrowLeft') decision.querySelector('[data-act=cancelExit]').focus();
+      if(e.key==='ArrowRight') decision.querySelector('[data-act=confirmExit]').focus();
+    };
+    decision.querySelector('button')?.focus();
   }
   function render(v) {
     const previous=view;
@@ -155,6 +204,7 @@ export function mount(controllers,bundle) {
     const focus=focused.id||focused.dataset?.act;
     const caret=focused.selectionStart;
     const shelf=screen.querySelector('.shelf')?.scrollLeft;
+    const themeScroll=screen.querySelector('.themes')?.scrollTop;
     const settingsForm=screen.querySelector('#settings');
     const fields=settingsForm && previous?.rev===v.rev ? new FormData(settingsForm) : null;
     connection.hidden=true;
@@ -167,19 +217,21 @@ export function mount(controllers,bundle) {
     view=v;
     language(v.locale);
     if(!phone) localStorage.setItem('gameportal.locale',v.locale);
-    if(v.match) {
-      if(previous?.match!==v.match) {
-        activeGame?.destroy();
-        activeGame=controllers[v.game].mount({screen,t,button,action,send:input=>transport.send({type:'game',match:v.match,input})});
-      }
-      activeGame.render(v);
-      return;
-    }
+    if(v.match) return match(v,previous);
     activeGame?.destroy();
     activeGame=null;
+    if(v.phase==='waiting') {
+      screen.innerHTML=`<section class="center">${brand}<h2>${t('inProgress')}</h2>
+        <p>${t('waitLobby')}</p><a class="back" href="/join">${t('cancel')}</a></section>`;
+      return;
+    }
+    // Keep the native keyboard and composition alive during roster updates.
+    if(v.phase==='join' && !dialog && previous?.locale===v.locale && previous.adult===v.adult &&
+       screen.querySelector('#nickname')) return updateJoin(v);
     screen.innerHTML=v.phase==='join'?joining(v):phone?waiting(v):display(v);
     const nickname=screen.querySelector('#nickname');
     if(nickname) {
+      updateJoin(v);
       nickname.value=draft;
       nickname.oninput=()=>draft=nickname.value;
       nickname.form.onsubmit=e=>{
@@ -191,16 +243,18 @@ export function mount(controllers,bundle) {
     const settings=screen.querySelector('#settings');
     if(settings) {
       if(fields) for(const [k,value] of fields) settings.elements.namedItem(k).value=value;
+      controllers[v.game].bindSettings(settings);
       settings.onsubmit=e=>{
         e.preventDefault();
         dialog=null;
         action('apply',{settings:controllers[v.game].read(new FormData(settings))});
       };
     }
-    const lang=screen.querySelector('#language');
-    if(lang) lang.onchange=()=>action('language',{locale:lang.value});
-    const themes=screen.querySelector('#theme');
-    if(themes) themes.onchange=()=>{theme=Number(themes.value);render(view);};
+    const themes=screen.querySelector('.themes');
+    if(themes) {
+      if(themeScroll!==undefined) themes.scrollTop=themeScroll;
+      else themes.querySelector('.selected')?.scrollIntoView({block:'nearest'});
+    }
     const list=screen.querySelector('.shelf');
     if(list) {
       list.scrollLeft=shelf||0;
@@ -216,7 +270,7 @@ export function mount(controllers,bundle) {
     }
     for(const el of screen.querySelectorAll('[data-act]')) el.onclick=()=>click(el.dataset.act);
     const restore=focus && [...screen.querySelectorAll('[id],[data-act]')].find(el=>el.id===focus||el.dataset.act===focus);
-    const target=(settings && !settings.contains(focused) && !fields ? settings.querySelector('select') : restore) || (phone?null:screen.querySelector('.menu button,#settings select') ||
+    const target=restore || (phone?null:screen.querySelector('#settings [data-step]') ||
       screen.querySelector('.card:enabled,[data-act=start]:enabled') || screen.querySelector('[data-act=settings]'));
     target?.focus({preventScroll:true});
     if(nickname && target===nickname && caret!=null) nickname.setSelectionRange(caret,caret);
@@ -224,7 +278,6 @@ export function mount(controllers,bundle) {
   function click(id) {
     if(id==='edit') {
       preview=choice??view.players.find(p=>p.id===view.self).avatar;
-      theme=group(preview);
       dialog='picker';
     } else if(id.startsWith('pick-')) preview=Number(id.slice(5));
     else if(id==='save') {
@@ -232,7 +285,11 @@ export function mount(controllers,bundle) {
       choice=preview;
       dialog=null;
     } else if(id==='cancel') dialog=null;
-    else if(id==='menu' || id==='settings') dialog=dialog===id?null:id;
+    else if(id==='settings') dialog=id;
+    else if(id.startsWith('lang-')) {
+      if(view.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
+      return;
+    }
     else if(['reset','leave','end'].includes(id)) {
       if(confirm(t({reset:'confirmReset',leave:'confirmLeave',end:'confirmEnd'}[id]))) {
         dialog=null;

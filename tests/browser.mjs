@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 import jsQR from 'jsqr';
 import { createPortal } from '../server/main.ts';
+import {checkKeyboard} from './keyboard.mjs';
 
 const paper = [255,255,255,255], ink = [23,24,43,255];
 function waitForPixel(page, rgba, x = .5, y = .5) {
@@ -77,7 +78,6 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     await swipe('End');
   }
   const end=async p=>{
-    await p.locator('[data-act=menu]').click();
     p.once('dialog',dialog=>dialog.accept());
     await p.locator('[data-act=end]').click();
     await p.locator('.center h1').waitFor();
@@ -109,9 +109,9 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await tv.keyboard.press('ArrowRight');
   await tv.keyboard.press('Enter');
   await tv.locator('[data-act=settings]').click();
-  await tv.locator('[name=rounds]').selectOption('2');
-  await tv.locator('[name=hints]').selectOption(String(hints));
-  await tv.locator('[name=category]').selectOption('phrase');
+  await tv.locator('[data-step="-1"]').click({clickCount:2});
+  await tv.locator('#hints-'+hints).check();
+  await tv.locator('#category-phrase').check();
   await shot(tv,'settings');
   await tv.locator('#settings .primary').click();
   await tv.locator('#settings').waitFor({state:'hidden'});
@@ -129,14 +129,15 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   assert.equal(await artist.locator('.offer h1').textContent(),answer);
   await artist.locator('[data-act=accept]').tap();
   await tv.locator('canvas').waitFor();
+  assert.equal(await tv.locator('.game-code').textContent(),code);
   assert.equal(await tv.locator('.mask').count(),Number(hints));
+  if(hints) {
+    // Automatic darkening can turn a bright underline almost black on the TV.
+    const {data}=PNG.sync.read(await tv.locator('.mask i').first().screenshot());
+    assert.ok(data.some((value,i)=>i%4===1 && value>190 && data[i+1]>160),'Visible letter slot');
+  }
   await shot(guesser,'guess');
-  await guesser.setViewportSize({width:375,height:285});
-  // The visual viewport resize event runs after Playwright updates the device metrics.
-  await guesser.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===285);
-  const entry=await guesser.locator('#guess').boundingBox();
-  assert.ok(entry.y>=0 && entry.y+entry.height<=285);
-  await guesser.setViewportSize(phone.viewport);
+  await checkKeyboard(guesser,'#guess','.guess .identity,.answer,#guess,.mask i');
   await shot(artist,'artist');
   const surface = artist.locator('canvas');
   const drag = await touch(artist);
@@ -177,6 +178,12 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     for (const [color,x,rgba] of pens) assert.deepEqual(pixel(x,.85),rgba,color);
   }
   await shot(tv,'tv');
+  await tv.locator('[data-act=requestExit]').click();
+  await artist.locator('.decision').waitFor();
+  await guesser.locator('.decision').waitFor();
+  await shot(tv,'exit');
+  await tv.locator('[data-act=cancelExit]').click();
+  await waitForPixel(tv,ink);
   await artist.locator('[data-color=white]').tap();
   await drag('Start', at(.5,.5));
   await drag('End');
@@ -207,6 +214,11 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   const guesses=()=>sent.get(guesser).filter(v=>v.input?.type==='guess');
   const input=guesser.locator('#guess');
   await input.tap();
+  await input.fill('A');
+  if(hints) assert.equal(await guesser.locator('.mask i').first().textContent(),'A');
+  else assert.equal(await input.evaluate(el=>getComputedStyle(el).textAlign),'center');
+  await shot(guesser,'typing');
+  await input.fill('');
   const wrong=answer.replace(/\p{L}/gu,'X');
   if(hints) {
     await input.fill(wrong+'X');
@@ -243,8 +255,16 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   assert.equal(await tv.locator('.scores h1').textContent(),lang==='en'?'You solved 2 of 2':'Odgadnięte hasła: 2 z 2');
   await tv.locator('[data-act=start]').click();
   await tv.locator('.choosing').waitFor();
-  tv.once('dialog',d=>d.accept());
-  await tv.locator('[data-act=lobby]').click();
+  const late=await open(origin+'/join',phone);
+  await late.locator('#code').fill(code);
+  await late.locator('#code').press('Enter');
+  await late.locator('.center h2').waitFor();
+  await shot(late,'waiting');
+  await tv.locator('[data-act=requestExit]').click();
+  await tv.locator('.decision').waitFor();
+  await tv.reload();
+  await tv.locator('[data-act=confirmExit]').click();
+  await late.locator('#nickname').waitFor();
   assert.equal(await tv.locator('.invite a').getAttribute('href'),link);
   assert.equal(await tv.locator('.game-code').textContent(),code);
   await end(tv);

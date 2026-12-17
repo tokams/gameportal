@@ -49,6 +49,14 @@ test('one host controls locale, prospective players, private roles, game changes
   assert.equal(resumed.view().privateRole,'left');
   assert.equal(resumed.view().players[0].avatar,5);
   send(tv,'games',{},14);
+  assert.equal(tv.view().match,match);
+  assert.equal(tv.view().code,code);
+  assert.equal(resumed.view().code,undefined);
+  send(tv,'requestExit',{},14);
+  assert.equal(resumed.view().phase,'confirmExit');
+  send(tv,'confirmExit',{},14);
+  assert.equal(tv.view().phase,'lobby');
+  send(tv,'games',{},14);
   assert.equal(tv.view().link,link);
   assert.equal(tv.view().code,code);
   send(tv,'select',{game:'duel'},15);
@@ -56,6 +64,8 @@ test('one host controls locale, prospective players, private roles, game changes
   assert.notEqual(resumed.view().match,match);
   send(resumed,'game',{match,input:{}},17);
   assert.equal(resumed.latest().type,'view');
+  send(tv,'requestExit',{},18);
+  send(tv,'confirmExit',{},18);
   send(tv,'games',{},18);
   send(tv,'reset',{},19);
   assert.notEqual(tv.view().code,code);
@@ -63,6 +73,18 @@ test('one host controls locale, prospective players, private roles, game changes
   room.disconnect(tv.peer,21);
   room.tick(60021);
   assert.equal(b.latest().reason,'ended');
+});
+
+test('a connected display keeps its QR and code in an idle catalog or lobby',()=>{
+  const {tv,room,send}=setup([duel]);
+  const {code,link}=tv.view();
+  const day=86400000;
+  room.tick(day);
+  assert.equal(room.closed,false);
+  send(tv,'select',{game:'duel'},day+1);
+  assert.equal(room.resolve({key:link.split('.').at(-1)},inbox().peer,day*2),undefined);
+  assert.equal(room.resolve({code},inbox().peer,day*2),undefined);
+  assert.equal(tv.view().link,link);
 });
 
 test('concurrent final seat, full lobby, incompatible module, expiry and authenticated rejoin',()=>{

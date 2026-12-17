@@ -1,6 +1,6 @@
 {
   "title": "Draw & Guess",
-  "rules": "One player draws. Everyone else races to guess.",
+  "rules": "One player draws a secret word. Everyone else races to guess it.",
   "rounds": "Rounds",
   "round": "Round {n, number} of {total, number}",
   "hints": "Letter hints",
@@ -69,5 +69,11 @@
   "adultInfo": "Adults only. Everyone must agree privately.",
   "manual": "Type a guess and press Guess or Enter.",
   "auto": "Fill every letter to submit automatically.",
-  "retry": "Connection interrupted. Check and send again."
+  "retry": "Connection interrupted. Check and send again.",
+  "fewer": "Fewer rounds",
+  "moreRounds": "More rounds",
+  "turn": "One drawing turn per round",
+  "guessPhone": "Guess on your phone",
+  "clockStart": "The clock starts after the countdown.",
+  "canDraw": "Can you draw this?"
 }

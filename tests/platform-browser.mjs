@@ -5,6 +5,7 @@ import {createPortal} from '../server/main.ts';
 import {defaults,settings} from '../games/draw-and-guess/server/settings.ts';
 import {duel} from './fixtures.ts';
 import {translator} from '../public/i18n.js';
+import {checkKeyboard} from './keyboard.mjs';
 
 test('TV sessions, live EN/PL changes, avatar race, browsing and separate displays', {timeout:70000},async t=>{
   const origin='http://127.0.0.1:18098';
@@ -32,6 +33,8 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await shot(pl,'home-pl');
   const p1=await open(invite.slice(origin.length),'pl-PL',true);
   const p2=await open('/join','en-US',true);
+  await checkKeyboard(p2,'#code','.entry input,.entry nav,.entry label');
+  await shot(p2,'code');
   await p2.locator('#code').fill(code);
   await p2.locator('#code').press('Enter');
   for(const [i,p] of [p1,p2].entries()){
@@ -39,11 +42,11 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
     assert.equal(await p.locator('#language').count(),0);
   }
   await shot(p1,'join-en');
+  await checkKeyboard(p1,'#nickname','.entry .edit,.entry input,.entry nav');
   await p1.locator('form .primary').tap();
   await p1.locator('.waiting').waitFor();
   await p2.getByText('Already taken').waitFor();
   await p2.locator('.edit').tap();
-  await p2.locator('#theme').selectOption('1');
   await p2.locator('[data-act="pick-9"]').tap();
   await shot(p2,'picker-en');
   await p2.locator('[data-act=save]').tap();
@@ -53,7 +56,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await p3.locator('#code').fill(code);
   await p3.locator('#code').press('Enter');
   await p3.locator('#nickname').fill('Łucja');
-  await tv.locator('#language').selectOption('pl');
+  await tv.locator('[data-act=lang-pl]').click();
   for(const p of [tv,p1,p2,p3]) await p.locator('html[lang=pl]').waitFor({state:'attached'});
   assert.equal(await p3.locator('#nickname').inputValue(),'Łucja');
   assert.ok(await p3.locator('#nickname').evaluate(el=>el===document.activeElement));
@@ -66,7 +69,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   const connections=frames.length;
   for(const lang of ['pl','en']){
     if(lang==='en') {
-      await tv.locator('#language').selectOption('en');
+      await tv.locator('[data-act=lang-en]').click();
       await tv.locator('html[lang=en]').waitFor({state:'attached'});
     }
     await tv.locator('.card').click();
@@ -83,9 +86,31 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await tv.reload();
   assert.equal(await tv.locator('.game-code').textContent(),code);
   await p1.reload();
-  await p1.locator('.a2').waitFor();
+  await p1.locator('.identity .a2').waitFor();
   assert.equal(await tv.locator('.seat:not(.empty)').count(),2);
   assert.equal(await pl.locator('.seat:not(.empty)').count(),0);
+  // Reuse the tab as a phone camera does, including from an ended session.
+  await p1.goto(invite);
+  await p1.locator('.identity .a2').waitFor();
+  assert.equal(await tv.locator('.seat:not(.empty)').count(),2);
+  await p1.goto(await pl.locator('.invite a').getAttribute('href'));
+  await p1.locator('#nickname').fill('Mia');
+  await p1.locator('form .primary').tap();
+  await p1.locator('.waiting').waitFor();
+  pl.once('dialog',d=>d.accept());
+  await pl.locator('[data-act=end]').click();
+  await p1.locator('.center a[href="/join"]').waitFor();
+  await p1.goto(invite);
+  await p1.locator('#nickname').waitFor();
+  await tv.locator('.card').click();
+  await tv.locator('[data-act=settings]').click();
+  await tv.setViewportSize({width:390,height:844});
+  await tv.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===844);
+  await checkKeyboard(tv,'#rounds','#rounds,.stepper button,.preferences header');
+  await tv.setViewportSize({width:1440,height:810});
+  await tv.locator('[data-act=cancel]').click();
+  await tv.locator('[data-act=games]').click();
+  await tv.locator('.shelf').waitFor();
   const bundle=await (await fetch(origin+'/catalog.json')).json();
   const tr=translator(bundle,'pl');
   assert.deepEqual([1,2,5,12,22].map(count=>tr('count',{count})),['1 gracz','2 graczy','5 graczy','12 graczy','22 graczy']);

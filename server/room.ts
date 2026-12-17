@@ -15,7 +15,7 @@ export const action = z.discriminatedUnion('type', [
   z.strictObject({type:z.literal('apply'),settings:z.record(z.string(),z.unknown()),rev}),
   z.strictObject({type:z.literal('consent'),accept:z.boolean(),rev}),
   z.strictObject({type:z.literal('game'),match:z.string(),input:z.unknown()}),
-  ...(['reset','games','lobby','start','end','leave'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
+  ...(['reset','games','lobby','start','end','leave','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
 ]);
 export type Action = z.infer<typeof action>;
 export type Peer = { send:(packet:object)=>void; end:(reason:string)=>void };
@@ -53,7 +53,8 @@ export class Room {
   private agreed = new Set<string>();
   private match?:Match;
   private matchId?:string;
-  private idle:number;
+  private exitRequestedAt?:number;
+  private pausedMs=0;
   private rev=1;
   private version=0;
   private attempts:number[]=[];
@@ -67,7 +68,6 @@ export class Room {
     this.nextCode=nextCode;
     this.digits=nextCode();
     this.invitation=invite(origin,this.id);
-    this.idle=now+900000;
     this.host={key:token(),peer:host,left:0};
     this.credential(host,this.host.key);
     this.broadcast(now);
@@ -78,7 +78,8 @@ export class Room {
   private get settings() { return this.selected && (this.prefs.get(this.selected.id) ?? this.selected.defaults); }
   private get adult() { return this.settings?.adult === true; }
   private get available() { return !!this.selected?.available(this.settings!); }
-  private get canJoin() { return !this.closed && this.host.peer && !this.match && this.seats.length < this.capacity; }
+  private get hasSpace() { return !this.closed && !!this.host.peer && this.seats.length < this.capacity; }
+  private get canJoin() { return this.hasSpace && !this.match; }
   private get ready() {
     return !!this.host.peer && !!this.selected && this.available && (!this.match || this.match.finished) &&
       this.seats.length>=this.selected.min && this.seats.every(s=>s.peer && (!this.adult || this.agreed.has(s.player.id)));
@@ -96,14 +97,15 @@ export class Room {
     this.attempts=this.attempts.filter(at=>now-at<60000);
     if(this.attempts.length>=64 || this.guests.size>=16) return 'throttle';
     this.attempts.push(now);
-    if(!this.canJoin) return 'fullCode';
+    if(!this.hasSpace) return 'fullCode';
     this.guests.add(peer);
     this.preview(peer);
   }
 
   private preview(peer:Peer) {
-    peer.send({type:'view',phase:'join',rev:this.rev,version:++this.version,locale:this.language,
-      taken:this.seats.map(s=>s.player.avatar), adult:this.adult,open:!!this.canJoin});
+    const state={type:'view',rev:this.rev,version:++this.version,locale:this.language};
+    if(this.match) return peer.send({...state,phase:'waiting'});
+    peer.send({...state,phase:'join',taken:this.seats.map(s=>s.player.avatar),adult:this.adult,open:this.canJoin});
   }
 
   resume(key:string,peer:Peer,now:number) {
@@ -114,7 +116,7 @@ export class Room {
     seat.peer?.end('occupied');
     seat.peer=peer;
     if(seat.player) seat.player.online=true;
-    this.match?.advance(now,!!this.host.peer);
+    this.advance(now);
     this.broadcast(now);
   }
 
@@ -126,7 +128,7 @@ export class Room {
     seat.peer=undefined;
     seat.left=now;
     if(seat.player) seat.player.online=false;
-    this.match?.advance(now,!!this.host.peer);
+    this.advance(now);
     this.broadcast(now);
   }
 
@@ -138,6 +140,17 @@ export class Room {
     this.match?.dispose();
     this.match=undefined;
     this.matchId=undefined;
+    this.exitRequestedAt=undefined;
+    this.pausedMs=0;
+  }
+  // Every module sees the same clock, excluding time spent confirming an exit.
+  private advance(now:number) {
+    if(this.exitRequestedAt===undefined) return this.match?.advance(now-this.pausedMs,!!this.host.peer);
+  }
+  private matchView(now:number, player?:Player) {
+    if(this.exitRequestedAt!==undefined) return {phase:'confirmExit'};
+    const time=now-this.pausedMs;
+    return player ? this.match!.playerView(player.id,time) : this.match!.publicView(time);
   }
   private select(game?:Game) {
     this.retire();
@@ -157,13 +170,11 @@ export class Room {
 
   tick(now:number) {
     if(this.closed) return;
-    if((!this.host.peer && now-this.host.left>=60000) || ((!this.match || this.match.finished) && now>=this.idle))
-      return this.close();
-    const change=this.match?.advance(now,!!this.host.peer);
+    if(!this.host.peer && now-this.host.left>=60000) return this.close();
+    const change=this.advance(now);
     if(change==='expired') this.select(this.selected);
-    if(change && (!this.match || this.match.finished)) this.idle=now+900000;
     const before=this.seats.length;
-    this.seats=this.seats.filter(s=>s.peer || now-s.left<60000);
+    if(!this.match || this.match.finished) this.seats=this.seats.filter(s=>s.peer || now-s.left<60000);
     if(before!==this.seats.length) this.rosterChanged();
     else if(!change) return;
     this.broadcast(now);
@@ -181,7 +192,7 @@ export class Room {
       canStart:display && this.ready, consent:player && this.agreed.has(player.id),
       pending:this.adult && this.seats.some(s=>!this.agreed.has(s.player.id)),
       ...(display && this.canJoin ? {qr:this.invitation.qr,link:this.invitation.url,code:this.digits}:{}),
-      ...(this.match && {match:this.matchId,...(player ? this.match.playerView(player.id,now) : this.match.publicView(now))}),
+      ...(this.match && {match:this.matchId,...this.matchView(now,player),...(display && {code:this.digits})}),
     });
   }
   private broadcast(now:number) {
@@ -196,8 +207,8 @@ export class Room {
     const host=this.host.peer===peer;
     const seat=this.seats.find(s=>s.peer===peer);
     if(input.type==='game') {
-      if(!seat || !this.match || input.match!==this.matchId) return;
-      const effect=this.match.handleAction(seat.player.id,input.input,now);
+      if(!seat || !this.match || input.match!==this.matchId || this.exitRequestedAt!==undefined) return;
+      const effect=this.match.handleAction(seat.player.id,input.input,now-this.pausedMs);
       if(effect==='changed') this.broadcast(now);
       else if(effect) {
         const packet={...effect.packet,match:this.matchId,version:++this.version};
@@ -220,8 +231,19 @@ export class Room {
       this.rosterChanged();
     } else if(host) {
       if(input.type==='end') return this.close();
-      if(input.type==='games') this.select();
-      else if(input.type==='lobby' && this.match) this.select(this.selected);
+      if(this.exitRequestedAt!==undefined) {
+        if(input.type==='confirmExit') this.select(this.selected);
+        else if(input.type==='cancelExit') {
+          this.pausedMs+=now-this.exitRequestedAt;
+          this.exitRequestedAt=undefined;
+          this.rev++;
+          this.advance(now);
+        } else return;
+      } else if(input.type==='requestExit' && this.match) {
+        this.exitRequestedAt=now;
+        this.rev++;
+      } else if(input.type==='games' && (!this.match || this.match.finished)) this.select();
+      else if(input.type==='lobby' && this.match?.finished) this.select(this.selected);
       else if(input.type==='start' && this.ready) {
         let match:Match;
         try {
@@ -236,7 +258,6 @@ export class Room {
         this.match=match;
         this.matchId=token();
         this.rev++;
-        this.revoke('closed');
       } else if(this.match) return;
       else if(input.type==='language') {
         this.language=input.locale;
@@ -276,7 +297,6 @@ export class Room {
         }
       } else return;
     } else return;
-    this.idle=now+900000;
     this.broadcast(now);
   }
 }

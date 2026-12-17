@@ -1,12 +1,16 @@
 # Gameportal
 
-Open [Gameportal](https://gameportal.hereme.no/) on the shared screen. Pick English or Polski. Friends can join before you choose a game. Each player scans the QR code or uses [Join game](https://gameportal.hereme.no/join) and enters the six digits. Pick a nickname and a free character. Tap the portrait to change it while waiting.
+Open [Gameportal](https://gameportal.hereme.no/) on the shared screen. Select the English or Polish flag. Friends can join before you choose a game. Each player scans the QR code or uses [Join game](https://gameportal.hereme.no/join) and enters the six digits. Pick a nickname and a free character. Tap the portrait to change it while waiting. A newcomer entering the code during play can wait for the lobby if there is space. Joining still requires a free seat when the form opens.
 
 Choose **Draw & Guess** for 2–8 people. The default is four turns with family prompts and no letter hints. Settings let the host choose 1–24 turns, hints, category, difficulty and an optional adult pack. The adult pack requires each player to opt in privately. This is self-declaration. A decline restores family play.
 
 Only the artist sees the offered prompt. Choose **Another word** or **Accept word**. Drawing starts after three seconds. Guessers submit with **Guess** or Enter. With hints enabled, the last letter submits automatically. The first correct guess within 90 seconds earns one point for each of the artist and guesser. Spelling and Polish accents matter.
 
-**Games** keeps the group together. Use the session menu to replace the invitation or end the group. The display and players can reload within the 60-second reconnect window. A server restart ends sessions.
+Tap the line on your phone to type. Without hints the guess grows from the center. With hints each letter fills one slot. The typing controls stay near the top of the screen when the keyboard opens. In **Settings**, use − and + or type a round count, tap the options and choose **Apply**.
+
+**Exit game** on the shared screen pauses everyone until the host chooses **Keep playing** or confirms the return to the same lobby. **Games** returns to the catalog. Both keep the group and code. **Reset code** replaces just the invitation. **End session** disconnects everyone.
+
+There is no idle timeout while the display stays connected. If the display disconnects it has 60 seconds to return. A server restart ends sessions. Draw & Guess pauses if the artist disconnects or fewer than two players are online. Reopen the original phone tab to recover the same seat. A missing guesser can rejoin throughout an active match. After 60 seconds waiting for a required player the group returns to the lobby.
 
 ## Local development
 

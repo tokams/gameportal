@@ -1,5 +1,4 @@
 {
-  "menu": "Session menu",
   "choose": "Choose a game",
   "games": "Games",
   "language": "Language",
@@ -26,7 +25,7 @@
   "lobby": "Lobby",
   "retry": "Try again",
   "reconnect": "Reconnecting…",
-  "expired": "Scan again",
+  "expired": "Enter room code",
   "ended": "Session ended",
   "leave": "Leave",
   "end": "End session",
@@ -47,7 +46,7 @@
   "resetCode": "Reset code",
   "unavailable": "Too many players",
   "joinCode": "Scan or enter {code}",
-  "confirmExit": "End this match?",
+  "confirmExit": "Return everyone to the lobby?",
   "en": "English",
   "pl": "Polski",
   "joinGame": "Join game",
@@ -106,5 +105,13 @@
   "avatar20": "Santa",
   "avatar21": "Reindeer",
   "avatar22": "Snowman",
-  "avatar23": "Elf"
+  "avatar23": "Elf",
+  "seatLost": "Your seat expired. Scan again or enter the room code.",
+  "scanOrEnter": "Scan or enter the code",
+  "exitGame": "Exit game",
+  "paused": "Game paused",
+  "keepPlaying": "Keep playing",
+  "inProgress": "Game in progress",
+  "waitLobby": "Stay here to join when the lobby reopens.",
+  "nextGame": "Next game"
 }

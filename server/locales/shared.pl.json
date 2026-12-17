@@ -1,5 +1,4 @@
 {
-  "menu": "Menu sesji",
   "choose": "Wybierz grę",
   "games": "Gry",
   "language": "Język",
@@ -26,7 +25,7 @@
   "lobby": "Poczekalnia",
   "retry": "Spróbuj ponownie",
   "reconnect": "Ponowne łączenie…",
-  "expired": "Zeskanuj kod ponownie",
+  "expired": "Wpisz kod pokoju",
   "ended": "Sesja zakończona",
   "leave": "Wyjdź",
   "end": "Zakończ sesję",
@@ -47,7 +46,7 @@
   "resetCode": "Zmień kod",
   "unavailable": "Za dużo graczy",
   "joinCode": "Zeskanuj kod lub wpisz {code}",
-  "confirmExit": "Zakończyć tę rozgrywkę?",
+  "confirmExit": "Wrócić ze wszystkimi do poczekalni?",
   "en": "English",
   "pl": "Polski",
   "joinGame": "Dołącz do gry",
@@ -106,5 +105,13 @@
   "avatar20": "Mikołaj",
   "avatar21": "Renifer",
   "avatar22": "Bałwan",
-  "avatar23": "Elf"
+  "avatar23": "Elf",
+  "seatLost": "Miejsce wygasło. Zeskanuj kod QR lub wpisz kod pokoju.",
+  "scanOrEnter": "Zeskanuj QR lub wpisz kod",
+  "exitGame": "Wyjdź z gry",
+  "paused": "Gra wstrzymana",
+  "keepPlaying": "Graj dalej",
+  "inProgress": "Gra trwa",
+  "waitLobby": "Zostań tutaj, aby dołączyć po powrocie do poczekalni.",
+  "nextGame": "Następna gra"
 }

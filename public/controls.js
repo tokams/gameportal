@@ -76,6 +76,7 @@ export function board(canvas, initial, send, brush, t) {
   function mark() {
     for (const button of buttons) {
       const data = button.dataset;
+      if(data.op==='pen') button.setAttribute('aria-pressed',String(color!=='white'));
       if (data.color || data.size) button.setAttribute('aria-pressed',
         String(data.color === color || (color !== 'white' && Number(data.size) === size)));
     }

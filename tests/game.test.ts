@@ -64,6 +64,8 @@ test('adult mode stays private, unanimous and bound to current roster',()=>{
   assert.ok(pool({...defaults,adult:true}).some(r=>r.text.en.toUpperCase()===artist.view().answer));
   assert.ok([a,b,c].filter(p=>p!==artist).every(p=>!p.view().answer));
   assert.equal(tv.view().answer,undefined);
+  send(tv,'requestExit');
+  send(tv,'confirmExit');
   send(tv,'games');
   send(tv,'select',{game:games[0].id});
   assert.equal(tv.view().settings.adult,false);
@@ -169,6 +171,54 @@ test('optional loss continues, required loss freezes and resumes or expires to l
   room.tick(74000);
   assert.equal(tv.view().phase,'lobby');
   assert.equal(tv.view().players.length,1);
+});
+
+test('only the host can pause for exit, cancel preserves the board and deadline, confirm keeps the room',()=>{
+  const {room,tv,roles,play,send}=match(3);
+  const {artist,others:[a,b]}=roles();
+  const {code,match:id}=tv.view();
+  const answer=artist.view().answer;
+  play(artist,'accept',{offer:artist.view().offer},10);
+  room.tick(3010);
+  const delta={op:'stroke',size:6,color:'black',points:[[0,0],[1,1]]};
+  play(artist,'ink',{seq:1,delta},3200);
+  send(a,'requestExit',{},4000);
+  send(tv,'lobby',{},4100);
+  send(tv,'confirmExit',{},4200);
+  assert.equal(tv.view().phase,'play');
+  send(tv,'requestExit',{},5010);
+  send(a,'confirmExit',{},5100);
+  play(a,'guess',{attempt:1,text:answer},6000);
+  play(artist,'ink',{seq:2,delta},7000);
+  room.disconnect(b.peer,8000);
+  room.tick(120000);
+  for(const p of [tv,a,artist]) assert.equal(p.view().phase,'confirmExit');
+  send(tv,'cancelExit',{},125010);
+  assert.equal(tv.view().remaining,88000);
+  assert.equal(tv.view().board.strokes.length,1);
+  assert.equal(artist.view().answer,answer);
+  assert.equal(room.resume(b.key(),b.peer,125500),undefined);
+  room.disconnect(artist.peer,126010);
+  assert.equal(tv.view().phase,'paused');
+  room.resume(artist.key(),artist.peer,127010);
+  room.tick(130010);
+  assert.equal(tv.view().remaining,87000);
+  assert.equal(artist.view().answer,answer);
+  assert.equal(tv.view().match,id);
+  const newcomer=inbox();
+  assert.equal(room.resolve({code},newcomer.peer,130011),undefined);
+  assert.equal(newcomer.view().phase,'waiting');
+  for(const key of ['answer','match','board','players','code']) assert.ok(!(key in newcomer.view()));
+  send(newcomer,'join',{name:'New',avatar:5},130012);
+  assert.equal(newcomer.latest().key,'closed');
+  send(tv,'requestExit',{},131010);
+  send(tv,'confirmExit',{},132010);
+  assert.equal(tv.view().code,code);
+  assert.equal(tv.view().players.length,3);
+  assert.equal(a.view().phase,'lobby');
+  assert.equal(newcomer.view().phase,'join');
+  send(newcomer,'join',{name:'New',avatar:5},132011);
+  assert.equal(tv.view().players.length,4);
 });
 
 test('five code misses throttle new sockets from that address without blocking QR joins', async t => {

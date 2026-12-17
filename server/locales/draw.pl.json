@@ -1,6 +1,6 @@
 {
   "title": "Rysuj i zgaduj",
-  "rules": "Jedna osoba rysuje. Reszta zgaduje na czas.",
+  "rules": "Jedna osoba rysuje tajne hasło. Pozostali ścigają się, by je odgadnąć.",
   "rounds": "Liczba rund",
   "round": "Runda {n, number} z {total, number}",
   "hints": "Podpowiedzi literowe",
@@ -69,5 +69,11 @@
   "adultInfo": "Tylko dla dorosłych. Każdy musi wyrazić zgodę na swoim telefonie.",
   "manual": "Wpisz hasło i naciśnij Zgaduj lub Enter.",
   "auto": "Wpisz wszystkie litery, aby automatycznie wysłać hasło.",
-  "retry": "Połączenie przerwane. Sprawdź i wyślij ponownie."
+  "retry": "Połączenie przerwane. Sprawdź i wyślij ponownie.",
+  "fewer": "Mniej rund",
+  "moreRounds": "Więcej rund",
+  "turn": "Jedna osoba rysuje w każdej rundzie",
+  "guessPhone": "Zgaduj na telefonie",
+  "clockStart": "Czas zacznie płynąć po odliczaniu.",
+  "canDraw": "Dasz radę to narysować?"
 }

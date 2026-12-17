@@ -65,7 +65,7 @@ export class Match implements GameMatch {
 
   advance(now:number,display:boolean):Result {
     if(this.finished) return;
-    const ready=display && this.players.filter(p=>p.online).length>=2 && (this.artist.online || this.phase==='result');
+    const ready=display && this.players.filter(p=>p.online).length>=2 && this.artist.online;
     if(this.pausedUntil) {
       if(now>=this.pausedUntil) return 'expired';
       if(!ready) return;
@@ -155,7 +155,7 @@ export class Match implements GameMatch {
   private offerView() {return {round:this.round,offer:this.offer,...this.prompt};}
   private view(now:number,id?:string) {
     const role=!id?'display':id===this.artist.id?'artist':'guesser';
-    const base={role,artist:this.artist.name,round:this.round,total:this.settings.rounds};
+    const base={role,artist:this.artist.name,artistAvatar:this.artist.avatar,round:this.round,total:this.settings.rounds};
     if(this.pausedUntil) return {...base,phase:'paused',remaining:this.pausedUntil-now,
       missing:!this.artist.online?this.artist.name:this.players.find(p=>!p.online)?.name};
     if(this.resumeAt) return {...base,phase:'countdown',remaining:this.resumeAt-now};
@@ -167,7 +167,7 @@ export class Match implements GameMatch {
       return {...state,solved:this.solved,ranking:ranked.map(p=>({...p,rank:1+ranked.findIndex(q=>q.score===p.score)}))};
     }
     const answer=this.prompt.answer;
-    if(this.phase==='result') return {...state,answer,winner:this.winner?.name,
+    if(this.phase==='result') return {...state,answer,winner:this.winner?.name,winnerAvatar:this.winner?.avatar,
       next:this.nextArtist()?.name,...(!id?{board:this.board.snapshot()}:{})};
     return {...state,
       ...(role==='artist'?{answer}:this.settings.hints?{mask:mask(answer,this.locale)}:{}),

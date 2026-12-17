@@ -3,7 +3,10 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
   const [room,key]=location.hash.slice(1).split('.');
   let invite=phone && room && key ? {type:'resolve',room,key} : null;
   const navigation=performance.getEntriesByType('navigation')[0];
-  let identity=!invite && (phone || navigation?.type==='reload') ? JSON.parse(sessionStorage.getItem(storage)) : null;
+  let identity=phone || navigation?.type==='reload' ? JSON.parse(sessionStorage.getItem(storage)) : null;
+  if(invite && identity?.room!==room) identity=null;
+  // A camera can navigate an existing /join document by changing only its fragment.
+  if(phone) window.addEventListener('hashchange',()=>location.reload());
   let ws, retry, watchdog, lostAt, received, version=0;
   let active=true;
   const clear=()=>{ clearTimeout(watchdog);clearTimeout(retry); };
@@ -15,6 +18,7 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
     active=false;
     identity=null;
     sessionStorage.removeItem(storage);
+    if(phone) history.replaceState(null,'','/join');
     clear();
     onEnd(reason);
   }
@@ -23,9 +27,19 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
     ws=null;
     clear();
     socket.close();
+    if(reason==='lost' && phone && identity) {
+      // A seat may have expired while its display and invitation are still live.
+      identity=null;
+      version=0;
+      lostAt=null;
+      sessionStorage.removeItem(storage);
+      if(invite) return connect();
+      return onEnd('seatLost');
+    }
     if(reason && !(reason==='occupied' && identity && !phone && lostAt)) {
       if(!identity && phone && !version) {
         invite=null;
+        history.replaceState(null,'','/join');
         onEnd(reason);
         return;
       }
@@ -69,6 +83,10 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
       if(data.version) version=data.version;
       if(data.type==='view') {
         lostAt=null;
+        if(phone && identity && invite) {
+          invite=null;
+          history.replaceState(null,'','/join');
+        }
         if(identity && identity.locale!==data.locale) {
           identity.locale=data.locale;
           sessionStorage.setItem(storage,JSON.stringify(identity));
@@ -82,6 +100,7 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
   }
   function resume() {
     if(!active || document.hidden || !(identity || invite)) return;
+    if(phone && !ws) lostAt=null;
     if(ws && performance.now()-received>10000) suspend();
     if(!ws) connect();
   }
