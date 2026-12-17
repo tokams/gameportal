@@ -132,6 +132,8 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   assert.equal(await tv.locator('.mask').count(),Number(hints));
   await shot(guesser,'guess');
   await guesser.setViewportSize({width:375,height:285});
+  // The visual viewport resize event runs after Playwright updates the device metrics.
+  await guesser.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===285);
   const entry=await guesser.locator('#guess').boundingBox();
   assert.ok(entry.y>=0 && entry.y+entry.height<=285);
   await guesser.setViewportSize(phone.viewport);
@@ -190,6 +192,7 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await artist.locator('[data-op=undo]').tap();
   await waitForPixel(tv,ink);
   await artist.setViewportSize({width:844,height:390});
+  await artist.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===390);
   await waitForPixel(artist,ink);
   const rotated = await surface.boundingBox();
   assert.equal(rotated.width,rotated.height);
