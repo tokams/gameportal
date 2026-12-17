@@ -1,6 +1,6 @@
 # Gameportal
 
-Stage 1 serves the Release A welcome page from a standalone container. The artwork and CSS are local. There are no scripts or runtime application dependencies.
+Gameportal serves the Release A welcome page from a standalone container. The artwork and CSS are local. There are no scripts or runtime application dependencies.
 
 ## Run the local checks
 
@@ -29,4 +29,8 @@ Open [the welcome page](http://127.0.0.1:8080/) and [readiness JSON](http://127.
 
 Nginx serves `public/` on port 8080. The build adds `/ready` with the service name `gameportal` and the full commit in `revision`. The endpoint disables caching. Unknown files return 404. Change the visible label in `public/index.html` for the release B rehearsal.
 
-The production Compose definition expects the external, internal-only Docker network `gameportal_ingress`. The gateway will reach the container at `gameportal-web:8080`. See [ADR 0001](docs/adr/0001-static-service.md) and the [deployment proposal](PROPOSAL.md). Release automation, gateway integration and public rollout are pending.
+The production Compose definition expects the external, internal-only Docker network `gameportal_ingress`. The gateway will reach the container at `gameportal-web:8080`. See [ADR 0001](docs/adr/0001-static-service.md) and the [deployment proposal](PROPOSAL.md).
+
+## Releases
+
+The [release runbook](docs/runbooks/releases.md) covers local rehearsal, private bootstrap, gateway coordination, HTTPS promotion, rollback and recovery. See [ADR 0002](docs/adr/0002-release-transactions.md) for the transaction boundary. The operator defaults to a local plan. Public rollout is a separate step.

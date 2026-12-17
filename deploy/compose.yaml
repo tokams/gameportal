@@ -1,7 +1,7 @@
 name: gameportal
 services:
   web:
-    image: gameportal-web:${REVISION:?Set REVISION to the full Git commit}
+    image: ${COMPOSE_PROJECT_NAME}-web:${REVISION:?Set REVISION to the full Git commit}
     build:
       context: ..
       args:
@@ -21,4 +21,4 @@ services:
 networks:
   ingress:
     external: true
-    name: gameportal_ingress
+    name: ${COMPOSE_PROJECT_NAME}_ingress
