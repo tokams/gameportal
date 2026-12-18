@@ -1,4 +1,5 @@
 import {lines} from './navigation.js';
+import {tvControls,roomLabel} from './televisions.js';
 import {portal} from './arcane.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -62,7 +63,7 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,confirmRemoval}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav}) {
   const invitation=portal();
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
@@ -72,7 +73,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function header() {
     return `<header class="top"><div id="language" role="group" aria-label="${t('language')}">${['en','pl'].map(l=>
       `<button data-act="lang-${l}" aria-label="${t(l)}" aria-pressed="${v.locale===l}">${l.toUpperCase()}</button>`).join('')}</div>
-      ${brand}<nav>${button('roster',user+v.players.length+' / '+v.capacity)}
+      ${brand}<nav>${tvControls(v,t)}${button('roster',user+v.players.length+' / '+v.capacity)}
       ${button('gear',gear)}</nav></header>`;
   }
   function shelf() {
@@ -96,39 +97,16 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         ${reason?`<small>${t(reason)}</small>`:''}
         ${game.settings?button('settings',t('gameSettings')):''}</div></div>`;
   }
-  let entry='',countdown;
-  function roomLabel(d) {
-    return [t('roomLabel',{n:d.number}),d.host?t('hostTV'):'',d.number===v.localRoom?t('ownTV'):'',d.online?'':t('away')].filter(Boolean).join(' · ');
-  }
-  function tvMenu() {
-    const p=v.pairing;
-    const warning=v.players.length?'<p class="warning">'+t('pairWarning',{n:v.players.length})+'</p>':'';
-    if(p) {
-      let body=p.phrase?'<p>'+t('pairCheck')+'</p><h2>'+p.phrase+'</h2>':'<h2>'+p.code.slice(0,4)+' '+p.code.slice(4)+'</h2>';
-      if(!p.source) body+=warning;
-      body+='<time></time>';
-      if(p.source && p.phrase && !p.approved) body+=button('approveTV',t('approveTV'));
-      else if(!p.source && p.approved) body+=button('confirmTV',t('confirmTV'));
-      else body+='<p>'+t('pairWait')+'</p>';
-      return body+button('cancelTV',t('cancelTV'));
-    }
-    if(dialog==='keypad') return warning+'<p>'+t('enterTV')+'</p><h2>'+entry.padEnd(8,'·')+'</h2><div class="remote">'+
-      [...'1234567890'].map(n=>button('digit'+n,n)).join('')+button('erase','⌫')+button('pair','OK','',entry.length!==8)+'</div>';
-    if(!v.host) return button('remove-'+v.localRoom,t('leaveTV'));
-    return button('inviteTV',t('inviteTV'))+(v.rooms.length===1?button('linkTV',t('linkTV')):'')+
-      v.rooms.filter(d=>!d.host).map(d=>button('remove-'+d.number,t('removeTV')+' · '+roomLabel(d))).join('');
-  }
   function overlay() {
-    if(dialog==='tvs'||dialog==='keypad') return '<aside class="menu scroll televisions"><header><h2>'+t('tvs')+'</h2>'+close()+'</header>'+tvMenu()+'</aside>';
     if(!dialog) return '';
     if(dialog==='settings') return controllers[v.game].settings(v,t,button);
     if(dialog==='gear'||dialog==='roster') {
       const roster=dialog==='roster';
       const option=(id,key)=>button(id,t(key)+'<span>›</span>');
-      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
+      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d,v,t)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
         <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
-        ${option('tvs','tvs')}${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
+        ${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
       return `<aside class="menu scroll ${roster?'roster':''}"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
     }
     const plain=dialog==='plain';
@@ -152,21 +130,16 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function navigation(panel) {
     const base=v.host && v.game?1:0;
-    const layers={plain:fromLarge?2:1,tvs:2,keypad:3};
-    if(v.pairing) layers.tvs=v.pairing.source?3:4;
+    const layers={plain:fromLarge?2:1};
     const prefer=restore;
     restore=null;
     if(dialog) {
       const menu=find('.menu');
       nav.show({
-        root:panel,modal:true,name:v.pairing?'pairing':dialog,depth:base+(layers[dialog]??1),back,prefer,
-        initial:'[data-act=plain], [data-act=tvs], [data-step], .televisions button:not(.close), .expanded [data-act=back]',
+        root:panel,modal:true,name:dialog,depth:base+(layers[dialog]??1),back,prefer,
+        initial:'[data-act=plain], [data-step], .expanded [data-act=back]',
         rows:items=>lines(items.filter(el=>el.type!=='number')),
         shortcut(key) {
-          if(dialog==='keypad' && /^[0-9]$/.test(key)) {
-            act('digit'+key).click();
-            return true;
-          }
           if(dialog==='roster' && ['ArrowUp','ArrowDown'].includes(key)) {
             menu.scrollBy(0,(key==='ArrowDown'?1:-1)*menu.clientHeight/2);
             return true;
@@ -176,7 +149,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       return;
     }
     const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
-    let initial='[data-act=gear]';
+    let initial='[data-act=tvs]';
     if(v.host && v.game) {
       const action=find('.actions button:enabled') || act('games');
       initial='[data-act="'+action.dataset.act+'"]';
@@ -188,14 +161,13 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       root:find('.room'),name:!v.host?'guest':v.game?'lobby':'shelf',depth:base,prefer,initial,
       rows:roomRows,wrap:el=>el.matches('.card'),
       vertical(row) {
-        return card(row) || row.find(el=>el.matches('[data-act=gear],.actions button'));
+        return card(row) || row.find(el=>el.matches('[data-act=tvs],.actions button'));
       },
       back:base?()=>action('games'):null
     });
   }
 
   function render(next,previous,translate) {
-    clearInterval(countdown);
     v=next;
     t=translate;
     const fresh=!find('.home');
@@ -218,17 +190,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     const fields=form?new FormData(form):draft;
     draft=null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
-    if(v.pairing) {
-      dialog='tvs';
-      if(v.pairing.source && v.pairing.phrase && !previous?.pairing?.phrase) restore='approveTV';
-      if(v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='cancelTV';
-      if(!v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='confirmTV';
-    }
-    else if(previous?.pairing) dialog=!v.host?null:previous.pairing.source?'tvs':'keypad';
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
     find('.stage').innerHTML=header()+(v.game?lobby():shelf());
     if(!v.host) {
-      for(const b of screen.querySelectorAll('.stage button:not([data-act=gear],[data-act=roster])')) b.disabled=true;
+      for(const b of screen.querySelectorAll('.stage button:not(.top nav button)')) b.disabled=true;
       const card=find('[data-game="'+v.highlight+'"]')||find('.card');
       card?.classList.add('following');
       card?.scrollIntoView({inline:'nearest',block:'nearest'});
@@ -252,15 +217,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       find('.roster').scrollTop=rosterScroll??0;
     }
     panel.hidden=!dialog;
-    if(v.pairing) {
-      const end=performance.now()+v.pairing.remaining;
-      const update=()=>{
-        const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
-        panel.querySelector('time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-      };
-      update();
-      countdown=setInterval(update,250);
-    }
     find('.room').inert=!!dialog;
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
     if(dialog==='gear') panel.querySelector('header h2').after(speaker);
@@ -286,12 +242,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function back() {
     if(!dialog) return;
-    if(v.pairing) return action('cancelTV',{request:v.pairing.request,count:v.players.length});
-    if(dialog==='keypad'||dialog==='tvs') {
-      restore=dialog==='keypad'?'linkTV':'tvs';
-      dialog=dialog==='keypad'?'tvs':'gear';
-      return render(v,v,t);
-    }
     restore={plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
     dialog=dialog==='plain'&&fromLarge?'enlarge':null;
     render(v,v,t);
@@ -302,19 +252,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!el || el.disabled || (!el.dataset.act && !el.dataset.game)) return;
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
-    if(id==='tvs'||id==='linkTV') {
-      entry='';
-      dialog=id==='tvs'?'tvs':'keypad';
-      return render(v,v,t);
-    }
-    if(id.startsWith('digit')||id==='erase') {
-      entry=id==='erase'?entry.slice(0,-1):(entry+id.slice(-1)).slice(0,8);
-      if(entry.length===8) restore='pair';
-      return render(v,v,t);
-    }
-    if(id==='pair') return action('pair',{code:entry});
-    if(['approveTV','confirmTV','cancelTV'].includes(id)) return action(id,{request:v.pairing.request,count:v.players.length});
-    if(id.startsWith('remove-')) return confirmRemoval(Number(id.slice(7)));
+    if(id==='tvs') return;
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
       if(v.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
@@ -343,15 +281,14 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){clearInterval(countdown);dialog=null;invitation.hide()},
+    hide(){dialog=null;invitation.hide()},
     offline() {
-      clearInterval(countdown);
       invitation.hide();
       const form=find('#settings');
       if(form) draft=new FormData(form);
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){clearInterval(countdown);dialog=null;invitation.stop()}
+    clear(){dialog=null;invitation.stop()}
   };
 }

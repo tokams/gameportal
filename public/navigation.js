@@ -1,11 +1,11 @@
-const controls='button, input, a[href], summary, [tabindex="0"]';
-const available=el=>!el.matches(':disabled, details:not([open]) div *') &&
+const controls='button, input, a[href], [tabindex="0"]';
+const available=el=>!el.matches(':disabled') &&
   !el.closest('[hidden],[inert]') && el.getClientRects().length;
 const targets=root=>[...root.querySelectorAll(controls)].filter(available);
 const key=el=>el.id || el.dataset.act || el.dataset.game || el.dataset.step ||
   (el.dataset.voice ? 'voice-'+el.dataset.voice : el.tagName);
 
-// Group controls by their rendered rows, including wrapped options and the TV keypad.
+// Group controls by their rendered rows, including wrapped options.
 export function lines(elements) {
   const rows=[];
   let bottom=-Infinity;
@@ -29,8 +29,8 @@ function focus(el) {
 export function navigation(screen) {
   screen.classList.add('display');
   const trail=[];
-  let page,bar,voice,question,paused=false,traversing=false;
-  const active=()=>question || voice || page;
+  let page,panel,question,paused=false,traversing=false;
+  const active=()=>question || panel || page;
   const depth=()=>active()?.depth??0;
   const current=()=>history.state?.portalDepth??0;
   function syncHistory() {
@@ -50,11 +50,7 @@ export function navigation(screen) {
     else syncHistory();
   });
 
-  function options(scope) {
-    const list=targets(scope.root);
-    if(scope===page && !page.modal && bar) list.push(...targets(bar));
-    return list;
-  }
+  const options=scope=>targets(scope.root);
   document.addEventListener('focusin',e=>{
     const scope=active();
     if(!scope || paused || !e.target.matches(controls)) return;
@@ -76,13 +72,8 @@ export function navigation(screen) {
   }
   function refresh() {
     if(!page || paused) return;
-    if(bar) {
-      bar.inert=!!page.modal;
-      if(bar.hidden || page.modal) voice=null;
-      const details=bar.querySelector('details');
-      if(details) details.open=!!voice;
-    }
-    screen.inert=!!voice;
+    screen.inert=!!panel;
+    if(panel) panel.root.hidden=false;
     syncHistory();
     restore(active());
   }
@@ -97,22 +88,33 @@ export function navigation(screen) {
       next.focus=next.prefer;
       next.neighbors=null;
     }
-    if(page?.name!==next.name) {
-      if(question) dismiss();
-      voice=null;
-    }
+    if(question && page?.name!==next.name) dismiss();
     page=next;
+    if(panel) {
+      if(page.modal || !page.root.querySelector(panel.trigger)) dropPanel();
+      else panel.depth=page.depth+1;
+    }
     trail.length=page.depth;
     trail.push(page);
     refresh();
   }
 
-  function toggleVoice() {
-    if(voice) voice=null;
-    else {
-      page.focus='voice-menu';
-      voice={root:bar,depth:page.depth+1,modal:true,initial:'summary',back:toggleVoice};
-    }
+  // A utility panel sits above either the shelf, the lobby or a live game.
+  function dropPanel() {
+    if(question) dismiss();
+    const old=panel;
+    panel=null;
+    old.root.hidden=true;
+    old.onClose?.();
+    const trigger=page.root.querySelector(old.trigger);
+    if(trigger) page.focus=key(trigger);
+  }
+  function closePanel() {
+    dropPanel();
+    refresh();
+  }
+  function openPanel(scope) {
+    panel={...scope,modal:true,depth:page.depth+1,back:closePanel};
     refresh();
   }
   function dismiss() {
@@ -143,7 +145,6 @@ export function navigation(screen) {
   function move(scope,from,direction) {
     const items=targets(scope.root);
     const rows=scope.rows?scope.rows(items):lines(items);
-    if(scope===page && !page.modal) rows.push(...lines(targets(bar)));
     const index=rows.findIndex(row=>row.includes(from));
     if(index<0) return restore(scope);
     const row=rows[index],column=row.indexOf(from);
@@ -186,7 +187,7 @@ export function navigation(screen) {
       if(!e.repeat && options(scope).includes(el)) el.click();
       return;
     }
-    if(scope.shortcut?.(e.key)) {
+    if(scope.shortcut?.(e.key,e.repeat)) {
       e.preventDefault();
       return;
     }
@@ -198,12 +199,15 @@ export function navigation(screen) {
   });
   window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()});
-  return {show,refresh,confirmAction,toggleVoice,
-    listeners(element){bar=element},
+  return {show,refresh,confirmAction,openPanel,closePanel,
     suspend(){
       paused=true;
       if(question) dismiss();
-      screen.inert=bar.inert=true;
+      if(panel) {
+        if(panel.keepOnResume) panel.root.hidden=true;
+        else dropPanel();
+      }
+      screen.inert=true;
     }
   };
 }

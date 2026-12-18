@@ -1,5 +1,5 @@
 // Capture requires a local gesture and a live, matching server grant.
-export function voice({phone,nav,confirmRemoval,send,t,notify}) {
+export function voice({phone,nav,screen,send,t,notify}) {
   const bar=document.createElement('aside');
   bar.className=phone?'microphone':'listeners';
   bar.hidden=true;
@@ -162,12 +162,16 @@ export function voice({phone,nav,confirmRemoval,send,t,notify}) {
     if(l.element) l.element.srcObject=null;
     links.delete(l.id);
   }
-  let view,listenerMarkup;
+  let view;
+  const summary=document.createElement('div');
+  summary.className='speakers';
+  summary.hidden=true;
+  if(!phone) document.body.append(summary);
   function render(next){
     if(next?.type==='view') view=next;
     // The room view arrives before the new audio routes on reconnect. Keep local
     // listener controls available, but only show live routes from voiceState.
-    bar.hidden=phone?!state?.multiple:!view || view.rooms.length<2;
+    if(phone) bar.hidden=!state?.multiple;
     document.body.classList.toggle('withMic',phone && !bar.hidden);
     if(phone){
       const route=local();
@@ -183,25 +187,37 @@ export function voice({phone,nav,confirmRemoval,send,t,notify}) {
       return;
     }
     mix();
-    if(bar.hidden) {
-      if(next?.type!=='view') nav.refresh();
-      return;
-    }
     const routes=state?.routes??[];
-    const label=routes.filter(r=>r.speaker).map(r=>t('roomLabel',{n:r.room})+' · '+r.speaker.name).join(', ');
-    const controls=view?.match?view.rooms.filter(d=>!d.host && (view.host || d.number===view.localRoom)).map(d=>
-      '<button data-voice="remove-'+d.number+'">'+(view.host?t('removeTV')+' · '+t('roomLabel',{n:d.number}):t('leaveTV'))+'</button>').join(''):'';
-    const blocked=context && context.state!=='running';
-    const markup='<details><summary data-voice="menu">'+
-      (blocked?t('enableSound'):label||t(state?.enabled?'voice':'noMic'))+'</summary><div class="scroll">'+
-      '<button data-voice="all" aria-pressed="'+silent+'">'+t('muteAll')+'</button>'+
-      '<label>'+t('volume')+'<input data-voice="level" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label>'+
-      routes.map(r=>'<button data-voice="'+r.room+'" aria-pressed="'+muted.has(r.room)+'">'+t('muteRoom',{n:r.room})+'</button>').join('')+controls+'</div></details>';
-    if(listenerMarkup!==markup) {
-      listenerMarkup=markup;
-      bar.innerHTML=markup;
-      if(next?.type!=='view') nav.refresh();
+    const speakers=routes.filter(r=>r.speaker);
+    const first=speakers[0];
+    const linked=view && view.rooms.length>1;
+    summary.hidden=!linked || !!view.match || !first;
+    summary.textContent=summary.hidden?'':t('roomLabel',{n:first.room})+' · '+first.speaker.name+
+      (speakers.length>1?' +'+(speakers.length-1):'');
+    if(!linked) return;
+    bar.querySelector('h2').textContent=t('voice');
+    bar.querySelector('.sound').hidden=!context || context.state==='running';
+    bar.querySelector('.sound').textContent=t('enableSound');
+    bar.querySelector('small').textContent=state?.enabled && !unavailable?'':t('noMic');
+    const all=bar.querySelector('[data-voice=all]');
+    all.textContent=t('muteAll')+' · '+t(silent?'on':'off');
+    all.setAttribute('aria-pressed',silent);
+    bar.querySelector('label span').textContent=t('volume');
+    const rooms=bar.querySelector('.voice-rooms');
+    for(const el of [...rooms.children]) if(!view.rooms.some(d=>d.number===+el.dataset.voice && d.number!==view.localRoom)) el.remove();
+    for(const d of view.rooms) {
+      if(d.number===view.localRoom) continue;
+      let el=rooms.querySelector('[data-voice="'+d.number+'"]');
+      if(!el) {
+        el=document.createElement('button');
+        el.dataset.voice=d.number;
+        rooms.append(el);
+      }
+      const name=routes.find(r=>r.room===d.number)?.speaker?.name;
+      el.textContent=[t('roomLabel',{n:d.number}),name,d.online?'':t('away'),t(muted.has(d.number)?'muted':'unmuted')].filter(Boolean).join(' · ');
+      el.setAttribute('aria-pressed',muted.has(d.number));
     }
+    if(!bar.hidden && next?.type!=='view') nav.refresh();
     markSpeakers();
   }
   function markSpeakers(){
@@ -209,15 +225,22 @@ export function voice({phone,nav,confirmRemoval,send,t,notify}) {
       el.classList.toggle('speaking',state?.speakers?.includes(el.dataset.player)??false);
   }
   if(!phone){
-    nav.listeners(bar);
+    bar.setAttribute('role','dialog');
+    bar.setAttribute('aria-modal','true');
+    bar.setAttribute('aria-labelledby','voice-title');
+    bar.innerHTML='<div class="scroll"><header><h2 id="voice-title"></h2><button data-voice="close">×</button></header>'+
+      '<small></small><button class="sound" data-voice="enable"></button><button data-voice="all"></button>'+
+      '<label><span></span><input data-voice="level" type="range" min="0" max="100" value="100"></label>'+
+      '<div class="voice-rooms"></div></div>';
+    screen.addEventListener('click',e=>{
+      if(!e.target.closest('[data-voice=menu]')) return;
+      bar.querySelector('[data-voice=close]').setAttribute('aria-label',t('close'));
+      nav.openPanel({root:bar,trigger:'[data-voice=menu]',initial:'.sound,[data-voice=all]',keepOnResume:true});
+    });
     bar.onclick=e=>{
-      if(context?.state==='suspended') context.resume().catch(fail);
       const id=e.target.dataset.voice;
-      if(id==='menu') {
-        e.preventDefault();
-        return nav.toggleVoice();
-      }
-      if(id?.startsWith('remove-')) return confirmRemoval(Number(id.slice(7)));
+      if(e.target===bar || id==='close') return nav.closePanel();
+      if(id==='enable') return context.resume().catch(fail);
       if(id==='all') silent=!silent;
       else if(Number(id)) muted.has(+id)?muted.delete(+id):muted.add(+id);
       else return;
@@ -279,7 +302,7 @@ export function voice({phone,nav,confirmRemoval,send,t,notify}) {
     state=null;
     view=null;
     consent=false;
-    muted.clear();
+    if(!phone) summary.hidden=true;
     render();
   }};
 }

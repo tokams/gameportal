@@ -1,4 +1,5 @@
 import { navigation } from './navigation.js';
+import { televisions, tvControls } from './televisions.js';
 import { voice } from './voice.js';
 import { display } from './display.js';
 import { controller } from './phone.js';
@@ -73,13 +74,14 @@ export function mount(controllers,bundle) {
   function message(key) {
     clearTimeout(timer);
     notice.textContent=key?t(key):'';
-    timer=setTimeout(()=>notice.textContent='',3000);
+    timer=setTimeout(()=>notice.textContent='',key==='linkedTV'?2000:3000);
   }
   function action(type,values={}) { transport.send({type,rev:view.rev,...values}); }
   const transport=session({phone,locale:preferred,onView:render,onEvent(data) {
     if(['voiceState','ice','answer'].includes(data.type)) return audio.event(data);
     if(data.type==='unavailable') language(data.locale);
     else if(data.type==='notice') {
+      if(tvs?.notice(data.key)) return;
       phoneUI?.unlock(data.key==='save');
       if(data.key!=='save') message(data.key);
     } else if(data.type==='identify') tv?.identify(data.id);
@@ -117,14 +119,15 @@ export function mount(controllers,bundle) {
   }
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
-  const tv=phone?null:display({...shared,speaker,nav,confirmRemoval,markSpeakers:()=>audio.markSpeakers(),joinOther() {
+  const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
+  const tv=phone?null:display({...shared,speaker,nav,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
   }});
   function match(v,previous) {
     if(previous?.match!==v.match) {
       activeGame?.destroy();
-      screen.innerHTML=`${phone?'':`<header class="matchbar">${button('requestExit','×','danger')}</header>`}
+      screen.innerHTML=`${phone?'':`<header class="matchbar"><nav></nav>${button('requestExit','×','danger')}</header>`}
         <div class="playfield"></div><section class="center decision" hidden></section>`;
       activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,
         send:input=>transport.send({type:'game',match:v.match,input})});
@@ -136,9 +139,11 @@ export function mount(controllers,bundle) {
     if(exit) {
       exit.setAttribute('aria-label',t('exitGame'));
       exit.title=t('exitGame');
-      exit.hidden=!v.host;
+      const scores=v.phase==='scores';
+      exit.parentElement.querySelector('nav').innerHTML=tvControls(v,t);
+      exit.hidden=!v.host || scores;
       exit.onclick=()=>action('requestExit');
-      exit.parentElement.hidden=v.phase==='scores';
+      exit.parentElement.hidden=scores && v.rooms.length===1;
       exit.parentElement.inert=!decision.hidden;
     }
     screen.querySelector('.playfield').hidden=!decision.hidden;
@@ -148,7 +153,7 @@ export function mount(controllers,bundle) {
       if(nav) {
         const scores=v.phase==='scores';
         nav.show({root:screen,name:scores?'scores':'match',depth:v.host?2:0,
-          initial:scores?'.scores button':'[data-act=requestExit]',
+          initial:!v.host?'[data-act=tvs]':scores?'.scores button':'[data-act=requestExit]',
           back:v.host?()=>action(scores?'lobby':'requestExit'):null});
       }
       return;
@@ -184,13 +189,17 @@ export function mount(controllers,bundle) {
     if(v.match) {
       screen.onclick=null;
       if(!previous?.match) tv?.hide();
-      return match(v,previous);
+      match(v,previous);
+      return tvs?.update(v,previous);
     }
     activeGame?.destroy();
     activeGame=null;
     if(phone) phoneUI.render(v,t);
-    else tv.render(v,previous,t);
+    else {
+      tv.render(v,previous,t);
+      tvs.update(v,previous);
+    }
   }
-  const audio=voice({phone,nav,confirmRemoval,send:transport.send,t:(...args)=>t(...args),notify:message});
+  const audio=voice({phone,nav,screen,send:transport.send,t:(...args)=>t(...args),notify:message});
   transport.start();
 }

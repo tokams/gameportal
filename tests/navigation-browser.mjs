@@ -1,3 +1,4 @@
+import {observePage} from './tv-pairing.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -47,6 +48,7 @@ async function setup(t,locale) {
   });
   async function open(url=origin) {
     const p=await browser.newPage({locale,reducedMotion:locale==='pl'?'reduce':'no-preference'});
+    observePage(p,errors);
     p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
     p.setDefaultTimeout(8000);
     await p.goto(url);
@@ -75,7 +77,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await tv.keyboard.up('ArrowRight');
   await focused(tv,rush);
   await go(['ArrowRight',draw]);
-  await go(['ArrowUp','gear'],['ArrowLeft','roster'],['ArrowLeft','lang-pl']);
+  await go(['ArrowUp','tvs'],['ArrowLeft','lang-pl']);
   if(lang==='pl') await go(['ArrowLeft','lang-en']);
   await go(['Enter']);
   await tv.locator(lang==='en'?'html[lang=pl]':'html[lang=en]').waitFor({state:'attached'});
@@ -141,7 +143,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await focused(tv,draw);
   await go(['ArrowRight',rush],['Enter','start'],['ArrowDown','settings'],['Enter',minus],
     ['ArrowDown','#seconds-30'],['ArrowRight','#seconds-45'],['ArrowDown','#settings .primary'],
-    ['Enter','settings'],['Escape',rush],['ArrowRight',draw],['ArrowUp','gear'],['ArrowLeft','roster'],['Enter','back']);
+    ['Enter','settings'],['Escape',rush],['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
   for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
   await tv.locator('.member').nth(6).waitFor();
   await tv.setViewportSize({width:320,height:375});
@@ -149,48 +151,39 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   assert.ok(await tv.locator('.roster').evaluate(el=>el.scrollTop>0));
   await tv.setViewportSize({width:1280,height:720});
   await go(['Escape','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowUp','#music'],
-    ['ArrowDown','plain'],['ArrowDown','tvs'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
+    ['ArrowDown','plain'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
     ['ArrowRight','#approve'],['Escape','reset'],['ArrowDown','end'],['Enter','#decline'],
     ['ArrowRight','#approve'],['Enter','.join-link']);
   await third.locator('.join-link').waitFor();
 });
 
 async function linkTV(host,guest) {
-  await keys(host,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],['Enter','cancelTV']);
-  const code=(await host.locator('.televisions>h2').innerText()).replace(' ','');
+  await keys(host,['ArrowUp','tvs'],['Enter','inviteTV'],['Enter']);
+  const code=(await host.locator('.tv-code').innerText()).replace(' ','');
   assert.match(code,/^\d{8}$/);
+  await focused(host,'back');
   await focused(guest,draw);
-  await keys(guest,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],
-    ['ArrowDown','linkTV'],['Enter','digit1'],['Back','linkTV'],['Enter','digit1']);
+  await keys(guest,['ArrowUp','tvs'],['Enter','inviteTV'],['ArrowRight','digit1'],['Back','tvs'],
+    ['Enter','inviteTV'],['ArrowRight','digit1']);
+  const grid=[...'123456789'].map(n=>'digit'+n).concat(['clear','digit0','erase']);
   let index=0;
   for(const [i,digit] of [...code].entries()) {
-    const next='1234567890'.indexOf(digit);
-    // Move horizontally above the short last row. Never use numeric shortcuts.
-    if(index===9 && next!==9) {
-      await keys(guest,['ArrowUp','digit7']);
-      index=6;
-    }
-    while(index%3!==next%3) {
-      const step=index%3<next%3?1:-1;
-      index+=step;
-      await keys(guest,[step===1?'ArrowRight':'ArrowLeft','digit'+'1234567890'[index]]);
-    }
-    while(index!==next) {
+    const next=grid.indexOf('digit'+digit);
+    while(Math.floor(index/3)!==Math.floor(next/3)) {
       const step=index<next?3:-3;
       index+=step;
-      await keys(guest,[step===3?'ArrowDown':'ArrowUp','digit'+'1234567890'[index]]);
+      await keys(guest,[step===3?'ArrowDown':'ArrowUp',grid[index]]);
     }
-    await keys(guest,['Enter',i===7?'pair':'digit'+digit]);
-    assert.equal(await guest.locator('.televisions>h2').innerText(),code.slice(0,i+1).padEnd(8,'·'));
+    while(index!==next) {
+      const step=index<next?1:-1;
+      index+=step;
+      await keys(guest,[step===1?'ArrowRight':'ArrowLeft',grid[index]]);
+    }
+    await keys(guest,['Enter',i===7?'tvs':'digit'+digit]);
+    if(i<7) assert.equal(await guest.locator('.televisions [role=status]').innerText(),code.slice(0,i+1).padEnd(8,'·'));
   }
-  await keys(guest,['Enter','cancelTV']);
-  await focused(host,'approveTV');
-  assert.equal(await guest.locator('.televisions>h2').innerText(),await host.locator('.televisions>h2').innerText());
-  await keys(host,['Enter','cancelTV']);
-  await focused(guest,'confirmTV');
-  await keys(guest,['Enter','gear']);
-  await host.locator('[data-act^=remove-]').waitFor();
-  await keys(host,['Back','tvs'],['Back','gear'],['ArrowDown',draw]);
+  await focused(host,'tvs');
+  await keys(host,['ArrowDown',draw]);
 }
 
 test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:90000},async t=>{
@@ -198,7 +191,7 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   const host=await open(), guest=await open();
   await focused(host,draw);
   await linkTV(host,guest);
-  await keys(guest,['ArrowLeft','roster']);
+  await keys(guest,['ArrowRight','roster']);
   await keys(host,['ArrowRight',reactor]);
   await guest.locator(reactor+'.following').waitFor();
   await focused(guest,'roster');
@@ -210,8 +203,8 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   }
   await keys(host,['ArrowUp',reactor],['Enter','start'],['Enter','requestExit']);
   await guest.locator('.machine').waitFor();
-  await focused(guest,'#music');
-  await keys(host,['ArrowDown',menu],['Enter',menu],['ArrowDown','[data-voice=all]'],['Enter','[data-voice=all]'],
+  await focused(guest,'tvs');
+  await keys(host,['ArrowLeft','#music'],['ArrowLeft','tvs'],['ArrowLeft',menu],['Enter','[data-voice=all]'],['Enter','[data-voice=all]'],
     ['ArrowDown','[data-voice=level]'],['ArrowLeft','[data-voice=level]']);
   assert.equal(await host.locator('[data-voice=all]').getAttribute('aria-pressed'),'true');
   assert.equal(await host.locator('[data-voice=level]').inputValue(),'99');
@@ -220,27 +213,24 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   await host.context().setOffline(false);
   await host.locator('#connection').waitFor({state:'hidden'});
   await focused(host,'[data-voice=level]');
-  if(liveOrigin) {
-    await host.locator('[data-voice="2"]').waitFor();
-    await keys(host,['ArrowDown','[data-voice="2"]'],['Enter','[data-voice="2"]']);
-    assert.equal(await host.locator('[data-voice="2"]').getAttribute('aria-pressed'),'true');
-  }
-  await keys(host,['ArrowDown','[data-voice=remove-2]'],['Enter','#decline'],['Back','[data-voice=remove-2]'],
-    ['Back',menu],['ArrowUp','#music'],['ArrowRight','requestExit'],['Enter','cancelExit']);
+  await keys(host,['ArrowDown','[data-voice="2"]'],['Enter','[data-voice="2"]']);
+  assert.equal(await host.locator('[data-voice="2"]').getAttribute('aria-pressed'),'true');
+  await keys(host,['Back',menu],['ArrowRight','tvs'],['Enter','remove-2'],['Enter','#decline'],['Back','remove-2'],
+    ['Back','tvs'],['ArrowRight','#music'],['ArrowRight','requestExit'],['Enter','cancelExit']);
   await guest.locator('.decision').waitFor();
   assert.equal(await guest.locator('.decision button').count(),0);
   await keys(host,['ArrowRight','confirmExit'],['Enter','start'],['Escape',reactor]);
   await guest.locator('.card').first().waitFor();
-  await keys(guest,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','remove-2'],
+  await keys(guest,['Enter','remove-2'],
     ['Enter','#decline'],['ArrowRight','#approve'],['Enter','.join-link']);
   await host.locator('.listeners').waitFor({state:'hidden'});
   await focused(host,reactor);
   await keys(host,['ArrowLeft',draw]);
   const other=await open();
   await linkTV(host,other);
-  await keys(host,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],
+  await keys(host,['ArrowUp','tvs'],['Enter','inviteTV'],
     ['ArrowDown','remove-3'],['Enter','#decline'],['ArrowRight','#approve'],['Enter','inviteTV']);
   await focused(other,'.join-link');
-  await keys(host,['Escape','tvs'],['ArrowDown','other'],['ArrowDown','reset'],['ArrowDown','end'],
+  await keys(host,['Escape','tvs'],['ArrowRight','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowDown','other'],['ArrowDown','reset'],['ArrowDown','end'],
     ['Enter','#decline'],['ArrowRight','#approve'],['Enter','.join-link']);
 });

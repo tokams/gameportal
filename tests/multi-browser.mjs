@@ -6,7 +6,7 @@ import {games} from '../server/registry.ts';
 import {liveOrigin as live} from './live.mjs';
 
 const origin=live ?? 'http://127.0.0.1:18087';
-import {attach,back,click,menu} from './tv-pairing.mjs';
+import {attach,back,click,menu,observePage} from './tv-pairing.mjs';
 async function join(tv,p,name,n){
   await click(tv,'enlarge');
   const link=await tv.locator('.invite a').getAttribute('href');
@@ -14,20 +14,21 @@ async function join(tv,p,name,n){
   await back(tv);
   await p.goto(link);
   await p.locator('#nickname').fill(name);
-  assert.match(await p.locator('main h1').innerText(),new RegExp(' '+n+'$'));
+  if(n) assert.match(await p.locator('main h1').innerText(),new RegExp(' '+n+'$'));
   await p.locator('form .primary').click();
   await p.locator('.waiting').waitFor();
 }
-test('TV approval, local invitations, remote play and recovery', {timeout:110000},async t=>{
+test('TV redemption, local invitations, remote play and recovery', {timeout:110000},async t=>{
   const server=!live && createPortal(origin,'multi-test',games).listen(18087,'127.0.0.1');
   const browser=await chromium.launch({channel:'chrome',args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required','--mute-audio']});
   t.after(async()=>{await browser.close();if(server)server.close()});
   const errors=[];
+  const permitLeave=new WeakMap();
   async function page(phone=false) {
     const p=await browser.newPage({locale:'en-US',...(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{})});
     p.setDefaultTimeout(10000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-    p.on('dialog',d=>d.accept());
+    permitLeave.set(p,observePage(p,errors));
     if(live) await p.addInitScript(force=>{
       const Native=window.RTCPeerConnection;
       window.meters=[];
@@ -84,8 +85,8 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
         return values.some(s=>Math.abs(s)>.0001);
       }));
       const own=['Ada','Jan','Kai'][tvs.indexOf(tv)];
-      const labels=await tv.locator('.listeners summary').innerText();
-      assert.ok(!labels.includes(own) && labels.split(',').length===2);
+      const labels=await tv.locator('.speakers').innerText();
+      assert.ok(!labels.includes(own) && labels.endsWith('+1'));
       const paths=await tv.evaluate(async()=>Promise.all(window.calls.filter(pc=>pc.connectionState==='connected').map(async pc=>{
         const stats=await pc.getStats();
         const transport=[...stats.values()].find(x=>x.type==='transport' && x.selectedCandidatePairId);
@@ -105,7 +106,7 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
         assert.match(path.url,/^turn:.*\?transport=tcp$/);
         assert.ok(path.allocated);
       }
-      console.log(origin,await tv.locator('.listeners summary').innerText(),paths);
+      console.log(origin,await tv.locator('.speakers').innerText(),paths);
     }
     const extra=await page(true);
     await join(a,extra,'Eve',1);
@@ -126,12 +127,15 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
     await extra.locator('.always').click();
     await p.mouse.up();
     await extra.getByText('Mic off',{exact:true}).waitFor();
-    await b.locator('.listeners summary').filter({hasText:/^Room 3 · Kai$/}).waitFor();
+    await b.locator('.speakers').filter({hasText:/^Room 3 · Kai$/}).waitFor();
+    permitLeave.get(extra)();
+    const leave=extra.waitForEvent('dialog').then(async d=>{assert.equal(d.message(),'Leave this session?');await d.accept()});
     await click(extra,'leave');
+    await leave;
     await menu(a);
     await click(a,'remove-3');
     await a.locator('#approve').click();
-    await back(a);await back(a);
+    await back(a);
     await click(fourth,'roster');
     await fourth.getByText(/Room 4 · This TV/).waitFor();
     await back(fourth);
@@ -164,6 +168,15 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
   await click(q,'set');
   await b.locator('.scores').waitFor();
   assert.equal(await b.locator('[data-act=start]').count(),0);
+  for(const tv of [a,b]){
+    await menu(tv);
+    await tv.locator('[data-act=remove-2]').waitFor();
+    assert.equal(await tv.locator('[data-act=inviteTV]').count(),0);
+    await back(tv);
+    await tv.locator('[data-voice=menu]').click();
+    await tv.locator('[data-voice=level]').waitFor();
+    await back(tv);
+  }
   await click(a,'games');
   await menu(b);
   await click(b,'remove-2');
@@ -174,4 +187,79 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
   await click(a,'gear');await click(a,'end');
   await a.locator('#approve').click();
   assert.deepEqual(errors,[]);
+});
+test('TV roster, invalid entry, three-screen presence and full seats without media',{skip:!!live,timeout:70000},async t=>{
+  const server=createPortal(origin,'presence',games).listen(18087,'127.0.0.1');
+  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  const errors=[];
+  t.after(async()=>{await browser.close();server.close();assert.deepEqual(errors,[])});
+  async function page(phone=false) {
+    const p=await browser.newPage({locale:'en'});
+    observePage(p,errors);
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(7000);
+    if(!phone) await p.goto(origin);
+    return p;
+  }
+  const a=await page(),b=await page(),c=await page();
+  await a.locator('[data-game=category-rush]').click();
+  const first=await page(true);
+  await join(a,first,'Ada');
+  const lost=await page(true);
+  await click(b,'enlarge');
+  const url=await b.locator('.invite a').getAttribute('href');
+  await back(b);
+  await menu(b);
+  await b.keyboard.down('1');await b.keyboard.down('1');await b.keyboard.up('1');
+  const status=b.locator('.televisions [role=status]');
+  assert.equal(await status.textContent(),'1·······');
+  await lost.goto(url);
+  await lost.locator('#nickname').fill('Guest');
+  await lost.locator('form .primary').click();
+  await b.locator('.warning').filter({hasText:'disconnect 1 player'}).waitFor();
+  assert.match(await status.textContent(),/Players changed/);
+  await click(b,'inviteTV');
+  const old=(await b.locator('.tv-code').textContent()).replace(' ','');
+  await back(b);
+  await menu(b);
+  for(const digit of old) await b.keyboard.press(digit);
+  await status.filter({hasText:'Check the TV code'}).waitFor();
+  await lost.locator('.waiting').waitFor();
+  await back(b);
+  await attach(a,b);
+  await lost.locator('.join-link').waitFor();
+  await attach(a,c);
+  const count=async (p,n)=>p.locator('[data-act=tvs]:focus').filter({hasText:String(n)}).waitFor();
+  for(const tv of [a,b,c]){
+    await count(tv,3);
+    await tv.locator('.lobby').getByText('Category Rush',{exact:true}).waitFor();
+  }
+  for(const [d,n,name] of [[b,2,'Ben'],[a,1,'Eve'],[b,2,'Ian'],[c,3,'Joe']]) await join(d,await page(true),name,n);
+  await first.getByText('Voice unavailable').waitFor();
+  await a.locator('[data-act=tvs]').focus();
+  await c.context().setOffline(true);
+  await count(a,2);
+  await menu(a);
+  await a.locator('.tv-row').filter({hasText:'Room 3'}).getByText(/Reconnecting/).waitFor();
+  await back(a);
+  await b.context().setOffline(true);
+  await count(a,1);
+  assert.match(await a.locator('[data-act=tvs]').innerText(),/↻/);
+  await b.context().setOffline(false);
+  await c.context().setOffline(false);
+  await count(a,3);
+  for(const name of ['Jay','Sam','Tom']) await join(a,await page(true),name,1);
+  await a.locator('.game-code').waitFor({state:'hidden'});
+  const fourth=await page();
+  await attach(a,fourth);
+  assert.equal(await fourth.locator('.game-code').count(),0);
+  await click(a,'start');
+  await fourth.locator('.rush-stage').waitFor();
+  await menu(fourth);await click(fourth,'remove-4');await fourth.locator('#approve').click();
+  await fourth.locator('.join-link').waitFor();
+  await menu(a);await click(a,'remove-3');await a.locator('#approve').click();
+  await c.locator('.join-link').waitFor();
+  await back(a);
+  await count(a,2);
+  await a.locator('.rush-stage').waitFor();
 });

@@ -1,4 +1,4 @@
-import {attach} from './tv-pairing.mjs';
+import {attach,observePage} from './tv-pairing.mjs';
 import {liveOrigin} from './live.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,6 +26,7 @@ for(const locale of ['en','pl']) {
         ?{locale:locale==='pl'?'en':'pl',isMobile:true,hasTouch:true,viewport:{width:390,height:844}}
         :{locale,viewport:{width:1440,height:810}});
       page.setDefaultTimeout(8500);
+      observePage(page,errors);
       page.on('pageerror',error=>errors.push(error.message));
       await page.goto(origin+(phone?'/join':''));
       return page;

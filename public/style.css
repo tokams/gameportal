@@ -522,38 +522,93 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 [hidden] {display:none!important}
 #connection[hidden]:has(section) {display:grid!important;visibility:hidden;pointer-events:none}
 
-.televisions {width:min(52vw,86cqh);text-align:center}
-.televisions h2,.televisions time {font-variant-numeric:tabular-nums}
-.televisions p,.menu h3 {margin:.65em}
-.remote {display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
-.remote button {background:#ffffff14}
-.remote button:focus,.televisions button:last-child:not(.close):focus,.televisions>button:last-child:hover {background:var(--mint);color:var(--ink)}
-.televisions .remote button:last-child:not(:focus) {color:var(--cream)}
-.televisions>h2 {font-size:2em;letter-spacing:.08em;margin:.28em auto}
-.televisions>button[data-act=linkTV]:not(:focus):not(:hover) {color:var(--cream)}
+/* Shared controls stay in the same order on the shelf and in a match. */
+.matchbar nav {gap:.5em;flex-wrap:nowrap}
+.matchbar nav button {background:#191638;display:flex;align-items:center;justify-content:center}
+.top nav [data-act=tvs],.matchbar [data-act=tvs] {
+  aspect-ratio:auto;gap:.35em;padding-inline:.55em;font-variant-numeric:tabular-nums;
+}
+.matchbar [data-act=tvs] {font-size:1em}
+[data-act=tvs] span {width:2ch;white-space:nowrap}
+[data-act=tvs]:has(span) {color:var(--mint)}
+.top nav [data-voice=menu] {width:max(6.45cqh,44px);padding:0}
+:is(.top,.matchbar) :is([data-voice=menu],[data-act=tvs]) svg {width:24px;height:24px;flex:none}
+@container (aspect-ratio < 3/2) or (width < 930px) {
+  .top {gap:6px}
+  .top .brand {position:static;transform:none;min-width:0;max-width:30cqw}
+  .top nav,#language {flex:none}
+  .top nav {gap:6px}
+  .top nav button,.top nav [data-act=roster],.top nav [data-act=tvs] {font-size:14px;gap:4px;padding:0 5px;min-width:38px}
+  .top nav [data-voice=menu] {width:40px}
+}
+@container (width < 440px) {
+  .top .brand {display:none}
+  .top nav [data-act=roster] svg {display:none}
+  .top nav {gap:4px}
+  .top nav [data-act=tvs] {padding:0 4px}
+  #language button {width:34px}
+}
+body:has(.tv-shade:not([hidden])) .gate {visibility:hidden}
+.tv-shade,.listeners {
+  position:fixed;inset:0;z-index:4;display:grid;place-items:center;
+  background:#08071ed1;font-size:clamp(16px,2.6vmin,36px);
+}
+.televisions,.listeners>.scroll {
+  width:min(94vw,44em);max-height:92vh;padding:1.25em;
+  background:linear-gradient(150deg,#26204c,#161431 70%);border:2px solid var(--line);
+  border-radius:1.25em;box-shadow:0 1em 4em #03042185;
+}
+.televisions header,.listeners header {justify-content:space-between;margin-bottom:1em}
+.televisions header button,.listeners header button {font-size:1.4em;padding:0;width:1.75em;background:none}
+.televisions p,.menu h3 {margin:.8em auto}
+.televisions p {max-width:26em}
+.tv-columns {display:grid;grid-template-columns:1fr 1.1fr;gap:1.4em;align-items:center}
+.tv-columns h3 {margin:0}
+.tv-columns [role=status],.tv-code {font:700 2em/1.3 Consolas,monospace;letter-spacing:.06em;padding:.25em 0}
+.tv-code {font-size:min(10vh,13vw);display:block;white-space:nowrap}
+.tv-columns .tv-error[role=status] {font:inherit;letter-spacing:normal;color:#ffaaa6;margin:.55em auto}
+.remote {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.remote button {padding:.55em .1em;background:#40356d}
+.remote :is([data-act=clear],[data-act=erase]) {font-size:.8em}
+.remote button:focus {background:var(--mint);color:var(--ink)}
+.tv-row {display:flex;align-items:center;text-align:left;justify-content:space-between;gap:.5em;padding:.75em 0;border-top:1px solid var(--line);margin-top:.7em}
+.tv-row small {display:block;margin-top:.25em}
+.tv-row button {color:#ffb1ad;padding:.5em}
+@media (max-width:650px) {
+  .tv-columns {grid-template-columns:minmax(0,1fr);gap:.6em}
+  .televisions {padding:1em}
+  .televisions h2 {font-size:1.1em}
+  .televisions p {font-size:.9em}
+  .tv-row {flex-wrap:wrap}
+}
 .card.following {border-color:#ffda82;box-shadow:inset 0 0 0 .2cqh #ffda82;opacity:1}
 
 .withMic main {padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-.microphone,.listeners {position:fixed;z-index:4;background:#171530;border:1px solid var(--line);border-radius:1em}
+.microphone {position:fixed;z-index:4;background:#171530;border:1px solid var(--line);border-radius:1em}
 .microphone {bottom:calc(var(--keyboard,0px) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(100%,480px);padding:4px;font-size:14px;text-align:center}
 .microphone button {width:49%;min-height:46px;line-height:1.1;padding:.25em;vertical-align:middle;touch-action:none}
 .microphone small {display:block;margin:.25em auto;line-height:1.15}
-.listeners {left:2vw;bottom:2vh;max-width:44vw;font-size:clamp(14px,2vh,26px)}
-.listeners summary {padding:.65em;cursor:pointer}
-.listeners div {display:grid;gap:.4em;padding:.6em;max-height:60vh}
+.speakers {
+  position:fixed;bottom:2vh;left:2vw;max-width:25vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#171530ed;padding:.45em .8em;border-radius:1em;color:var(--mint);pointer-events:none;
+}
+@media (max-aspect-ratio:1/1) {.speakers {max-width:90vw;bottom:1vh;font-size:14px}}
+.listeners>.scroll {width:min(92vw,24em);display:grid;gap:.8em}
+.listeners header {margin:0}
+.listeners small:empty {display:none}
+.voice-rooms {display:grid;gap:.65em}
+.voice-rooms button {overflow-wrap:anywhere}
 .listeners input {display:block;width:100%}
 .microphone [aria-pressed=true],.listeners [aria-pressed=true],.speaking {color:var(--mint);border-color:var(--mint)}
 
 /* The display needs a visible cursor even before the first keyboard event. */
 .display :focus:not(.steps,.card,[type=radio]),.setting label input:focus+span,
-.listeners :focus,.confirmation :focus {
+.tv-shade :focus,.listeners :focus,.confirmation :focus {
   outline:clamp(3px,.45vmin,7px) solid var(--mint);outline-offset:3px;
   box-shadow:0 0 0 3px var(--ink);scroll-margin:12px;
 }
 .display .description button:focus {outline-offset:-4px}
 .setting label input {scroll-margin:12px}
-.listeners[inert] {visibility:hidden}
-.listeners summary {border-radius:.8em}
 .confirmation {
   max-width:min(92vw,34em);padding:1.6em;border:2px solid var(--line);border-radius:1em;
   background:#171530;color:var(--cream);text-align:center;
