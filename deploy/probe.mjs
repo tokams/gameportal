@@ -80,10 +80,12 @@ await new Promise((resolve, reject) => {
   const ws = new WebSocket('wss://' + hostname + '/socket', {
     origin: 'https://' + foreign, handshakeTimeout: 8000,
   });
+  const deadline = setTimeout(() => ws.terminate(), 10000);
   ws.on('error', reject);
   ws.once('open', () => { ws.close(); reject(new Error('Accepted foreign origin')); });
   ws.once('unexpected-response', (_, response) => {
-    response.resume();
+    clearTimeout(deadline);
+    response.destroy();
     if (response.statusCode === 403) resolve();
     else reject(new Error('Expected an explicit origin rejection'));
   });
