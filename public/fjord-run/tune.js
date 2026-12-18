@@ -12,7 +12,7 @@ export const fields = Object.freeze({
   mass: [240,150,360,10,'kg'],
   center: [.28,.16,.5,.02,'m'],
   yawDamping: [1.5,0,5,.25,'/s'],
-  engine: [2500,600,2600,50,'N'],
+  engine: [1550,600,2600,50,'N'],
   brake: [2800,800,4500,100,'N'],
   drag: [1.5,.5,4,.1,'kg/m'],
   reverse: [6,2,10,.5,'m/s'],

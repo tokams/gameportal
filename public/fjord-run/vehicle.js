@@ -1,11 +1,42 @@
 // The only Rapier adapter. +Y is up, the visible nose faces -Z. The body origin
 // is the contact plane at rest, with a separate low centre of mass.
 import {clamp} from './track.js';
+import {axles,stock} from './equipment.js';
 
 export const dt=1/60;
-const topSpeed=100/3.6; // 100 km/h in metres per second
 const sin=Math.sin, cos=Math.cos;
-const wheels=[[-.801,-.785],[.801,-.785],[-.844,.795],[.844,.795]];
+const mix=(a,b,k)=>a+(b-a)*k;
+
+// Total motor demand before surface traction. Preserve B's low gears and
+// balance stock dry drag at the selected build's cruising speed.
+function motor(v,build) {
+  const {target,sustaining,launch}=build;
+  let force;
+  if(v<=10) force=1550*(1-v/36);
+  else if(v<=16) force=mix(1550*(1-10/36),1560,(v-10)/6);
+  else if(v<=23) force=mix(1560,1900,(v-16)/7);
+  else if(v<=target) force=mix(1900,sustaining,(v-23)/(target-23));
+  else force=sustaining*Math.max(0,1-(v-target)/3);
+  return force*(1+launch/100*clamp((80-v*3.6)/20,0,1));
+}
+
+// Visual state only. Signed forward motion rotates both sides about -X.
+function roll(wheel,radius,v,demand,limit,first) {
+  if(v===null) {
+    wheel.rate*=.995;
+    wheel.excess=0;
+    wheel.landing=4;
+  } else {
+    const unmet=demand-clamp(demand,-limit,limit);
+    const spin=clamp(unmet/55,-3,3);
+    if(first && Math.abs(v)<.5) wheel.excess=.6*clamp(demand/380,-1,1);
+    wheel.excess=mix(wheel.excess,spin,.26);
+    if(Math.abs(wheel.excess)<.01) wheel.excess=0;
+    const rate=-((Math.abs(v)<.035?0:v)+wheel.excess)/radius;
+    wheel.rate=mix(wheel.rate,rate,wheel.landing?1/wheel.landing--:1);
+  }
+  wheel.angle+=wheel.rate*dt;
+}
 const vec=(x,y,z)=>({x,y,z});
 const add=(a,b)=>vec(a.x+b.x,a.y+b.y,a.z+b.z);
 const scale=(v,k)=>vec(v.x*k,v.y*k,v.z*k);
@@ -51,7 +82,7 @@ export function createVehicles(R,road,tune,grid) {
         .setAdditionalMassProperties(m,vec(0,tune.center,0),vec(.55*m,.8*m,.57*m),{x:0,y:0,z:0,w:1}));
       world.createCollider(R.ColliderDesc.roundCuboid(.9,.19,.99,.11)
         .setTranslation(0,.44,0).setDensity(0).setFriction(.32).setRestitution(tune.kartBounce),body);
-      cars.push(chassis(body));
+      cars.push(chassis(body,spawn.build??stock,speed));
     }
   } catch(error) {
     world.free();
@@ -59,8 +90,9 @@ export function createVehicles(R,road,tune,grid) {
   }
 
   const ray=new R.Ray(vec(0,0,0),vec(0,-1,0));
-  function chassis(body) {
-    return {body,steer:0,grounded:0,slip:0,contacts:[],compression:[0,0,0,0]};
+  function chassis(body,build,speed=0) {
+    const wheels=axles.map(({radius})=>({rate:-speed/radius,angle:0,excess:0,landing:0}));
+    return {body,build,wheels,powered:false,active:true,steer:0,grounded:0,slip:0,contacts:[],compression:[0,0,0,0]};
   }
   function drive(car,input) {
     const {body}=car;
@@ -69,16 +101,19 @@ export function createVehicles(R,road,tune,grid) {
     const origin=body.translation(),q=body.rotation();
     const {right,up,forward}=axes(q);
     const speed=dot(body.linvel(),forward);
-    // Govern engine thrust through the tires. A downhill or an impact can
-    // still carry the chassis faster, and airborne wheels supply no force.
-    const forceToLimit=tune.mass*(topSpeed-speed)/dt;
+    const power=input.reverse?-tune.engine*clamp((tune.reverse+speed)/1.2,-1,1)
+      :input.throttle*motor(Math.max(0,speed),car.build)*tune.engine/1550;
+    const powered=!input.brake && power!==0;
+    const first=powered && !car.powered;
+    car.powered=powered;
     const target=input.steer*tune.angle/(1+Math.abs(speed)*tune.sensitivity);
     const change=(input.steer?tune.steerRate:tune.returnRate)*dt;
     car.steer+=clamp(target-car.steer,-change,change);
     const angle=car.steer*Math.PI/180;
     car.grounded=car.slip=0;
-    for(let i=0;i<wheels.length;i++) {
-      const [x,z]=wheels[i];
+    for(let i=0;i<axles.length;i++) {
+      const {x:offsetX,z,radius}=axles[i],x=i%2?offsetX:-offsetX;
+      const wheel=car.wheels[i];
       ray.origin=add(origin,rotate(q,vec(x,.55,z)));
       ray.dir=scale(up,-1);
       // A ray can see the ground but never the chassis, another kart or a wall.
@@ -87,14 +122,20 @@ export function createVehicles(R,road,tune,grid) {
       const offset=hit ? .55-hit.timeOfImpact : -tune.travel/2;
       car.compression[i]=clamp(offset,-tune.travel/2,tune.travel/2);
       car.contacts[i]=null;
-      if(!hit || dot(hit.normal,up)<.45) continue;
+      if(!hit || dot(hit.normal,up)<.45) {
+        roll(wheel,radius,null);
+        continue;
+      }
       const point=ray.pointAt(hit.timeOfImpact),normal=hit.normal;
       const velocity=body.velocityAtPoint(point);
       const vertical=dot(velocity,normal);
       const damping=vertical<0?tune.compression:tune.rebound;
       const rest=tune.mass*tune.gravity/4;
       const load=clamp(rest+tune.spring*car.compression[i]-damping*vertical,0,rest*7);
-      if(!load) continue;
+      if(!load) {
+        roll(wheel,radius,null);
+        continue;
+      }
       const surface=surfaces.get(hit.collider.handle);
       car.contacts[i]=surface;
       car.grounded++;
@@ -108,13 +149,13 @@ export function createVehicles(R,road,tune,grid) {
       const along=cross(normal,side);
       const slip=dot(velocity,side),v=dot(velocity,along);
       car.slip=Math.max(car.slip,Math.abs(slip));
-      const tire=i<2?tune.front:tune.rear;
+      const tire=(i<2?tune.front:tune.rear)*(1+car.build.grip/100);
       const cornering=clamp(-slip*tune.mass*4,-1.55*load,1.55*load)*tire*grip;
       const resistance=v*Math.abs(v)*drag+v*6;
-      let traction=Math.min(input.throttle*tune.engine,Math.max(0,forceToLimit+resistance));
-      if(input.reverse) traction=-tune.engine*clamp((tune.reverse+speed)/1.2,-1,1);
-      if(input.brake) traction=clamp((along.y*tune.gravity-v*25)*tune.mass,-tune.brake,tune.brake);
-      const driveForce=clamp((traction-resistance)/4,-load*grip*1.5,load*grip*1.5);
+      const limit=load*grip*1.5;
+      const traction=input.brake?clamp((along.y*tune.gravity-v*25)*tune.mass,-tune.brake,tune.brake):power;
+      const driveForce=clamp((traction-resistance)/4,-limit,limit);
+      roll(wheel,radius,v+(first?driveForce*4*dt/tune.mass:0),powered?power/4:0,limit,first);
       const force=add(scale(normal,load),add(scale(side,cornering),scale(along,driveForce)));
       body.addForceAtPoint(force,point,true);
     }
@@ -127,6 +168,7 @@ export function createVehicles(R,road,tune,grid) {
       pos:body.translation(),q,velocity:v,yaw:Math.atan2(forward.x,-forward.z),
       yawRate:-body.angvel().y,speed:dot(v,forward),sideSpeed:dot(v,right),
       steer:car.steer,compression:[...car.compression],contacts:[...car.contacts],
+      build:car.build,active:car.active,angles:car.wheels.map(w=>w.angle),rates:car.wheels.map(w=>w.rate),
       grounded:car.grounded,slip:car.slip,
     };
   }
@@ -140,11 +182,15 @@ export function createVehicles(R,road,tune,grid) {
       body.setAngvel(vec(0,0,0),true);
       body.resetForces(true);
       body.resetTorques(true);
-      cars[id]=chassis(body);
+      cars[id]=chassis(body,cars[id].build);
       return read(cars[id]);
     },
+    retire(id) {
+      cars[id].active=false;
+      cars[id].body.setEnabled(false);
+    },
     step(inputs) {
-      for(let i=0;i<cars.length;i++) drive(cars[i],inputs[i]);
+      for(let i=0;i<cars.length;i++) if(cars[i].active) drive(cars[i],inputs[i]);
       world.step();
       return cars.map(read);
     },

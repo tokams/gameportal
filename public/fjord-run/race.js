@@ -124,6 +124,7 @@ export class Race {
     const ms = now-(this.last ?? now);
     this.last = now;
     if (ms<=0) return;
+    this.frameSeconds=ms/1000;
 
     this.frames++;
     this.windowMs += ms;

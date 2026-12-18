@@ -20,9 +20,9 @@ export function project(pos) {
 }
 
 export class Progress {
-  constructor(station,lane=0) {
+  constructor(station,lane=0,grid=false) {
     this.laps=0;
-    this.next=0;
+    this.next=grid?-1:0;
     this.station=wrap(station,total);
     this.safe={station,pose:line(station,lane)};
     this.distance=station;
@@ -30,19 +30,25 @@ export class Progress {
   update(pos) {
     const {s,x,height}=project(pos);
     const delta=wrap(s-this.station+total/2,total)-total/2;
-    const target=checkpoints[this.next];
+    const target=this.next<0?0:checkpoints[this.next];
     const ahead=wrap(target-this.station,total);
+    let crossing;
     // Cross the gate volume forwards. Suspension unloading during a bump
     // must not cost the driver a lap.
     if (Math.abs(x)<7.3 && Math.abs(height)<1 &&
         delta>0 && delta<3 && ahead>0 && ahead<=delta+1e-6) {
+      crossing={target,fraction:clamp(ahead/delta,0,1),start:this.next<0};
       this.safe={station:target,pose:line(target)};
       this.next++;
       if (this.next===checkpoints.length) {this.next=0;this.laps++;}
     }
     this.station=s;
-    this.distance=this.laps*total+(this.next===0 && s>total/2 ? s-total : s);
-    return {s,x,height};
+    const from=this.next>0?checkpoints[this.next-1]:0;
+    const to=this.next<0?0:checkpoints[this.next]||total;
+    const middle=(from+to)/2;
+    const near=middle+wrap(s-middle+total/2,total)-total/2;
+    this.distance=this.laps*total+clamp(near,this.next<0?-total/2:from,to);
+    return {s,x,height,crossing};
   }
 }
 
@@ -61,14 +67,14 @@ export function buildRoad(practice) {
     const l=practice?-outer(a):-7.65,r=practice?-outer(b):-7.65;
     const asphalt=[at(a,-6.55),at(a,6.55),at(b,6.55),at(b,-6.55)];
     const slick=practice && a>=97 && a<109;
-    surfaces[slick?'slick':'asphalt'].push(asphalt);
-    if (slick) paint.push([asphalt.map(([x,y,z])=>[x,y+.012,z]),'#57ddff','road']);
+    const material=slick?'slick':'asphalt';
+    surfaces[material].push(asphalt);
+    paint.push([asphalt,'#ffffff',material+i%4]);
     for(const side of [-1,1]) {
       const left=side<0?l:8.85,right=side<0?r:8.85;
       const strip=[at(a,6.55*side),at(a,left),at(b,right),at(b,6.55*side)];
-      if(side<0) strip.reverse();
-      surfaces.grass.push(strip);
-      paint.push([strip,'#ffffff','land']);
+      surfaces.grass.push(side<0?[...strip].reverse():strip);
+      verge(paint,strip,i,slick);
       const wall=[at(a,left,-.25),at(b,right,-.25),at(b,right,1.15),at(a,left,1.15)];
       if(side>0) wall.reverse();
       surfaces.wall.push(wall);
@@ -77,7 +83,7 @@ export function buildRoad(practice) {
     }
   }
   if (practice) {
-    for (const s of [18,33]) paint.push([[at(s,-6.5,.04),at(s,6.5,.04),at(s+.5,6.5,.04),at(s+.5,-6.5,.04)],'#ffdc78','white']);
+    for (const s of [10,18,33]) paint.push([[at(s,-6.5,.04),at(s,6.5,.04),at(s+.5,6.5,.04),at(s+.5,-6.5,.04)],'#ffdc78','white']);
     const barrier=[at(105,6.6),at(116,3.8),at(116,3.8,1.3),at(105,6.6,1.3)];
     surfaces.wall.push(barrier);
     paint.push([barrier,'#ffc958','R']);
@@ -92,4 +98,44 @@ export function buildRoad(practice) {
     }
   }
   return {surfaces,paint,practice};
+}
+
+// Slice wide runoff across its width to keep grass clusters at road scale.
+// Interpolate on the same verge vertices that the wheel rays sample.
+function verge(paint,strip,i,slick) {
+  const [a,b,c,d]=strip;
+  const across=(l,r,f,h=0)=>l.map((v,j)=>v+(r[j]-v)*f+(j===1?h:0));
+  const width=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);
+  const wa=width(a,b),wb=width(d,c);
+  const count=Math.ceil(Math.max(wa,wb)/3);
+  for(let k=0;k<count;k++){
+    const left=k/count,right=(k+1)/count;
+    paint.push([[across(a,b,left),across(a,b,right),across(d,c,right),across(d,c,left)],
+      '#ffffff','grass'+(i+k)%4]);
+  }
+  // Paint the last 30 cm of pavement. Grip changes at the outer edge.
+  paint.push([[across(a,b,-.3/wa,.022),across(a,b,0,.022),across(d,c,0,.022),across(d,c,-.3/wb,.022)],
+    slick?'#50feff':i%2?'#ec515e':'#fff0ce','white']);
+}
+
+export const sprintFinish=200;
+export function buildStraight() {
+  const surfaces={asphalt:[],grass:[],slick:[],wall:[]},paint=[];
+  const stripe=(a,b,l,r,y=0)=>[[l,y,-a],[r,y,-a],[r,y,-b],[l,y,-b]];
+  for(let s=-20,i=0;s<330;s+=2.5,i++){
+    const quad=stripe(s,s+2.5,-6.55,6.55);
+    surfaces.asphalt.push(quad);
+    paint.push([quad,'#ffffff','asphalt'+i%4]);
+    for(const side of [-1,1]){
+      const strip=stripe(s,s+2.5,6.55*side,15*side);
+      surfaces.grass.push(side<0?[...strip].reverse():strip);
+      verge(paint,strip,i,false);
+    }
+    if(i%2===0)paint.push([stripe(s,s+2.2,-.075,.075,.02),'#fff4cf','white']);
+  }
+  for(const s of [0,50,100,150,sprintFinish]){
+    const finish=s===sprintFinish;
+    paint.push([stripe(s-.3,s+.3,-6.55,6.55,.035),finish?'#ffffff':'#ffd669',finish?'start':'white']);
+  }
+  return {surfaces,paint,straight:true};
 }

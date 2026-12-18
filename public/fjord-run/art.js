@@ -331,9 +331,11 @@ export function makeSprite(kind) {
   return c;
 }
 
+import {axles,segments,stock} from './equipment.js';
+
 // Fjord Run. The first two liveries double as the local seat colours on the map.
 export const kartColors = ['#FFB719','#A465FF','#FE4F53','#57B2FF','#61DF90','#FF872E','#F35CA8','#4CEBE5'];
-export function makeKart(m, index) {
+export function makeKart(m, index, build=stock) {
   const paint = kartColors[index];
   const suit = ['#098587','#804AD2','#F77431','#257AC3','#199860','#CD4535','#D03C84','#18456B'][index];
   const scarf = ['#FF354D','#FFCC35','#7EEDEC','#FF6153','#FF9D2F','#7CF7CA','#FFDE68','#EE4356'][index];
@@ -345,9 +347,8 @@ export function makeKart(m, index) {
     const b = Math.min(255,Math.round((h & 255)*k + Math.max(0,1-k)*28));
     return '#' + ((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
   }
-  // Outer bevels on the tyres catch the sunset in alternating blocks.
-  function tyre(side,z,r,x,width,n) {
-    const h0 = r*Math.cos(Math.PI/n);
+  function tyre(id,{x,z,radius:r,width,height:h0}) {
+    const n=segments,side=id%2?1:-1;
     const ring = (xx,rad) => Array.from({length:n}, (_,i) => {
       const angle = (i+.5)*Math.PI*2/n;
       return [xx*side,h0+Math.cos(angle)*rad, z+Math.sin(angle)*rad];
@@ -356,28 +357,34 @@ export function makeKart(m, index) {
     const treadB = ring(x+width*.32,r), outer = ring(x+width/2,r*.78);
     const hub = ring(x+width/2+.002,r*.45);
     for (let i=0; i<n; i++) {
-      const j=(i+1)%n, h=Math.cos((i+1)*Math.PI*2/n);
-      const rubber = (i%2 ? '#302039' : '#3F2B48');
-      m.quad(treadA[i],treadA[j],treadB[j],treadB[i],shade(rubber,.95+.56*h));
-      m.quad(treadB[i],treadB[j],outer[j],outer[i],shade(rubber,1+.30*h));
+      const j=(i+1)%n;
+      // An asymmetric shoulder and one short notch remain legible from behind.
+      // Fractional wheel IDs flag fine marks for attenuation at high rpm.
+      const block=i>=3 && i<=5, notch=i===11;
+      const broken=build.tyre==='grip' && (i===1 || i===8 || i===14);
+      const rubber=block?'#694e72':'#302339';
+      m.wheel=id+1+(notch?.25:0);
+      m.quad(treadA[i],treadA[j],treadB[j],treadB[i],notch?'#88708e':rubber);
+      m.wheel=id+1+(broken?.25:0);
+      const shoulder=build.tyre==='speedTyres'?shade(paint,block?1:.63):
+        broken?'#af9088':(i>=2 && i<=4?'#866782':'#422f50');
+      m.quad(treadB[i],treadB[j],outer[j],outer[i],shoulder);
+      m.wheel=id+1;
       m.tri(treadA[i],treadA[j],[(x-width/2)*side,h0,z],'#1D1730');
       m.tri(outer[i],outer[j],[(x+width/2)*side,h0,z],'#261F37');
-      m.tri(hub[i],hub[j],[(x+width/2+.008)*side,h0,z],shade(paint,.85+.30*h));
+      m.tri(hub[i],hub[j],[(x+width/2+.008)*side,h0+.035,z],i===6?'#422339':paint);
     }
   }
-  for (const s of [-1,1]) {
-    m.wheel=s<0?3:4;
-    tyre(s,.795,.33,.844,.396,10);
-    m.wheel=s<0?1:2;
-    tyre(s,-.785,.262,.801,.308,8);
-  }
+  axles.forEach((axle,i)=>tyre(i,axle));
   m.wheel=0;
   m.box(0,.31,.80,1.57,.075,.108,'#B8A6B5');
   m.box(0,.24,-.785,1.49,.085,.11,'#8D839B');
   // Body sections from the nose to the rear. Stripe is part of the geometry.
+  const tail=build.body==='sprintBody'?.69:1;
+  const wedge=build.body==='arrow';
   const body = [
     [-1.125/1.002,.40,.30],[-.68,.53,.445],
-    [.44,.60,.55],[.985,.56,.435]
+    [.44,.60,.55],[.985*tail,wedge?.51:.56,wedge?.32:.435]
   ].map(([z,w,h])=>[[-w+.05,.146,z],[-w,.21,z],[-w,h-.068,z],[-w+.086,h,z],
     [-.123,h,z],[.123,h,z],[w-.086,h,z],[w,h-.068,z],[w,.21,z],[w-.05,.146,z]]);
   for(let i=1;i<body.length;i++) {
@@ -394,7 +401,14 @@ export function makeKart(m, index) {
     m.quad(edge[4],edge[5],[.123,.146,z*1.002],[-.123,.146,z*1.002],'#F5CF9A');
   }
   function back(x,y,z,w,h,c) {
+    z*=tail;
     m.quad([x-w,y-h,z],[x+w,y-h,z],[x+w,y+h,z],[x-w,y+h,z],c);
+  }
+  if(wedge) {
+    m.box(0,.42,.945,1.18,.077,.14,paint);
+    m.box(0,.47,.99,1.23,.046,.07,cream);
+  } else if(tail<1) {
+    m.box(0,.28,.91,1.38,.128,.14,'#e5dce1');
   }
   for(const s of [-1,1]) {
     back(.382*s,.303,.989,.115,.093,'#60233E');
@@ -402,7 +416,7 @@ export function makeKart(m, index) {
     back(.382*s,.312,.997,.062,.046,'#FF6251');
     back(.382*s-.022,.337,1.001,.038,.017,'#FFAF70');
   }
-  m.box(0,.165,.95,.385,.154,.205,'#ABA2AF');
+  m.box(0,.165,.95*tail,.385,.154,.205*tail,'#ABA2AF');
   back(0,.156,1.055,.14,.050,'#34223E');
   back(0,.15,1.059,.12,.033,'#1C1831');
   // Bucket seat, shoulders and sleeves seen over the engine cover.
@@ -434,8 +448,8 @@ export function makeKart(m, index) {
   m.box(0,.966,.039,.575,.115,.49,scarf);
   m.box(-.185,.941,.29,.167,.105,.119,shade(scarf,.68));
   const a=[-.124,.93,.35], b=[-.17,1.005,.348], c=[-.415,1.06,.46], d=[-.5,.91,.486];
-  const tip=[-.844,1.193,.55], cut=[-.70,1.069,.546], tail=[-.88,1.016,.57];
+  const tip=[-.844,1.193,.55], cut=[-.70,1.069,.546], scarfEnd=[-.88,1.016,.57];
   m.quad(a,b,c,d,shade(scarf,.84));
   m.quad(c,tip,cut,d,scarf);
-  m.tri(d,cut,tail,shade(scarf,.75));
+  m.tri(d,cut,scarfEnd,shade(scarf,.75));
 }

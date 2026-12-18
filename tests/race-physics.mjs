@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import R from '@dimforge/rapier3d-compat';
-import {buildRoad,project,Progress} from '../public/fjord-run/road.js';
+import {buildRoad,buildStraight,project,Progress} from '../public/fjord-run/road.js';
+import {equipment,bodyNames,tyreNames,axles} from '../public/fjord-run/equipment.js';
 import {course,deltaAngle,line,total} from '../public/fjord-run/track.js';
 import {createVehicles,dt} from '../public/fjord-run/vehicle.js';
 import {presets} from '../public/fjord-run/tune.js';
@@ -18,35 +19,90 @@ function world(t,grid,road=circuit,tune=presets.B) {
   return sim;
 }
 
-const flat={surfaces:{asphalt:[[[-50,0,50],[50,0,50],[50,0,-350],[-50,0,-350]]]}};
+const flat={surfaces:{asphalt:[[[-50,0,50],[50,0,50],[50,0,-2000],[-50,0,-2000]]]}};
 
 test('stock drive reaches and holds 100 km/h on asphalt while external momentum can exceed it',t=>{
   const w=world(t,[{x:0,y:0,z:0,rot:0},{x:6,y:0,z:0,rot:0,speed:32}],flat);
   const [,fast]=w.step([gas,gas]);
   assert.ok(fast.speed>30 && fast.speed<32);
   let car;
-  for(let i=1;i<=600;i++){
+  for(let i=1;i<=900;i++){
     [car]=w.step([gas,gas]);
     assert.ok(car.speed*3.6<100.1);
-    if(i>=300) assert.ok(car.speed*3.6>99.9);
+    if(i>=780) assert.ok(car.speed*3.6>99.9);
   }
   assert.ok(w.step([coast,coast])[0].speed<car.speed);
 });
 
-test('both drivers can reach 100 km/h on the opening straight with each preset',t=>{
-  const sim=new Simulation(R,true);
+test('both drivers reach 100 km/h on the sprint straight with each playground preset',t=>{
+  const sim=new Simulation(R,true,buildStraight());
   t.after(()=>sim.dispose());
   const keys=new Set(['KeyW']);
   for(const tune of Object.values(presets)){
     sim.tune=tune;
-    sim.reset(false,2);
+    sim.reset(true,2);
     const peaks=[0,0];
-    for(let i=0;i<150;i++){
+    for(let i=0;i<650;i++){
       sim.step(keys,2);
       for(const car of sim.current) peaks[car.id]=Math.max(peaks[car.id],car.speed*3.6);
     }
     for(const peak of peaks) assert.equal(Math.round(peak),100);
   }
+});
+
+test('all nine builds sustain their target and stock retains its published launch',t=>{
+  const builds=bodyNames.flatMap(body=>tyreNames.map(tyre=>equipment(body,tyre)));
+  const w=world(t,builds.map((build,i)=>({x:6*i-24,y:0,z:0,rot:0,build})),flat);
+  const sums=builds.map(()=>0),inputs=builds.map(()=>gas);
+  let cars;
+  for(let tick=1;tick<=3600;tick++){
+    cars=w.step(inputs);
+    if(tick===60) {
+      assert.ok(Math.abs(cars[4].speed*3.6-20.81)<.05);
+      assert.ok(cars[0].pos.z<cars[4].pos.z && cars[4].pos.z<cars[8].pos.z);
+    }
+    if(tick>3300) cars.forEach((c,i)=>{
+      assert.equal(c.grounded,4);
+      sums[i]+=c.speed*3.6;
+    });
+  }
+  assert.ok(cars[8].pos.z<cars[0].pos.z);
+  sums.forEach((sum,i)=>assert.ok(Math.abs(sum/300-(97+2*Math.floor(i/3)+i%3))<.5));
+  const start=cars[4].pos.z;
+  for(let i=0;i<240;i++)cars=w.step(builds.map(()=>({steer:0,throttle:0,brake:true})));
+  assert.ok(Math.abs(cars[4].speed)<.05 && start-cars[4].pos.z<40);
+});
+
+test('signed wheel angles launch, coast, stop and reverse independently',t=>{
+  const w=world(t,[{x:0,y:0,z:0,rot:0},{x:4,y:0,z:0,rot:0,speed:-3}],flat);
+  const initial=w.read()[1];
+  assert.deepEqual(initial.rates,axles.map(a=>3/a.radius));
+  let [car]=w.step([gas,coast]);
+  assert.ok(car.angles.every(n=>n<0) && car.rates.every(n=>n<0));
+  for(let i=0;i<55;i++) [car]=w.step([gas,coast]);
+  const before=car.angles;
+  [car]=w.step([coast,coast]);
+  assert.ok(car.angles.every((a,i)=>a<before[i]));
+  for(let i=0;i<25;i++) [car]=w.step([{...gas,steer:1},coast]);
+  assert.ok(car.steer>0 && Math.abs(car.rates[0]-car.rates[1])>.1);
+  for(let i=0;i<150;i++) [car]=w.step([{...coast,brake:true},coast]);
+  assert.ok(car.rates.every(n=>Math.abs(n)<.01));
+  [car]=w.step([{...coast,reverse:true},coast]);
+  assert.ok(car.rates.every(n=>n>0));
+});
+
+test('slick wheelspin is bounded, airborne wheels decay without chassis drive',t=>{
+  const ice=world(t,[{x:0,y:0,z:0,rot:0}],{surfaces:{slick:flat.surfaces.asphalt}});
+  const air=world(t,[{x:0,y:4,z:0,rot:0,speed:5}],flat);
+  for(let i=0;i<20;i++){
+    const [a]=air.step([gas]);
+    assert.equal(a.grounded,0);
+    assert.ok(Math.abs(a.velocity.z+5)<.001 && a.rates[0]<0 && -a.rates[0]<5/axles[0].radius);
+  }
+  let b;
+  for(let i=0;i<8;i++) [b]=ice.step([gas]);
+  const extra=-b.rates[0]*axles[0].radius-b.speed;
+  assert.ok(extra>1 && extra<3.1);
 });
 
 test('four independent contacts accelerate on flat ground and distinguish drag from grip',t=>{
