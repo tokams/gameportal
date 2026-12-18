@@ -200,7 +200,10 @@ test('TV roster, invalid entry, three-screen presence and full seats without med
     observePage(p,errors);
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(7000);
-    if(!phone) await p.goto(origin);
+    if(!phone) {
+      await p.addInitScript(controlledMedia);
+      await p.goto(origin);
+    }
     return p;
   }
   const a=await page(),b=await page(),c=await page();
@@ -238,6 +241,24 @@ test('TV roster, invalid entry, three-screen presence and full seats without med
   }
   for(const [d,n,name] of [[b,2,'Ben'],[a,1,'Eve'],[b,2,'Ian'],[c,3,'Joe']]) await join(d,await page(true),name,n);
   await first.getByText('Voice unavailable').waitFor();
+  await a.evaluate(()=>media.grant({},{
+    rooms:[1,2,3],routes:[{room:2,speaker:{name:'Ben'}},{room:3,speaker:{name:'Joe'}}]
+  }));
+  assert.equal(await a.locator('.speakers').textContent(),'Room 2 · Ben +1');
+  await a.setViewportSize({width:640,height:320});
+  await a.locator('[data-voice=menu]').click();
+  await a.locator('[data-voice=level]').press('ArrowLeft');
+  const room=a.locator('[data-voice="3"]');
+  await room.click();
+  const scroll=await a.locator('.listeners .scroll').evaluate(el=>el.scrollTop);
+  await a.evaluate(()=>media.grant({},{routes:[{room:2,speaker:{name:'Ian'}},{room:3,speaker:{name:'Joe'}}]}));
+  assert.match(await a.locator('[data-voice="2"]').innerText(),/Ian/);
+  assert.match(await room.innerText(),/Joe · Muted/);
+  assert.ok(await room.evaluate(el=>el===document.activeElement));
+  assert.equal(await a.locator('.listeners .scroll').evaluate(el=>el.scrollTop),scroll);
+  assert.equal(await a.locator('[data-voice=level]').inputValue(),'99');
+  await back(a);
+  await a.setViewportSize({width:1280,height:720});
   await a.locator('[data-act=tvs]').focus();
   await c.context().setOffline(true);
   await count(a,2);

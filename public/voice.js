@@ -55,7 +55,10 @@ export function voice({phone,nav,screen,send,t}) {
   const summary=document.createElement('div');
   summary.className='speakers';
   summary.hidden=true;
-  if(!phone) document.body.append(summary);
+  if(!phone) {
+    summary.innerHTML='<span></span><span></span>';
+    document.body.append(summary);
+  }
   function render(next){
     if(next?.type==='view') view=next;
     // The room view arrives before the new audio routes on reconnect. Keep local
@@ -67,8 +70,8 @@ export function voice({phone,nav,screen,send,t}) {
     const first=speakers[0];
     const linked=view && view.rooms.length>1;
     summary.hidden=!linked || !!view.match || !first;
-    summary.textContent=summary.hidden?'':t('roomLabel',{n:first.room})+' · '+first.speaker.name+
-      (speakers.length>1?' +'+(speakers.length-1):'');
+    summary.firstElementChild.textContent=summary.hidden?'':t('roomLabel',{n:first.room})+' · '+first.speaker.name;
+    summary.lastElementChild.textContent=!summary.hidden && speakers.length>1?' +'+(speakers.length-1):'';
     if(!linked) return;
     bar.querySelector('h2').textContent=t('voice');
     bar.querySelector('.sound').hidden=!context || context.state==='running';
@@ -89,7 +92,8 @@ export function voice({phone,nav,screen,send,t}) {
         rooms.append(el);
       }
       const name=routes.find(r=>r.room===d.number)?.speaker?.name;
-      el.textContent=[t('roomLabel',{n:d.number}),name,d.online?'':t('away'),t(muted.has(d.number)?'muted':'unmuted')].filter(Boolean).join(' · ');
+      const label=[t('roomLabel',{n:d.number}),name,d.online?'':t('away'),t(muted.has(d.number)?'muted':'unmuted')].filter(Boolean).join(' · ');
+      if(el.textContent!==label) el.textContent=label;
       el.setAttribute('aria-pressed',muted.has(d.number));
     }
     if(!bar.hidden && next?.type!=='view') nav.refresh();

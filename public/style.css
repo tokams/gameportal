@@ -638,9 +638,10 @@ body:has(.tv-shade:not([hidden])) .gate {visibility:hidden}
   .artist .tools button {padding:2px;font-size:11px}
 }
 .speakers {
-  position:fixed;bottom:2vh;left:2vw;max-width:25vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  position:fixed;bottom:2vh;left:2vw;max-width:25vw;display:flex;white-space:pre;
   background:#171530ed;padding:.45em .8em;border-radius:1em;color:var(--mint);pointer-events:none;
 }
+.speakers span:first-child {overflow:hidden;text-overflow:ellipsis}
 @media (max-aspect-ratio:1/1) {.speakers {max-width:90vw;bottom:1vh;font-size:14px}}
 .listeners>.scroll {width:min(92vw,24em);display:grid;gap:.8em}
 .listeners header {margin:0}
