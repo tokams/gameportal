@@ -37,7 +37,7 @@ export function settings(v,t,button) {
     ${field('category',['mixed','noun','verb','adjective','phrase'])}
     ${field('difficulty',['mixed','easy','medium','hard'])}
     ${field('adult',[false,true])}
-    <div class="setting"><small>${t('draw.turn')}</small><button class="primary">${t('apply')}</button></div>
+    <div class="setting"><small>${t('draw.turn')}</small><button id="apply" class="primary">${t('apply')}</button></div>
   </form></section>`;
 }
 export function bindSettings(form) {
@@ -141,7 +141,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     const surface=screen.querySelector('canvas');
     if(surface) controller=board(surface,v.board,v.role==='artist'?data=>send({...data,round:v.round}):null,brush,t);
     if(screen.querySelector('#guess')) controller=guess(v,send,t,draft);
-    screen.querySelector('.primary:enabled:not(.submit)')?.focus({preventScroll:true});
+    if(v.role!=='display') screen.querySelector('.primary:enabled:not(.submit)')?.focus({preventScroll:true});
     clock();
   }
   return {render,

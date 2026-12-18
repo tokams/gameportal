@@ -79,8 +79,8 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   }
   const end=async p=>{
     await p.locator('[data-act=gear]').click();
-    p.once('dialog',dialog=>dialog.accept());
     await p.locator('[data-act=end]').click();
+    await p.locator('#approve').click();
     await p.locator('.center h1').waitFor();
   };
   await end(remote);

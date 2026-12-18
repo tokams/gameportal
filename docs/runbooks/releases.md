@@ -13,7 +13,7 @@ npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Apply
 .\deploy\deploy-online.ps1 -Environment Dev -Action Verify -Apply
 $env:GAMEPORTAL_LIVE='dev'
-try { node.exe --test tests/browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 Stop on failure. Test https://dev-gameportal.hereme.no and record the verified revision. Only after explicit production acceptance, fast-forward main to that SHA and compare it to the live dev status.
@@ -40,6 +40,18 @@ Use the same TV, camera, distance and brightness for each comparison. Record the
 Select **Don’t Press It!** with two players, complete a repair, disconnect and restore a phone, finish the other repair, then replay. Verify a third player on the shelf disables the two-person game.
 
 For releases with background music, check that `/music.json` lists only recordings intended for public download. Verify a range request for the start of a listed M4A returns 206 and `audio/mp4`. Test the speaker button on the display, check the song continues into a match, and confirm controller phones make no music requests.
+
+## Directional navigation checks
+
+Run `node.exe --test tests/navigation-browser.mjs` on loopback and again with `GAMEPORTAL_LIVE=dev` after verification. The Chrome journeys use keyboard input and browser Back, including the TV keypad. The other browser suites exercise mouse and phone touch. Run the live voice checks below for media transport.
+
+Record **browser evidence** with the site, web SHA, languages, test results and failures. Keep a separate **physical TV record** with the same web SHA, APK hash and version, start URL, Chromecast model, Android and WebView versions, remote, date, results and remaining gaps. Use a wrapper built for `https://dev-gameportal.hereme.no/`. Check the installed tile and URL before starting. Do not count a Chrome result as physical acceptance.
+
+1. Cold start without a pointer. Check the mint ring before pressing a key. Hold a direction, then hold Select. Confirm movement repeats and activation happens once. Switch language and follow the [display controls](../../README.md#display-controls) in English and Polish.
+2. Open the enlarged QR and then plain QR. Back twice must return to Join. The gear shortcut returns directly to the gear. Scroll a long roster. Join and leave with phones, fill the last seat and check focus after an action disappears. Disconnect and reconnect the display, then use Home and reopen the app.
+3. Link two displays using the keypad. Check Back at each layer, approval, host removal and guest departure. The guest keeps its own focus while following the host. Try music, voice activation, volume and individual room mute during play. Return to match controls.
+4. Change Draw & Guess settings. Complete and replay both games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
+5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
 
 ## Diagnosis and recovery
 

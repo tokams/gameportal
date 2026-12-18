@@ -65,7 +65,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
   for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.shared[lang].join);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
-  for(const script of ['app','display','phone','arcane','arcane-worker','draw','reactor'])
+  for(const script of ['app','display','navigation','phone','arcane','arcane-worker','draw','reactor'])
     await get('/'+script+'.js',200,'text/javascript');
   const plate=await get('/plate.gz',200,'application/gzip');
   assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));

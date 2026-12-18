@@ -1,3 +1,4 @@
+import {lines} from './navigation.js';
 import {portal} from './arcane.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -61,9 +62,9 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,confirmRemoval}) {
   const invitation=portal();
-  let v,t,dialog,selected,fromLarge=false,restore;
+  let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
   const act=id=>find(`[data-act="${id}"]`);
   const close=()=>button('back','×','close');
@@ -128,7 +129,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
         ${option('tvs','tvs')}${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
-      return `<aside class="menu scroll"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
+      return `<aside class="menu scroll ${roster?'roster':''}"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
     }
     const plain=dialog==='plain';
     return `<section class="expanded invite ${plain?'plain':''}">
@@ -138,24 +139,60 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       ${plain?`<img class="plain-qr" alt="${t('scan')}">`:'<div class="aperture"></div>'}</section>`;
   }
 
-  function focusCard() {
-    const card=find(`[data-game="${selected}"]:enabled`)||find('.card:enabled');
-    if(card) {
-      if(!v.host) return;
-      card.focus({preventScroll:true});
-      card.scrollIntoView({inline:'nearest',block:'nearest'});
+  function roomRows(items) {
+    const group=selector=>items.filter(el=>el.matches(selector));
+    const rows=[group('.top button')];
+    if(v.game) {
+      const [first,second]=group('.actions button');
+      rows.push([...group('[data-act=games],.description button'),first].filter(Boolean));
+      if(second) rows.push([second]);
+    } else rows.push(group('.card'));
+    rows.push(group('.steps,.retry-art'));
+    return rows.filter(row=>row.length);
+  }
+  function navigation(panel) {
+    const base=v.host && v.game?1:0;
+    const layers={plain:fromLarge?2:1,tvs:2,keypad:3};
+    if(v.pairing) layers.tvs=v.pairing.source?3:4;
+    const prefer=restore;
+    restore=null;
+    if(dialog) {
+      const menu=find('.menu');
+      nav.show({
+        root:panel,modal:true,name:v.pairing?'pairing':dialog,depth:base+(layers[dialog]??1),back,prefer,
+        initial:'[data-act=plain], [data-act=tvs], [data-step], .televisions button:not(.close), .expanded [data-act=back]',
+        rows:items=>lines(items.filter(el=>el.type!=='number')),
+        shortcut(key) {
+          if(dialog==='keypad' && /^[0-9]$/.test(key)) {
+            act('digit'+key).click();
+            return true;
+          }
+          if(dialog==='roster' && ['ArrowUp','ArrowDown'].includes(key)) {
+            menu.scrollBy(0,(key==='ArrowDown'?1:-1)*menu.clientHeight/2);
+            return true;
+          }
+        }
+      });
+      return;
     }
+    const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
+    let initial='[data-act=gear]';
+    if(v.host && v.game) {
+      const action=find('.actions button:enabled') || act('games');
+      initial='[data-act="'+action.dataset.act+'"]';
+    } else if(v.host) {
+      const last='[data-game="'+selected+'"]:enabled';
+      initial=find(last)?last:'.card';
+    }
+    nav.show({
+      root:find('.room'),name:!v.host?'guest':v.game?'lobby':'shelf',depth:base,prefer,initial,
+      rows:roomRows,wrap:el=>el.matches('.card'),
+      vertical(row) {
+        return card(row) || row.find(el=>el.matches('[data-act=gear],.actions button'));
+      },
+      back:base?()=>action('games'):null
+    });
   }
-  // One browser Back step per visible layer. The gear shortcut replaces its menu.
-  const depth=()=>dialog==='plain'&&fromLarge?2:dialog?1:0;
-  function syncHistory() {
-    const current=history.state?.arcane??0;
-    if(depth()>current) history.pushState({arcane:depth()},'');
-    else if(depth()<current) history.go(depth()-current);
-  }
-  window.addEventListener('popstate',()=>{
-    if(depth()>(history.state?.arcane??0)) back();
-  });
 
   function render(next,previous,translate) {
     clearInterval(countdown);
@@ -167,7 +204,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         <div class="stage"></div><div class="rim"></div><div class="seats"></div>
         <div class="gate"></div></div><div class="overlay" role="dialog" aria-modal="true"></div></section>`;
       find('.home').onclick=click;
-      find('.home').onkeydown=navigate;
       find('.home').addEventListener('focusin',e=>{
         const game=e.target.dataset.game;
         if(game && v.host && selected!==game) {
@@ -176,20 +212,20 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         }
       });
     }
-    const current=document.activeElement;
-    const focus=current.dataset.act;
+    const rosterScroll=find('.roster')?.scrollTop;
     const scroll=find('.shelf')?.scrollLeft;
     const form=find('#settings');
-    const fields=form && previous?.rev===v.rev?new FormData(form):null;
+    const fields=form?new FormData(form):draft;
+    draft=null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
     if(v.pairing) {
       dialog='tvs';
       if(v.pairing.source && v.pairing.phrase && !previous?.pairing?.phrase) restore='approveTV';
+      if(v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='cancelTV';
       if(!v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='confirmTV';
     }
-    else if(previous?.pairing) dialog=v.host?'tvs':null;
+    else if(previous?.pairing) dialog=!v.host?null:previous.pairing.source?'tvs':'keypad';
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
-    syncHistory();
     find('.stage').innerHTML=header()+(v.game?lobby():shelf());
     if(!v.host) {
       for(const b of screen.querySelectorAll('.stage button:not([data-act=gear],[data-act=roster])')) b.disabled=true;
@@ -211,7 +247,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
-    if(dialog==='roster') markSpeakers();
+    if(dialog==='roster') {
+      markSpeakers();
+      find('.roster').scrollTop=rosterScroll??0;
+    }
     panel.hidden=!dialog;
     if(v.pairing) {
       const end=performance.now()+v.pairing.remaining;
@@ -225,8 +264,8 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     find('.room').inert=!!dialog;
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
     if(dialog==='gear') panel.querySelector('header h2').after(speaker);
+    panel.querySelector('.close')?.setAttribute('aria-label',t('close'));
     if(dialog==='gear'||dialog==='roster') {
-      act('back').setAttribute('aria-label',t('close'));
       act(dialog).classList.add('open');
     }
     invitation.show(v,t,find('.expanded')||gate,find('.rim'));
@@ -243,15 +282,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       };
     }
     if(v.host && scroll!=null && find('.shelf')) find('.shelf').scrollLeft=scroll;
-    const same=previous?.game===v.game && !fresh;
-    let target=restore?act(restore):same && (focus?act(focus):current.id && find('#'+current.id));
-    restore=null;
-    if(!target || target.disabled || target.closest('[inert]') || !target.isConnected) {
-      target=dialog?(panel.querySelector('[data-act=plain], [data-act=tvs], [data-step],.televisions button:enabled:not(.close)')||act('back')):
-        (!v.host?act('gear'):find('[data-act=start]:enabled')||act('settings')||act('games'));
-    }
-    if(target) target.focus({preventScroll:true});
-    else focusCard();
+    navigation(panel);
   }
   function back() {
     if(!dialog) return;
@@ -283,25 +314,23 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     if(id==='pair') return action('pair',{code:entry});
     if(['approveTV','confirmTV','cancelTV'].includes(id)) return action(id,{request:v.pairing.request,count:v.players.length});
-    if(id.startsWith('remove-')) {
-      const room=Number(id.slice(7)),count=v.players.filter(p=>p.room===room).length;
-      if(confirm(t('disconnectTV',{n:room,count}))) action('removeTV',{room,count});
-      return;
-    }
+    if(id.startsWith('remove-')) return confirmRemoval(Number(id.slice(7)));
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
       if(v.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
       return;
     }
     if(['other','reset','end'].includes(id)) {
-      if(!confirm(t({other:'confirmOther',reset:'confirmReset',end:'confirmEnd'}[id]))) return;
-      if(id==='other') return joinOther();
-      dialog=null;
-      invitation.stop();
-      find('.gate').replaceChildren();
-      find('.overlay').replaceChildren();
-      restore='gear';
-      return action(id);
+      return nav.confirmAction(t({other:'confirmOther',reset:'confirmReset',end:'confirmEnd'}[id]),
+        t('cancel'),t({other:'otherRoom',reset:'resetCode',end:'end'}[id]),()=>{
+          if(id==='other') return joinOther();
+          dialog=null;
+          invitation.stop();
+          find('.gate').replaceChildren();
+          find('.overlay').replaceChildren();
+          restore='gear';
+          action(id);
+        });
     }
     if(id==='more') return action('apply',{settings:{...v.settings,rounds:v.players.length}});
     if(!['plain','enlarge','roster','gear','settings'].includes(id)) return action(id);
@@ -309,76 +338,20 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     dialog=id;
     render(v,v,t);
   }
-  function navigate(e) {
-    const key=e.key;
-    if(dialog==='keypad' && key.startsWith('Arrow') && e.target.closest('.remote')){
-      e.preventDefault();
-      const keys=[...find('.remote').querySelectorAll('button')];
-      const step={ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[key];
-      const next=keys[(keys.indexOf(e.target)+step+12)%12];
-      return (next.disabled?act('erase'):next).focus();
-    }
-    if(dialog==='keypad' && /^[0-9]$/.test(key)) {
-      e.preventDefault();
-      return act('digit'+key).click();
-    }
-    if(['Escape','GoBack','BrowserBack','Backspace'].includes(key) && e.target.tagName!=='INPUT') {
-      e.preventDefault();
-      if(dialog) back();
-      else if(v.game && v.host) action('games');
-      return;
-    }
-    if(!key.startsWith('Arrow')) return;
-    if(!dialog && key==='ArrowUp' && e.target.closest('.top') && v.rooms.length>1) {
-      e.preventDefault();
-      return document.querySelector('.listeners summary')?.focus();
-    }
-    const move=key==='ArrowRight'||key==='ArrowDown'?1:-1;
-    const card=e.target.dataset.game;
-    if(dialog==='settings') return;
-    e.preventDefault();
-    if(dialog) {
-      if(dialog==='roster' && (key==='ArrowDown'||key==='ArrowUp')) {
-        const list=find('.menu');
-        list.scrollBy(0,move*list.clientHeight/2);
-        return;
-      }
-      const options=[...find('.overlay').querySelectorAll('button:enabled:not([hidden])')];
-      return options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
-    }
-    const id=e.target.dataset.act;
-    if(!v.host) {
-      const choices=[act('gear'),act('roster'),act('enlarge')].filter(Boolean);
-      return choices[(choices.indexOf(e.target)+move+choices.length)%choices.length].focus();
-    }
-    if(card && (key==='ArrowRight'||key==='ArrowLeft')) {
-      const cards=[...screen.querySelectorAll('.card:enabled')];
-      return cards[(cards.indexOf(e.target)+move+cards.length)%cards.length].focus();
-    }
-    const top=e.target.closest('.top');
-    if(key==='ArrowUp' && id!=='enlarge') return act(id==='settings'&&act('start')?.disabled===false?'start':'gear').focus();
-    if(key==='ArrowDown' && !top) {
-      if(id==='start' && act('settings')) return act('settings').focus();
-      return act('enlarge')?.focus();
-    }
-    if(key==='ArrowUp'||key==='ArrowDown') {
-      if(!v.game) return focusCard();
-      return (find('[data-act=start]:enabled')||act('settings')||act('games')).focus();
-    }
-    const options=[...screen.querySelectorAll(top?'.top button':'.stage>button,.actions button:enabled,.description button')];
-    options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
-  }
   return {render,
     identify(id) {
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){clearInterval(countdown);dialog=null;syncHistory();invitation.hide()},
+    hide(){clearInterval(countdown);dialog=null;invitation.hide()},
     offline() {
-      this.hide();
+      clearInterval(countdown);
+      invitation.hide();
+      const form=find('#settings');
+      if(form) draft=new FormData(form);
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){clearInterval(countdown);dialog=null;syncHistory();invitation.stop()}
+    clear(){clearInterval(countdown);dialog=null;invitation.stop()}
   };
 }

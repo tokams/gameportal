@@ -20,6 +20,12 @@ Only the first display view after creation or reset requests the reveal. The dis
 
 Seat order determines the side of the gate and the landing spot. Joining phones only receive the public names and occupied portraits they need to pick a Ludek. A player can send an identify action for their own character. A reconnect restores the seat without a new flight. The display handles EN and PL, gear actions and the roster. The phone keeps its local nickname, character and collection drafts until admission.
 
+## Directional input on the display
+
+Updated 2026-12-18. A single web navigation controller owns the active display surface, focus, arrow handling and same-document Back history. Each surface describes its root, initial target, depth and Back action. The shelf and lobby supply explicit rows. Menus, settings, keypad and game controls use their rendered rows. Stable control identities restore local focus after a new snapshot. An unavailable target gives way to a surviving neighbor. Only the host’s existing highlight action is shared.
+
+Opening a modal restricts keyboard and pointer input to its controls. Local confirmations use a web dialog so every display can reach both choices. The match exit decision still comes from the authoritative room view. Escape and browser history dispatch the same Back action. At the shelf root there is no extra history entry. [ADR 0005](0005-android-tv.md) still applies to the Android wrapper. Phone input and server permissions are unchanged.
+
 ## Shared match controls
 
 The platform owns the red exit control on the display. A host request changes the room revision and replaces all role views with a confirmation phase. Only the host can confirm or cancel. Game actions and direct lobby or catalog switches are blocked during confirmation. The room suspends match advancement and subtracts the confirmation interval from subsequent module times, including input and snapshots. Host absence still uses real elapsed time. Cancel restores the match. Confirm disposes it and returns the same group to the selected lobby. A finished match can also return directly to the lobby or catalog.

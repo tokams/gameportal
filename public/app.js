@@ -23,4 +23,5 @@ async function launch() {
 launch().catch(error=>{
   console.error(error);
   document.querySelector('#retry').hidden=false;
+  document.querySelector('#retry').focus();
 });

@@ -129,7 +129,7 @@ ol li:first-child {background:#453382}
 .top nav button {gap:.85em;min-width:max(6.45cqh,40px);padding:0 .55em;font-size:1.1em;white-space:nowrap}
 .top nav [data-act=roster] {padding:0 .8em}
 .top svg {width:1.2em;height:1.2em;fill-rule:evenodd}
-.top .open,.top nav button:focus-visible {outline:none;border-color:var(--mint)}
+.top .open {border-color:var(--mint)}
 .stage .eyebrow {position:absolute;top:11.05cqh;width:100%;font-size:max(12px,2cqh)}
 .shelf {
   position:absolute;top:15.7cqh;left:var(--side);right:var(--side);height:20.3cqh;
@@ -143,8 +143,11 @@ ol li:first-child {background:#453382}
 }
 .card:first-child {margin-left:auto}
 .card:last-child {margin-right:auto}
-.card:focus {border-color:var(--mint);outline:none;box-shadow:inset 0 0 0 .2cqh var(--mint)}
-.card:focus img {clip-path:inset(.2cqh .2cqh 0 round 1.48cqh 1.48cqh 0 0)}
+.card:focus {border-color:var(--mint);outline:clamp(3px,.47cqh,8px) solid var(--mint);outline-offset:calc(-1 * clamp(3px,.47cqh,8px))}
+@media (prefers-reduced-motion:no-preference) {
+  .card img {transition:transform 140ms ease-out}
+  .card:focus img {transform:scale(1.025)}
+}
 .card img {width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .caption {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;padding:0 1.4cqh;line-height:1.21}
 .caption strong {font-size:1.07em;letter-spacing:-.015em;white-space:nowrap}
@@ -234,7 +237,8 @@ ol li:first-child {background:#453382}
 .menu>button>span:last-child {font-size:1.5em;margin-left:auto;font-weight:400}
 .menu button small {display:block;font-size:.74em;margin-top:.2em;color:inherit}
 .menu button svg {width:1.6em;height:1.6em;fill-rule:evenodd}
-.menu>button:focus,.menu>button:hover {color:var(--ink);background:var(--mint);outline:none;border-radius:.62em}
+.menu>button:focus,.menu>button:hover {color:var(--ink);background:var(--mint);border-radius:.62em}
+.roster header {position:sticky;top:0;z-index:1;background:#171530}
 .member {display:flex;align-items:center;gap:.6em;margin:.3em;overflow-wrap:anywhere}
 .member .portrait {width:2.8em;flex:none}
 .member small {margin-left:auto;text-align:right}
@@ -384,7 +388,6 @@ main:has(.entry,.guess) {
   border-radius:10px;background:#483a7d;font-size:.85em;color:#f5f1ff
 }
 .setting label input:checked+span {background:var(--mint);color:var(--ink);box-shadow:0 0 0 2px var(--mint)}
-.setting label input:focus-visible+span {outline:3px solid #ffdd77;outline-offset:2px}
 .setting label input:hover+span {filter:brightness(1.12)}
 .setting>b,.setting .primary {width:13em}
 .setting small {color:#cdc4ed;font-size:.85em}
@@ -528,7 +531,7 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 .televisions .remote button:last-child:not(:focus) {color:var(--cream)}
 .televisions>h2 {font-size:2em;letter-spacing:.08em;margin:.28em auto}
 .televisions>button[data-act=linkTV]:not(:focus):not(:hover) {color:var(--cream)}
-.card.following {border-color:var(--mint);box-shadow:inset 0 0 0 .2cqh var(--mint);opacity:1}
+.card.following {border-color:#ffda82;box-shadow:inset 0 0 0 .2cqh #ffda82;opacity:1}
 
 .withMic main {padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .microphone,.listeners {position:fixed;z-index:4;background:#171530;border:1px solid var(--line);border-radius:1em}
@@ -540,3 +543,20 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 .listeners div {display:grid;gap:.4em;padding:.6em;max-height:60vh}
 .listeners input {display:block;width:100%}
 .microphone [aria-pressed=true],.listeners [aria-pressed=true],.speaking {color:var(--mint);border-color:var(--mint)}
+
+/* The display needs a visible cursor even before the first keyboard event. */
+.display :focus:not(.steps,.card,[type=radio]),.setting label input:focus+span,
+.listeners :focus,.confirmation :focus {
+  outline:clamp(3px,.45vmin,7px) solid var(--mint);outline-offset:3px;
+  box-shadow:0 0 0 3px var(--ink);scroll-margin:12px;
+}
+.display .description button:focus {outline-offset:-4px}
+.setting label input {scroll-margin:12px}
+.listeners[inert] {visibility:hidden}
+.listeners summary {border-radius:.8em}
+.confirmation {
+  max-width:min(92vw,34em);padding:1.6em;border:2px solid var(--line);border-radius:1em;
+  background:#171530;color:var(--cream);text-align:center;
+}
+.confirmation nav {margin-top:1.5em}
+.confirmation::backdrop {background:#090822dc}

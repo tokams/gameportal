@@ -62,8 +62,8 @@ test('only the display plays all nine M4As, reshuffles, and remembers mute', {ti
   await tv.locator('[data-act=gear]').click();
   await tv.locator('#music').click();
   await tv.locator('#music[aria-pressed=true]').waitFor();
-  tv.once('dialog',d=>d.accept());
   await tv.locator('[data-act=end]').click();
+  await tv.locator('#approve').click();
   await tv.locator('.center h1').waitFor();
   assert.equal(await audio.count(),0);
   assert.deepEqual(phoneMusic,[]);
@@ -162,8 +162,8 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await p1.locator('form .primary').tap();
   await p1.locator('.waiting').waitFor();
   await pl.locator('[data-act=gear]').click();
-  pl.once('dialog',d=>d.accept());
   await pl.locator('[data-act=end]').click();
+  await pl.locator('#approve').click();
   await p1.locator('.center a[href="/join"]').waitFor();
   await p1.goto(invite);
   await p1.locator('#nickname').waitFor();
@@ -289,8 +289,8 @@ test('Arcane, plain invitation, two-player repairs and capacity changes share on
   await press(tv,'lang-pl');
   await press(tv,'gear');
   await tv.getByText('Pokaż zwykły kod QR').waitFor();
-  tv.once('dialog',dialog=>dialog.accept());
   await press(tv,'reset');
+  await tv.locator('#approve').click();
   await tv.waitForFunction(old=>document.querySelector('.game-code')?.textContent!==old,code);
   const next=await invitation(tv);
   assert.notEqual(next,link);

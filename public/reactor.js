@@ -35,7 +35,7 @@ export function mount({screen,t,button,action,send}) {
       sequence=Math.max(sequence,v.sequence??0);
       const focus=document.activeElement.dataset.act;
       screen.innerHTML=markup(v);
-      if(focus) screen.querySelector(`[data-act="${focus}"]:enabled`)?.focus({preventScroll:true});
+      if(v.role!=='display' && focus) screen.querySelector(`[data-act="${focus}"]:enabled`)?.focus({preventScroll:true});
     },
     destroy(){screen.onclick=null}
   };

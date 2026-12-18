@@ -1,0 +1,242 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createPortal} from '../server/main.ts';
+import {games} from '../server/registry.ts';
+import {liveOrigin} from './live.mjs';
+
+const origin=liveOrigin??'http://127.0.0.1:18088';
+const draw='[data-game=draw-and-guess]',reactor='[data-game=dont-press-it]';
+const menu='[data-voice=menu]';
+const minus='[data-step="-1"]';
+const selector=id=>id.startsWith('[')||id.startsWith('#')||id.startsWith('.')?id:'[data-act="'+id+'"]';
+
+async function focused(page,id) {
+  const locator=page.locator(selector(id)+':focus');
+  try { await locator.waitFor() }
+  catch (error) {
+    console.error('Expected',id,'but focused',await page.evaluate(()=>document.activeElement.outerHTML.slice(0,160)));
+    throw error;
+  }
+  assert.ok(await locator.evaluate(el=>{
+    const marker=el.type==='radio'?el.nextElementSibling:el.querySelector('.plaque')||el;
+    const {outlineColor,outlineWidth,outlineStyle,boxShadow}=getComputedStyle(marker);
+    const mint='rgb(112, 244, 220)';
+    const ring=outlineColor===mint && outlineStyle==='solid' && parseFloat(outlineWidth)>=3;
+    const rect=marker.getBoundingClientRect();
+    return (ring || boxShadow.includes(mint)) && rect.top>=0 && rect.bottom<=innerHeight+1 &&
+      rect.left>=0 && rect.right<=innerWidth+1 && !el.closest('[inert],[hidden]') && !el.disabled;
+  }),'visible mint focus on '+id);
+}
+async function keys(page,...steps) {
+  for(const [key,id] of steps) {
+    if(key==='Back') await page.goBack();
+    else await page.keyboard.press(key);
+    if(id) await focused(page,id);
+  }
+}
+async function setup(t,locale) {
+  const server=!liveOrigin && createPortal(origin,'navigation',games).listen(18088,'127.0.0.1');
+  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  const errors=[];
+  t.after(async()=>{
+    await browser.close();
+    if(server) server.close();
+    assert.deepEqual(errors,[]);
+  });
+  async function open(url=origin) {
+    const p=await browser.newPage({locale,reducedMotion:locale==='pl'?'reduce':'no-preference'});
+    p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+    p.setDefaultTimeout(8000);
+    await p.goto(url);
+    return p;
+  }
+  async function join(link,name) {
+    const p=await open(link);
+    await p.locator('#nickname').waitFor();
+    await p.keyboard.press('Tab');
+    await p.keyboard.type(name);
+    await p.keyboard.press('Enter');
+    await p.locator('.waiting').waitFor();
+    return p;
+  }
+  return {open,join};
+}
+
+for(const lang of ['en','pl']) test('D-pad only, both games and rematches in '+lang,{timeout:100000},async t=>{
+  const {open,join}=await setup(t,lang);
+  const tv=await open();
+  const go=(...steps)=>keys(tv,...steps);
+  await focused(tv,draw);
+  await tv.keyboard.down('ArrowRight');
+  await focused(tv,reactor);
+  await tv.keyboard.down('ArrowRight');
+  await tv.keyboard.up('ArrowRight');
+  await focused(tv,draw);
+  await go(['ArrowUp','gear'],['ArrowLeft','roster'],['ArrowLeft','lang-pl']);
+  if(lang==='pl') await go(['ArrowLeft','lang-en']);
+  await go(['Enter']);
+  await tv.locator(lang==='en'?'html[lang=pl]':'html[lang=en]').waitFor({state:'attached'});
+  await go([lang==='en'?'ArrowLeft':'ArrowRight','lang-'+lang],['Enter']);
+  await tv.locator('html[lang='+lang+']').waitFor({state:'attached'});
+  await go(['ArrowDown',draw],['ArrowDown','enlarge'],['Enter','plain'],['Enter','back']);
+  const link=await tv.locator('.invite a').getAttribute('href');
+  await go(['Back','plain'],['Escape','enlarge'],['ArrowUp',draw],['Enter','settings'],['Enter',minus]);
+  await go(['Tab','#rounds'],['ArrowUp','#rounds'],['Backspace','#rounds'],['5','#rounds'],['Shift+Tab',minus]);
+  assert.equal(await tv.locator('#rounds').inputValue(),'5');
+  await go(['Escape','settings'],['Enter',minus]);
+  await tv.keyboard.down('Enter');
+  await tv.keyboard.down('Enter');
+  await tv.keyboard.up('Enter');
+  assert.equal(await tv.locator('#rounds').inputValue(),'3');
+  await go(['Enter',minus],['Enter',minus],['ArrowDown','#hints-false'],['ArrowRight','#hints-true']);
+  const a=await join(link,'Amy');
+  await tv.locator('.seat').waitFor({state:'attached'});
+  await focused(tv,'#hints-true');
+  assert.equal(await tv.locator('#rounds').inputValue(),'1');
+  await tv.context().setOffline(true);
+  await tv.locator('#connection').waitFor();
+  await tv.context().setOffline(false);
+  await tv.locator('#connection').waitFor({state:'hidden'});
+  await focused(tv,'#hints-true');
+  await go(['ArrowLeft','#hints-false'],['ArrowDown','#category-mixed'],['ArrowRight','#category-noun'],
+    ['ArrowDown','#difficulty-mixed'],['ArrowDown','#adult-false'],['ArrowDown','#apply'],['Tab','cancel'],
+    ['Shift+Tab','#apply'],['Enter','settings']);
+  const b=await join(link,'Ben');
+  await tv.locator('[data-act=start]:enabled').waitFor();
+  await focused(tv,'settings');
+  await go(['ArrowUp','start'],['Enter','requestExit'],['ArrowLeft','#music'],['Enter','#music']);
+  await tv.locator('#music[aria-pressed=false]').waitFor();
+  await go(['Back','cancelExit'],['ArrowRight','confirmExit'],['Back','#music'],['ArrowRight','requestExit']);
+  const artist=await Promise.race([a,b].map(async p=>{await p.locator('.offer').waitFor();return p}));
+  const guesser=artist===a?b:a;
+  const answer=await artist.locator('.offer h1').innerText();
+  await artist.keyboard.press('Enter');
+  await guesser.locator('#guess:focus').waitFor();
+  await guesser.keyboard.insertText(answer);
+  await guesser.keyboard.press('Enter');
+  await tv.locator('.scores').waitFor({timeout:14000});
+  await focused(tv,'start');
+  await go(['ArrowRight','lobby'],['ArrowRight','games'],['ArrowLeft','lobby'],['ArrowLeft','start'],
+    ['Enter','requestExit'],['Enter','cancelExit'],['ArrowRight','confirmExit'],['Enter','start'],
+    ['ArrowLeft','more'],['ArrowLeft','games'],['Enter',draw],['ArrowRight',reactor],['Enter','start'],['Enter','requestExit']);
+  await a.locator('[data-act=disconnect]').waitFor();
+  await a.keyboard.press('Tab');
+  await a.keyboard.press('Enter');
+  await b.keyboard.press('Tab');
+  await b.keyboard.press('Tab');
+  for(const n of [5,6,7]) {
+    await b.keyboard.press('Enter');
+    await b.locator('output').filter({hasText:String(n)}).waitFor();
+  }
+  await b.keyboard.press('Tab');
+  await b.keyboard.press('Enter');
+  await tv.locator('.scores').waitFor();
+  await go(['Enter','requestExit'],['Escape','cancelExit'],['Escape','requestExit'],['Enter','cancelExit'],
+    ['ArrowRight','confirmExit'],['Enter','start'],['Escape',reactor]);
+  const third=await join(link,'Cara');
+  await tv.locator(reactor+':disabled').waitFor();
+  await focused(tv,draw);
+  await go(['ArrowRight',draw],['ArrowUp','gear'],['ArrowLeft','roster'],['Enter','back']);
+  for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
+  await tv.locator('.member').nth(6).waitFor();
+  await tv.setViewportSize({width:320,height:375});
+  await go(['ArrowDown','back']);
+  assert.ok(await tv.locator('.roster').evaluate(el=>el.scrollTop>0));
+  await tv.setViewportSize({width:1280,height:720});
+  await go(['Escape','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowUp','#music'],
+    ['ArrowDown','plain'],['ArrowDown','tvs'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
+    ['ArrowRight','#approve'],['Escape','reset'],['ArrowDown','end'],['Enter','#decline'],
+    ['ArrowRight','#approve'],['Enter','.join-link']);
+  await third.locator('.join-link').waitFor();
+});
+
+async function linkTV(host,guest) {
+  await keys(host,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],['Enter','cancelTV']);
+  const code=(await host.locator('.televisions>h2').innerText()).replace(' ','');
+  assert.match(code,/^\d{8}$/);
+  await focused(guest,draw);
+  await keys(guest,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],
+    ['ArrowDown','linkTV'],['Enter','digit1'],['Back','linkTV'],['Enter','digit1']);
+  let index=0;
+  for(const [i,digit] of [...code].entries()) {
+    const next='1234567890'.indexOf(digit);
+    // Move horizontally above the short last row. Never use numeric shortcuts.
+    if(index===9 && next!==9) {
+      await keys(guest,['ArrowUp','digit7']);
+      index=6;
+    }
+    while(index%3!==next%3) {
+      const step=index%3<next%3?1:-1;
+      index+=step;
+      await keys(guest,[step===1?'ArrowRight':'ArrowLeft','digit'+'1234567890'[index]]);
+    }
+    while(index!==next) {
+      const step=index<next?3:-3;
+      index+=step;
+      await keys(guest,[step===3?'ArrowDown':'ArrowUp','digit'+'1234567890'[index]]);
+    }
+    await keys(guest,['Enter',i===7?'pair':'digit'+digit]);
+    assert.equal(await guest.locator('.televisions>h2').innerText(),code.slice(0,i+1).padEnd(8,'·'));
+  }
+  await keys(guest,['Enter','cancelTV']);
+  await focused(host,'approveTV');
+  assert.equal(await guest.locator('.televisions>h2').innerText(),await host.locator('.televisions>h2').innerText());
+  await keys(host,['Enter','cancelTV']);
+  await focused(guest,'confirmTV');
+  await keys(guest,['Enter','gear']);
+  await host.locator('[data-act^=remove-]').waitFor();
+  await keys(host,['Back','tvs'],['Back','gear'],['ArrowDown',draw]);
+}
+
+test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:90000},async t=>{
+  const {open,join}=await setup(t,'en');
+  const host=await open(), guest=await open();
+  await focused(host,draw);
+  await linkTV(host,guest);
+  await keys(guest,['ArrowLeft','roster']);
+  await keys(host,['ArrowRight',reactor]);
+  await guest.locator(reactor+'.following').waitFor();
+  await focused(guest,'roster');
+  assert.equal(await guest.locator('.card:enabled, #language button:enabled').count(),0);
+  for(const [tv,name] of [[host,'Ann'],[guest,'Tom']]) {
+    await keys(tv,['ArrowDown','enlarge'],['Enter','plain']);
+    await join(await tv.locator('.invite a').getAttribute('href'),name);
+    await keys(tv,['Escape','enlarge']);
+  }
+  await keys(host,['ArrowUp',reactor],['Enter','start'],['Enter','requestExit']);
+  await guest.locator('.machine').waitFor();
+  await focused(guest,'#music');
+  await keys(host,['ArrowDown',menu],['Enter',menu],['ArrowDown','[data-voice=all]'],['Enter','[data-voice=all]'],
+    ['ArrowDown','[data-voice=level]'],['ArrowLeft','[data-voice=level]']);
+  assert.equal(await host.locator('[data-voice=all]').getAttribute('aria-pressed'),'true');
+  assert.equal(await host.locator('[data-voice=level]').inputValue(),'99');
+  await host.context().setOffline(true);
+  await host.locator('#connection').waitFor();
+  await host.context().setOffline(false);
+  await host.locator('#connection').waitFor({state:'hidden'});
+  await focused(host,'[data-voice=level]');
+  if(liveOrigin) {
+    await host.locator('[data-voice="2"]').waitFor();
+    await keys(host,['ArrowDown','[data-voice="2"]'],['Enter','[data-voice="2"]']);
+    assert.equal(await host.locator('[data-voice="2"]').getAttribute('aria-pressed'),'true');
+  }
+  await keys(host,['ArrowDown','[data-voice=remove-2]'],['Enter','#decline'],['Back','[data-voice=remove-2]'],
+    ['Back',menu],['ArrowUp','#music'],['ArrowRight','requestExit'],['Enter','cancelExit']);
+  await guest.locator('.decision').waitFor();
+  assert.equal(await guest.locator('.decision button').count(),0);
+  await keys(host,['ArrowRight','confirmExit'],['Enter','start'],['Escape',reactor]);
+  await guest.locator('.card').first().waitFor();
+  await keys(guest,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','remove-2'],
+    ['Enter','#decline'],['ArrowRight','#approve'],['Enter','.join-link']);
+  await host.locator('.listeners').waitFor({state:'hidden'});
+  await focused(host,reactor);
+  await keys(host,['ArrowLeft',draw]);
+  const other=await open();
+  await linkTV(host,other);
+  await keys(host,['ArrowUp','gear'],['Enter','plain'],['ArrowDown','tvs'],['Enter','inviteTV'],
+    ['ArrowDown','remove-3'],['Enter','#decline'],['ArrowRight','#approve'],['Enter','inviteTV']);
+  await focused(other,'.join-link');
+  await keys(host,['Escape','tvs'],['ArrowDown','other'],['ArrowDown','reset'],['ArrowDown','end'],
+    ['Enter','#decline'],['ArrowRight','#approve'],['Enter','.join-link']);
+});

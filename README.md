@@ -20,6 +20,16 @@ There is no idle timeout while the display stays connected. If the display disco
 
 Choose **Settings → Connected TVs** to link displays on the same site. Join a room using its own TV invitation. With another TV connected, players can allow microphone access and talk to the other rooms. Dev and production have separate sessions and audio.
 
+## Display controls
+
+The mint ring marks the current action. The host starts on the first available game. Guests start on their own gear menu button. A gold border on a guest TV follows the host’s game choice. Only the host can change the language, choose games, start or end a match.
+
+- Use **Left / Right** across the shelf, language buttons or a row of options. **Up** from a game reaches the gear, then Left reaches the roster and languages. **Down** reaches Join. Press **OK / Enter** once to activate. Hold a direction to move repeatedly.
+- In game settings, use **− / +** for rounds. Move vertically between rows and horizontally to change a choice. Choose **Apply** to save. On a keyboard, Tab and Shift+Tab also reach the editable round count.
+- In the roster, use **Up / Down** to scroll. In **Connected TVs**, follow the keypad rows, compare the phrases on both screens and approve on the host before connecting on the other TV.
+- In a match, move left from **×** to music. On linked displays move down to the voice menu and press **OK** to open it and allow sound. Use Up and Down between mute and volume controls. Left and Right adjust volume. Back closes the menu and Up returns to game controls.
+- **Back / Escape** closes one layer. In play it asks the host whether to leave. Back again keeps playing. Only choosing **Exit game** ends the match. Back from the lobby returns to the shelf. At the root the Android TV app handles Back.
+
 ## Local development
 
 Use Node.js 24, npm and Git. Chrome is used by the touch browser test. The release rehearsal also needs a local Linux Docker Engine with Compose.
@@ -49,7 +59,7 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 - `server/voice.ts` authenticates the site's forwarder and grants the microphone. `media/` runs the isolated Opus and TURN service for each site.
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
-- `public/session.js` handles reconnection, `platform.js` manages game transitions, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js` and `reactor.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
+- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js` and `reactor.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
 - `public/music.js` owns display playback. `server/music.ts` lists and streams M4As from `public/music/`. These files will be downloadable by visitors when deployed.
 
 ## Operations

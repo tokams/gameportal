@@ -152,12 +152,14 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
     await click(extra,'leave');
     await menu(a);
     await click(a,'remove-3');
+    await a.locator('#approve').click();
     await back(a);await back(a);
     await click(fourth,'roster');
     await fourth.getByText(/Room 4 · This TV/).waitFor();
     await back(fourth);
     await menu(fourth);
     await click(fourth,'remove-4');
+    await fourth.locator('#approve').click();
     await fourth.locator('.join-link').waitFor();
   }
   await a.locator('[data-game=draw-and-guess]').click();
@@ -187,9 +189,11 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
   await click(a,'games');
   await menu(b);
   await click(b,'remove-2');
+  await b.locator('#approve').click();
   await a.locator('.seat').nth(1).waitFor({state:'detached'});
   await p.locator('.microphone').waitFor({state:'hidden'});
   if(live) assert.ok(await p.evaluate(()=>window.calls.every(pc=>pc.connectionState==='closed')));
   await click(a,'gear');await click(a,'end');
+  await a.locator('#approve').click();
   assert.deepEqual(errors,[]);
 });
