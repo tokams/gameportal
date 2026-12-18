@@ -1,3 +1,14 @@
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS relay-test
+WORKDIR /test
+COPY package*.json ./
+RUN npm ci --ignore-scripts
+COPY tsconfig.json ./
+COPY tests/*.ts tests/
+COPY server/ server/
+COPY games/ games/
+COPY public/ public/
+RUN npm run check && npm test
+
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 WORKDIR /srv/gameportal
 COPY package*.json ./

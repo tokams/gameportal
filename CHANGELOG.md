@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Added explicit dev and production release targets with independent recovery and promotion of the tested image.
 - Implemented the Arcane shelf, shared lobby, bilingual host controls, roster, Ludek arrivals and phone character collections.
 - Added live Arcane and plain invitations from one room URL, with a reduced-motion path and an enlarged view. Full rooms and active games hide both QR and digits.
 - Updated Draw & Guess controllers, whiteboard layout and private guessing. Exiting a match restores family mode.
