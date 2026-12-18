@@ -55,6 +55,29 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 4. Change Draw & Guess settings. Complete and replay all three games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
 5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
 
+## Fjord Run on dev
+
+1. After dev Verify, run the following from the repository root. The Chrome test exercises both cameras and the real 68-second comparison using desktop software rendering. The loopback suite also checks WebGL 1, unavailable graphics and recovery from context loss.
+
+   ```powershell
+   $env:GAMEPORTAL_LIVE = 'dev'
+   try { node.exe --test tests/fjord-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+   ```
+
+2. On Windows, open [the demo](https://dev-gameportal.hereme.no/fjord-run/). For a Chromecast with Google TV, set the wrapper start URL before building. A tile built for the site root continues to open the shelf. This command validates the wrapper without signing or replacing an installer.
+
+   ```powershell
+   $env:TV_START_URL = 'https://dev-gameportal.hereme.no/fjord-run/'
+   try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wrapper\Build.ps1 -Action Test }
+   finally { Remove-Item Env:TV_START_URL }
+   ```
+
+   To launch on hardware, use that same `TV_START_URL` for the [signed wrapper build](../../wrapper/README.md#sign-a-release), [install it](../../wrapper/README.md#install-through-downloader) on the test device and open its tile. The stock release command writes `wrapper/dist/Gameportal.apk` and uses the production package ID. Use a separate output location and a test device without the production installation to preserve both. A website deployment alone leaves installed start URLs unchanged.
+
+3. Press **OK** twice at 480 × 270. Each pass resets the eight karts, warms up for four seconds and samples animation callback intervals for 30 seconds. Split halves the height per camera. Test **OK** to cancel and restart, and Home to interrupt a pass. For a graphics failure, check the message and select **Retry**. Back at the start URL exits the wrapper.
+4. Record model, Android, WebView and WebGL versions, revision, resolution and both result rows before leaving the report. Compare average FPS, p95 interval in ms and percentage above 40 ms. These measure browser callbacks only. Use **Resolution** with Left or Right to try 320 × 180 or 640 × 360. Repeat at the initial setting after 15–20 minutes of automatic split driving. Record stutter, black frames, restarts and context loss.
+5. The proposed split target is at least 30 FPS and p95 at most 40 ms without sustained stutter or crashes. If it holds on hardware, measure one phone's input latency next. Otherwise profile rendering at the lower resolution first. Keep the physical record separate from desktop results.
+
 ## Diagnosis and recovery
 
 Use the same adapter with `-Environment Dev` or `-Environment Production`. Inspect `-Action Status`. Use `-Action Recover -Apply` to resolve a pending transaction or `-Action Rollback -Apply` to swap verified releases. Verify again after recovery. Both use the selected environment's retained images independently. Preserve the relay registry, previous images and the original production evidence. Never invoke a historical release controller. The SSH account owns the relay registry at ~/services/relay-platform/state/registry.json.

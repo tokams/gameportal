@@ -61,6 +61,12 @@ npm.cmd start
 
 To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production when running `node --test tests/browser.mjs tests/multi-browser.mjs`. These tests create temporary public sessions. Repeat the multi-TV test with `FORCE_TURN=1` to verify relayed audio. The default suite uses loopback.
 
+### Fjord Run TV benchmark
+
+Open [Fjord Run on dev](https://dev-gameportal.hereme.no/fjord-run/) or [the local demo](http://127.0.0.1:8080/fjord-run/) with the loopback server above. Eight karts drive automatically. Press **Enter** or remote **OK** twice to compare single and horizontal split views in about 68 seconds. Press once during a pass to cancel. Results last until you return to the menu.
+
+Steer with **Left / Right**, boost with **Up** and brake with **Down**. Switch views with **1 / 2** or use **Camera** in the menu. In split view, **A / D**, **W** and **S** control the purple kart. The circuit loops after three laps. This English-language benchmark runs entirely on the display, separate from the games shelf, phone sessions and voice. See the [Chromecast procedure](docs/runbooks/releases.md#fjord-run-on-dev).
+
 ## Layout
 
 - `wrapper/` builds the [standalone Android TV app](wrapper/README.md) for the hosted display. Its signed APK is released separately.

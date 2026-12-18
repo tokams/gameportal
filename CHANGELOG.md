@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added [Fjord Run](docs/runbooks/releases.md#fjord-run-on-dev) on dev and loopback. Compare eight local karts in single and split WebGL views with a shared resolution, D-pad controls and a frame timing report. Normal portal sessions load no benchmark assets.
 - Connect TVs on the eighth digit with a five-minute single-use code. See online rooms and manage departures directly from the shelf, lobby, match or scores. Linking preserves the host session and checks the joining roster before disconnecting its players.
 - Added local headphones controls and a compact speaker summary. Phone microphones now support first-hold permission, one-tap hands-free takeover, temporary overrides and inline Retry. Interrupted capture requires a fresh gesture.
 - Kept Category Rush answers and Send on one row above the measured voice bar. Added English and Polish short-viewport checks for all three games. Release the web client and server together as described in ADR 0007.
