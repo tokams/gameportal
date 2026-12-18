@@ -8,11 +8,12 @@
   "scripts": {
     "start": "node server/main.ts",
     "check": "tsc --noEmit && node server/check.ts",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test tests/*.test.ts tests/race-physics.mjs",
     "test:browser": "node --test tests/platform-browser.mjs tests/browser.mjs tests/multi-browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs && node --test tests/fjord-browser.mjs",
     "test:docker": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "qrcode": "1.5.4",
     "ws": "8.23.3",

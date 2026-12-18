@@ -14,7 +14,7 @@ for (const [origin,enabled] of [
   ['https://gameportal.hereme.no',false],
   ['https://other.example',false],
 ] as const) {
-  test('Fjord Run assets follow the configured origin '+origin,async t=>{
+  test('Race assets and WebAssembly permission follow the configured origin '+origin,async t=>{
     const server = createPortal(origin,'test',games).listen(0,'127.0.0.1');
     t.after(()=>{ server.close(); });
     await once(server,'listening');
@@ -24,9 +24,25 @@ for (const [origin,enabled] of [
     const portal = await fetch(base+'/');
     const policy = portal.headers.get('content-security-policy');
     assert.ok(policy?.includes("default-src 'self'"));
+    assert.doesNotMatch(policy!,/unsafe-eval/);
     assert.doesNotMatch(await portal.text(),/fjord-run/);
     assert.equal('race' in await (await fetch(base+'/catalog.json')).json(),enabled);
-    assert.equal((await fetch(base+'/fjord-run/catalog.json')).status,enabled ? 200 : 404);
+    for (const [path,mime] of [
+      ['catalog.json','application/json'],['rapier.js','text/javascript'],['rapier-license.txt','text/plain'],
+      ['playground','text/html'],['physics','text/html'],
+    ]) {
+      const response=await fetch(base+'/fjord-run/'+path);
+      assert.equal(response.status,enabled ? 200 : 404,path);
+      const wasm=enabled && mime==='text/html';
+      assert.equal(response.headers.get('content-security-policy'),wasm?
+        policy+"; script-src 'self' 'wasm-unsafe-eval'":policy);
+      if (!enabled) continue;
+      assert.equal(response.headers.get('content-type')?.split(';')[0],mime);
+      if (wasm) assert.equal(await response.text(),readFileSync(new URL('index.html',root),'utf8'));
+      if (path.endsWith('.txt')) assert.match(await response.text(),/Apache License/);
+      if (path==='rapier.js') assert.deepEqual(Buffer.from(await response.arrayBuffer()),
+        readFileSync(new URL(import.meta.resolve('@dimforge/rapier3d-compat'))));
+    }
     for (const name of ['',...readdirSync(root)]) {
       const file = name || 'index.html';
       const response = await fetch(base+'/fjord-run/'+name+'?test');

@@ -4,42 +4,67 @@ const scene = document.querySelector('#scene');
 const hud = document.querySelector('#hud');
 const message = document.querySelector('#message');
 const retry = message.querySelector('button');
+const reference = message.querySelector('a');
+const mode=location.pathname.split('/').at(-1);
+const physics=mode==='physics'||mode==='playground';
 const controls = new AbortController();
 const options = {signal:controls.signal};
-let frame, t, title='Gameportal';
+let frame, t, simulation, title='Gameportal';
 
 function keyOf(event) {
   if (['Enter','Select',' '].includes(event.key) || event.code==='NumpadEnter') return 'Enter';
   if (event.key.startsWith('Arrow') || event.key==='Escape') return event.key;
-  if (['Digit1','Digit2','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) return event.code;
+  if (['Digit1','Digit2','KeyW','KeyA','KeyS','KeyD','KeyB','KeyC','KeyR'].includes(event.code)) return event.code;
 }
 
-function fail(error) {
+function dispose() {
   cancelAnimationFrame(frame);
   controls.abort();
+  simulation?.dispose();
+}
+window.addEventListener('pagehide',dispose);
+window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+
+function fail(error,reason=error.message) {
+  dispose();
   console.error(error);
-  message.querySelector('p').textContent = title+'\n\n'+error.message;
+  message.querySelector('p').textContent = title+'\n\n'+reason;
   message.hidden = retry.hidden = false;
-  retry.focus();
+  if(physics && t) {
+    reference.textContent=t('backRef');
+    reference.href='./?lang='+document.documentElement.lang;
+    reference.onclick=event=>{
+      event.preventDefault();
+      location.replace(reference.href);
+    };
+    reference.hidden=false;
+    reference.focus();
+  } else retry.focus();
   retry.onclick = () => location.reload();
-  retry.onkeydown = event => {
-    if (keyOf(event)!=='Enter') return;
+  message.onkeydown = event => {
+    const key=keyOf(event);
+    if(key==='ArrowDown' && !reference.hidden) return reference.focus();
+    if(key==='ArrowUp') return retry.focus();
+    if(key!=='Enter') return;
     event.preventDefault();
-    if (!event.repeat) retry.click();
+    if (!event.repeat) event.target.click();
   };
 }
 
 function describe(race,webgl) {
-  const info = [title,webgl,race.resolution];
+  const info = [title,t(race.mode),webgl,race.resolution];
+  if(race.mode==='playground') info.push(t('preset'+race.baseline));
   if (race.phase==='report') {
     info.push(t('results'));
-    race.report.forEach(({fps,p95,slow},i)=>info.push(
-      t(i?'split':'single').toUpperCase()+' '+fps.toFixed(1)+' FPS, p95 '+p95.toFixed(1)+' ms, '+slow.toFixed(1)+'% over 40 ms'));
+    race.report.forEach(({fps,p95,slow,step,dropped},i)=>info.push(
+      t(i?'split':'single').toUpperCase()+' '+fps.toFixed(1)+' FPS, p95 '+p95.toFixed(1)+' ms, '+slow.toFixed(1)+'% over 40 ms, '+
+      t('step')+' '+step.toFixed(2)+', '+t('dropped')+' '+dropped.toFixed(1)));
   } else if (race.phase==='menu') {
     info.push(t('menu'),menuRows(race,t)[race.selection].join(' ').toUpperCase());
   } else {
     info.push(t(race.view).toUpperCase(),t(race.phase==='benchmark' ? 'running' : 'driving'));
   }
+  if(race.status)info.push(t(race.status));
   hud.setAttribute('aria-label',info.join('. '));
 }
 
@@ -54,8 +79,31 @@ async function start() {
   const [{Race},{createScene},{createHud,menuHit}] = await Promise.all([
     import('./race.js'), import('./scene.js'), import('./hud.js'),
   ]);
-  const race = new Race();
-  const {render,webgl} = createScene(scene,t);
+  const query=new URLSearchParams(location.search);
+  const width=Number(query.get('width'));
+  let race;
+  if(physics) {
+    const {Simulation}=await import('./simulation.js');
+    let engine;
+    try {
+      engine=(await import('./rapier.js')).default;
+      await engine.init();
+    } catch(error) {
+      return fail(error,t('engineFail'));
+    }
+    if(controls.signal.aborted)return;
+    simulation=new Simulation(engine,mode==='playground');
+    if(simulation.practice) {
+      const {Playground}=await import('./playground.js');
+      if(controls.signal.aborted)return;
+      race=new Playground(simulation,undefined,width);
+    } else {
+      race=new Race(simulation,width);
+      if(query.has('run')) {race.openMenu();race.choose(0);}
+    }
+  } else race=new Race(undefined,width);
+  if(controls.signal.aborted)return;
+  const {render,webgl} = createScene(scene,t,simulation?.road);
   const drawHud = createHud(hud,webgl,labels);
   scene.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
@@ -82,14 +130,26 @@ async function start() {
     describe(race,webgl);
     schedule();
   }
+  function dispatch(action) {
+    try {
+      const next=action();
+      if(next) {
+        const target=new URL(next==='reference'?'./':next,location.href);
+        target.searchParams.set('lang',labels.locale);
+        target.searchParams.set('width',race.width);
+        if(next==='physics')target.searchParams.set('run','1');
+        return location.replace(target);
+      }
+      update();
+    } catch(error) { fail(error); }
+  }
   window.addEventListener('keydown',event=>{
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const key = keyOf(event);
     if (!key) return;
     event.preventDefault();
     if (event.repeat) return;
-    race.press(key);
-    update();
+    dispatch(()=>race.press(key));
   },options);
   window.addEventListener('keyup',event=>{
     const key = keyOf(event);
@@ -98,11 +158,10 @@ async function start() {
   hud.addEventListener('pointerdown',event=>{
     if (race.phase==='menu') {
       const box = hud.getBoundingClientRect();
-      const hit = menuHit(hud.width*(event.clientX-box.left)/box.width,
+      const hit = menuHit(race,hud.width*(event.clientX-box.left)/box.width,
         hud.height*(event.clientY-box.top)/box.height);
-      if (hit) race.choose(hit.row,hit.dir);
-    } else race.press('Enter');
-    update();
+      if (hit) dispatch(()=>race.choose(hit.row,hit.dir));
+    } else dispatch(()=>race.press('Enter'));
   },options);
   window.addEventListener('blur',()=>race.release(),options);
   document.addEventListener('visibilitychange',()=>{

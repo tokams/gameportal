@@ -366,9 +366,12 @@ export function makeKart(m, index) {
     }
   }
   for (const s of [-1,1]) {
+    m.wheel=s<0?3:4;
     tyre(s,.795,.33,.844,.396,10);
+    m.wheel=s<0?1:2;
     tyre(s,-.785,.262,.801,.308,8);
   }
+  m.wheel=0;
   m.box(0,.31,.80,1.57,.075,.108,'#B8A6B5');
   m.box(0,.24,-.785,1.49,.085,.11,'#8D839B');
   // Body sections from the nose to the rear. Stripe is part of the geometry.

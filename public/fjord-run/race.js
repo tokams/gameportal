@@ -5,13 +5,15 @@ const widths = [320,480,640,960,1280];
 const step = 1/60;
 export const warmup = 4, sample = 30, pass = warmup + sample;
 
-function summarize(intervals) {
+function summarize(intervals,steps,dropped) {
   const sorted = intervals.sort((a,b)=>a-b);
   const n = sorted.length;
   return {
     fps: 1000*n / sorted.reduce((sum,ms)=>sum+ms,0),
     p95: sorted[Math.ceil(.95*n)-1],
     slow: 100*sorted.filter(ms=>ms>40).length/n,
+    step:steps.sort((a,b)=>a-b)[Math.ceil(.95*steps.length)-1],
+    dropped,
   };
 }
 
@@ -25,31 +27,40 @@ export class Race {
   keys = new Set();
   report = [];
 
-  constructor() { this.reset(); }
+  constructor(simulation,width=480) {
+    this.sim=simulation;
+    if(widths.includes(width)) this.quality=widths.indexOf(width);
+    this.reset();
+  }
 
   get panes() { return this.phase==='benchmark' ? this.report.length+1 : this.cameras; }
   get width() { return widths[this.quality]; }
   get height() { return this.width*9/16; }
   get resolution() { return this.width+'X'+this.height; }
   get view() { return this.panes===1 ? 'single' : 'split'; }
+  get mode() { return !this.sim?'reference':this.sim.practice?'playground':'physics'; }
   get rows() {
     return [
       ['compare', 2*pass+' s'],
       ['camera', {key:this.view}],
       ['resolution', this.resolution],
-      ['drive', {key:this.racers[0].auto ? 'auto' : 'manual'}],
+      ...(this.sim ? [] : [['drive', {key:this.racers[0].auto ? 'auto' : 'manual'}]]),
+      ['playground','>'],
+      [this.sim?'reference':'physics','>'],
       ['resume', '>'],
     ];
   }
 
-  reset() {
+  reset(stationary=false) {
     this.keys.clear();
-    this.racers = grid();
+    this.racers = this.sim ? this.sim.reset(stationary,this.panes) : grid();
     this.last = undefined;
     this.clock = this.debt = this.elapsed = 0;
     this.fps = this.frames = this.windowMs = 0;
     this.warmupMs = this.sampleMs = 0;
     this.intervals = [];
+    this.steps = [];
+    this.dropped = 0;
   }
 
   openMenu() {
@@ -75,31 +86,34 @@ export class Race {
   choose(row,dir=1) {
     if (this.phase!=='menu') return;
     this.selection = row;
-    switch (row) {
-      case 0:
+    const [id]=this.rows[row];
+    switch (id) {
+      case 'compare':
         this.phase = 'benchmark';
         this.reset();
         break;
-      case 1: this.cameras = 3-this.cameras; break;
-      case 2: this.quality = wrap(this.quality+dir,widths.length); break;
-      case 3: this.racers[0].auto = !this.racers[0].auto; break;
-      case 4: this.phase = 'drive'; break;
+      case 'camera': this.cameras = 3-this.cameras; break;
+      case 'resolution': this.quality = wrap(this.quality+dir,widths.length); break;
+      case 'drive': this.racers[0].auto = !this.racers[0].auto; break;
+      case 'resume': this.phase = 'drive'; break;
+      default: return id;
     }
   }
 
   press(key) {
     if (this.phase==='menu') {
       if (key==='Escape') this.phase = 'drive';
-      if (key==='Enter') this.choose(this.selection);
+      if (key==='Enter') return this.choose(this.selection);
       if (key==='ArrowUp' || key==='ArrowDown')
         this.selection = wrap(this.selection+(key==='ArrowUp' ? -1 : 1),this.rows.length);
-      if ((key==='ArrowLeft' || key==='ArrowRight') && this.selection>=1 && this.selection<=3)
+      if ((key==='ArrowLeft' || key==='ArrowRight') && ['camera','resolution','drive'].includes(this.rows[this.selection][0]))
         this.choose(this.selection,key==='ArrowLeft' ? -1 : 1);
       return;
     }
     if (key==='Enter' || key==='Escape') return this.openMenu();
     if (this.phase!=='drive') return;
     if (key==='Digit1' || key==='Digit2') this.cameras = Number(key.slice(-1));
+    if (this.sim) return;
     if (key.startsWith('Arrow')) this.racers[0].auto = false;
     if (this.panes===2 && ['KeyW','KeyA','KeyS','KeyD'].includes(key)) this.racers[1].auto = false;
     this.keys.add(key);
@@ -118,15 +132,21 @@ export class Race {
       this.frames = this.windowMs = 0;
     }
     // Bound physics work after a stall, but measure the full callback interval.
+    const measuring=this.phase==='benchmark' && this.warmupMs>=warmup*1000;
+    if (measuring) this.dropped+=Math.max(0,ms-250);
     this.debt += Math.min(ms,250)/1000;
     while (this.debt>=step) {
+      const start=measuring?performance.now():0;
       this.clock += step;
-      drive(this,step);
+      if(this.sim) this.sim.step(this.keys,this.panes);
+      else drive(this,step);
+      if(measuring) this.steps.push(performance.now()-start);
       this.debt -= step;
     }
-    locate(this.racers);
+    if(this.sim) this.racers=this.sim.frame(this.debt/step);
+    else locate(this.racers);
     if (this.phase==='drive') {
-      if (this.racers[0].s>=total*3) this.reset();
+      if (!this.sim && this.racers[0].s>=total*3) this.reset();
       return;
     }
     // Start sampling at the first callback after warmup. Count only complete
@@ -140,16 +160,17 @@ export class Race {
     this.sampleMs += ms;
     this.elapsed = warmup+this.sampleMs/1000;
     if (this.sampleMs>=sample*1000) {
-      this.report.push(summarize(this.intervals));
+      this.report.push(summarize(this.intervals,this.steps,this.dropped));
       if (this.report.length===2) this.phase = 'report';
       this.reset();
     }
   }
 }
 
+export const startingGrid=[[5,0],[24,-2.3],[34,.3],[15,2.55],[0,-3.9],[-12,1.9],[-18,-3],[-24,2.8]];
 function grid(){
- const racers=[5,24,34,15,0,-12,-18,-24].map((s,i)=>({
-  id:i,s,x:[0,-2.3,.3,2.55,-3.9,1.9,-3,2.8][i],v:19,vx:0,boost:0,charge:1,auto:true,pos:null
+ const racers=startingGrid.map(([s,x],i)=>({
+  id:i,s,x,v:19,vx:0,boost:0,charge:1,auto:true,pos:null
  }));
  locate(racers);
  return racers;

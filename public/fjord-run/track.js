@@ -20,6 +20,8 @@ for(let i=0;i<=N*90;i++){
  if(prev)total+=Math.hypot(...p.map((v,k)=>v-prev[k]));
  nodes.push({p,s:total}); prev=p;
 }
+// Visual strips and physical surfaces meet at the same stations.
+export const sections=Math.round(total/2.3/2)*2;
 let ix=0;
 const steps=Math.round(total*2), path=Array.from({length:steps},(_,i)=>{
  const s=i*total/steps;

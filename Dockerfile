@@ -3,7 +3,7 @@ WORKDIR /test
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
-COPY tests/*.ts tests/
+COPY tests/*.ts tests/race-physics.mjs tests/
 COPY server/ server/
 COPY games/ games/
 COPY public/ public/

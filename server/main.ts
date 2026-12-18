@@ -38,6 +38,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   let fjord: typeof files | undefined;
   const messages = catalogs(modules);
   const race = allowFjord ? catalog('race') : undefined;
+  let engine:Buffer | undefined;
   if (race) {
     const labels = ({title,demo}:typeof race.en)=>({title,demo});
     messages.race = {en:labels(race.en),pl:labels(race.pl)};
@@ -73,9 +74,21 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     if (allowFjord && path.startsWith('/fjord-run/')) {
       if (path==='/fjord-run/catalog.json')
         return res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({race}));
+      if (path==='/fjord-run/rapier.js' || path==='/fjord-run/rapier-license.txt') {
+        const module=new URL(import.meta.resolve('@dimforge/rapier3d-compat'));
+        if (path.endsWith('.txt')) return res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'})
+          .end(readFileSync(new URL('../LICENSE',module)));
+        engine ??= readFileSync(module);
+        return res.writeHead(200, {'Content-Type':mime['.js']}).end(engine);
+      }
       fjord ??= readAssets(new URL('fjord-run/', root), '/fjord-run/');
       assets = fjord;
       if (path === '/fjord-run/') file += 'index.html';
+      if (path==='/fjord-run/playground' || path==='/fjord-run/physics') {
+        file='/fjord-run/index.html';
+        res.setHeader('Content-Security-Policy',
+          res.getHeader('Content-Security-Policy')+"; script-src 'self' 'wasm-unsafe-eval'");
+      }
     }
     if (!assets.has(file)) return res.writeHead(404).end();
     res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(assets.get(file));

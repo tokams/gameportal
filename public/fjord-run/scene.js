@@ -1,10 +1,10 @@
 import {makeSky, makeSprite, makeKart, kartColors} from './art.js';
-import {course, total, line, at, deltaAngle, clamp} from './track.js';
+import {course, sections, total, line, at, deltaAngle, clamp} from './track.js';
 
 const {sin, cos} = Math;
 
 // Bake one circuit and eight karts per WebGL context. Both cameras draw into the same buffer.
-export function createScene(screen3D,t) {
+export function createScene(screen3D,t,road) {
   const opts={alpha:false,antialias:false,stencil:false,depth:true,preserveDrawingBuffer:false};
   const gl=screen3D.getContext('webgl2',opts)||screen3D.getContext('webgl',opts);
   if(!gl) throw new Error(t('noGL'));
@@ -66,15 +66,26 @@ export function createScene(screen3D,t) {
    attribute vec3 tint;
    attribute vec3 coord;
    uniform vec3 eye, forwardV, rightV, upV, origin;
-   uniform vec2 turn, f;
-   uniform float grade;
+   uniform vec2 f, steer;
+   uniform mat3 basis;
+   uniform vec4 ride;
+   uniform bool vehicle;
    varying mediump vec2 uv;
    varying lowp vec4 color;
    void main(){
-     vec3 p=vec3(xyz.x*turn.x-xyz.z*turn.y,xyz.y-grade*xyz.z,xyz.x*turn.y+xyz.z*turn.x);
-     vec3 d=p+origin-eye;
+     vec3 p=xyz;
+     // For a kart the billboard channel holds the wheel index, keeping
+     // moving tires and chassis in a single draw.
+     if(vehicle && coord.z>0.){
+       if(coord.z<2.5){
+         vec2 hub=vec2(sign(xyz.x)*.801,-.785);
+         p.xz=hub+mat2(steer.x,steer.y,-steer.y,steer.x)*(p.xz-hub);
+         p.y+=coord.z<1.5?ride.x:ride.y;
+       }else p.y+=coord.z<3.5?ride.z:ride.w;
+     }
+     vec3 d=basis*p+origin-eye;
      float z=dot(d,forwardV);
-     gl_Position=vec4((dot(d,rightV)+coord.z)*f.x, dot(d,upV)*f.y,1.0025*z-.4005,z);
+     gl_Position=vec4((dot(d,rightV)+(vehicle?0.:coord.z))*f.x, dot(d,upV)*f.y,1.0025*z-.4005,z);
      color=vec4(tint,smoothstep(32.,166.,z)*.84);uv=coord.xy;
    }`,`
    precision mediump float;
@@ -127,7 +138,7 @@ export function createScene(screen3D,t) {
   const atlas=atlasTexture();
   class Mesh{
    constructor(){this.v=[];}
-   add(a,c,u,v,b=0){this.v.push(...a,...c,u,v,b);}
+   add(a,c,u,v,b=0){this.v.push(...a,...c,u,v,this.wheel||b);}
    tri(a,b,c,col){let t=rgb(col);for(const p of [a,b,c])this.add(p,t,.002,.002)}
    quad(a,b,c,d,col,tile='white',left=0,right=0){
     const [s,t,u,v]=tiles[tile],k=rgb(col);
@@ -155,12 +166,26 @@ export function createScene(screen3D,t) {
    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
    for(let i=0;i<3;i++){ gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12); }
   }
-  function transform(x,y,z,a,slope){
-   gl.uniform3f(worldP.origin,x,y,z);gl.uniform2f(worldP.turn,cos(a),sin(a));gl.uniform1f(worldP.grade,slope);
+  const matrix=new Float32Array(9);
+  function transform(px,py,pz,a,slope,car){
+   gl.uniform3f(worldP.origin,px,py,pz);
+   gl.uniform1i(worldP.vehicle,car?1:0);
+   if(car?.q){
+    const {x,y,z,w}=car.q;
+    matrix.set([1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),
+     2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),
+     2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)]);
+   }else matrix.set([cos(a),0,sin(a),0,1,0,-sin(a),-slope,cos(a)]);
+   gl.uniformMatrix3fv(worldP.basis,false,matrix);
+   if(car){
+    const steering=(car.steer||0)*Math.PI/180;
+    gl.uniform2f(worldP.steer,cos(steering),sin(steering));
+    if(car.compression)gl.uniform4fv(worldP.ride,car.compression);
+   }
   }
 
   function makeCourse(){
-   const m=new Mesh(), white='#ffffff', n=Math.round(total/2.3/2)*2;
+   const m=new Mesh(), white='#ffffff';
    function strip(a,b,l,r,h,k,col,tex){
     m.quad(at(a,l,h),at(a,r,k),at(b,r,k),at(b,l,h),col,tex);
    }
@@ -174,15 +199,16 @@ export function createScene(screen3D,t) {
     });
    };
    // One static draw for the course, including the thin stripes on the kerbs and rail.
-   for(let i=0;i<n;i++){
-    const a=total*i/n,b=total*(i+1)/n;
+   for(let i=0;i<sections;i++){
+    const a=total*i/sections,b=total*(i+1)/sections;
     strip(a,b,-6.55,6.55,0,0,i%2?'#ffffff':'#fdfdff','road');
     const rail=a>250&&a<360;
     for(const d of [-1,1]){
      strip(a,b,d*6.55,d*7.24,0,.04,i%2?'#ff515b':'#fff0ce');
      strip(a,b,d*7.24,d*7.34,.04,-.1,i%2?'#bd3b59':'#dbacaf');
      const land=d===1&&!rail;
-     strip(a,b,d*7.34,d*8.9,-.10,land?.05:-1.6,white,land?'land':'wood');
+     if(!road)strip(a,b,d*7.34,d*8.9,-.10,land?.05:-1.6,white,land?'land':'wood');
+     if(road&&!land)continue;
      // Join adjacent hillside sections at identical heights.
      const hillAt=s=>d<0?-3.2:(1.2+.56*sin(s*.14))*clamp(Math.min(Math.abs(s-250),Math.abs(s-360))/10,0,1)*(s>250&&s<360?0:1);
      const ha=hillAt(a),hb=hillAt(b);
@@ -214,12 +240,15 @@ export function createScene(screen3D,t) {
      if(i%3===1)m.billboard(at(a,9.5,.03),2.25,1.05,'rocks');
     }
    }
+   if(road)for(const [quad,color,tile] of road.paint)m.quad(...quad,color,tile);
    for(const [s,x,w,type] of course.landmarks) {
+    if(road?.practice && s<135)continue;
     const pos=at(s,x);pos[1]=-1.15;
     m.billboard(pos,w,w*(type==='lighthouse'?1.18:1),type);
    }
    for(const s of course.gates)gate(s);
    for(let s=19;s<total;s+=11.6){
+    if(road?.practice && s<135)continue;
     const bend=deltaAngle(line(s+14).rot,line(s-3).rot);
     if(Math.abs(bend)<.21&&s>54)continue;
     const d=bend>0?-1:1;
@@ -227,14 +256,14 @@ export function createScene(screen3D,t) {
     const a=7.67*d;
     m.quad(at(s,a-1.16,1.21),at(s,a+1.16,1.21),at(s,a+1.16,2.64),at(s,a-1.16,2.64),white,bend>0?'R':'L');
    }
-   for(const [s,x] of course.pads)strip(s-2.3,s+2.3,x-1.55,x+1.55,.045,.045,white,'boost');
+   if(!road)for(const [s,x] of course.pads)strip(s-2.3,s+2.3,x-1.55,x+1.55,.045,.045,white,'boost');
    strip(-.55,.55,-6.54,6.54,.025,.025,white,'start');
    return m.bake();
   }
   const courseMesh=makeCourse();
   const karts=kartColors.map((_,i)=>{
    const m=new Mesh();makeKart(m,i);
-   m.quad([-1,.018,1],[1,.018,1],[.97,.018,-1.06],[-.97,.018,-1.06],'#362b50');
+   if(!road)m.quad([-1,.018,1],[1,.018,1],[.97,.018,-1.06],[-.97,.018,-1.06],'#362b50');
    return m.bake();
   });
   const fxMesh=new Mesh();
@@ -251,11 +280,12 @@ export function createScene(screen3D,t) {
    const w=screen3D.width,h=screen3D.height/panes, split=panes===2;
    gl.viewport(0,bottom?0:screen3D.height-h,w,h);
    const p=car.pos, dist=split?7.1:5.08;
-   const heading=line(car.s+2.3).rot;
-   const pitch=Math.atan(p.slope)-(split?.146:.104);
+   const heading=car.heading??line(car.s+2.3).rot;
+   const slope=car.q?clamp(2*(car.q.x*car.q.w-car.q.y*car.q.z)*cos(heading-car.yaw),-.09,.09):p.slope;
+   const pitch=Math.atan(slope)-(split?.146:.104);
    const z=cos(heading),x=sin(heading),ct=cos(pitch),st=sin(pitch);
    const focal=(split?2.48:1.78)-(car.boost>0?.09*Math.min(1,car.boost*4):0);
-   const ex=p.x-x*dist,ey=p.y+(split?2.84:2.36)-p.slope*dist,ez=p.z+z*dist;
+   const ex=p.x-x*dist,ey=p.y+(split?2.84:2.36)-slope*dist,ez=p.z+z*dist;
    gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP.p);
    gl.bindTexture(gl.TEXTURE_2D,skyTex);
    gl.uniform2f(skyP.f,w/h/focal,(split?1.56:1)/focal);gl.uniform1f(skyP.yaw,heading);gl.uniform1f(skyP.pitch,pitch);
@@ -273,11 +303,11 @@ export function createScene(screen3D,t) {
    for(const a of racers){
     const b=a.pos, depth=(b.x-ex)*x-(b.z-ez)*z;
     if(depth<1||depth>160)continue;
-    if(a!==car&&depth<dist-1.18&&Math.abs(a.x-car.x)<2.08)continue;
-    transform(b.x,b.y+.018,b.z,a.yaw,b.slope);
+    if(a!==car&&depth<dist-1.18&&Math.abs((b.x-p.x)*z+(b.z-p.z)*x)<2.08)continue;
+    transform(b.x,b.y+.018,b.z,a.yaw,b.slope,a);
     draw(karts[a.id]);
-    if(a.boost>0||Math.abs(a.vx)>3||Math.abs(deltaAngle(line(a.s+8).rot,b.rot))>.15){
-     transform(b.x,b.y+.08*sin(clock*29),b.z,a.yaw+.033*sin(clock*57),b.slope);
+    if(road ? a.grounded>=2 && a.slip>1.6 : a.boost>0||Math.abs(a.vx)>3||Math.abs(deltaAngle(line(a.s+8).rot,b.rot))>.15){
+     transform(b.x,b.y+.08*sin(clock*29),b.z,a.yaw+.033*sin(clock*57),b.slope??0);
      draw(sparks);
     }
    }

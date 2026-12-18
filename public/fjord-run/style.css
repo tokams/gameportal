@@ -4,5 +4,6 @@ main{position:absolute;inset:0;margin:auto;width:min(100vw,177.7778vh);height:mi
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #message{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#ffe6ae;white-space:pre-line;padding:5vw;background:#13172e}
 #message[hidden]{display:none}
-button{font:inherit;background:#68ffce;color:#101533;padding:.5em 2em;border:none}
-button:focus-visible{outline:3px solid #fff8e7;outline-offset:4px}
+button,a{font:inherit;background:#68ffce;color:#101533;padding:.5em 2em;border:none;text-decoration:none}
+a{background:#c2cbf1;margin-top:1em}
+:focus-visible{outline:3px solid #fff8e7;outline-offset:4px}

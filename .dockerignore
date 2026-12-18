@@ -10,3 +10,4 @@
 !tsconfig.json
 !tests/
 !tests/*.ts
+!tests/race-physics.mjs

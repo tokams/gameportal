@@ -6,7 +6,7 @@ export async function language() {
   const bundle = await response.json();
   let saved;
   try {
-    saved = localStorage.getItem('gameportal.locale');
+    saved = globalThis.localStorage?.getItem('gameportal.locale');
   } catch (error) {
     if (error.name!=='SecurityError') throw error;
   }
