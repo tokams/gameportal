@@ -52,7 +52,10 @@ test('both passes replay the grid, exclude warmup and count full frame intervals
     for (let i=0;i<1000;i++) race.advance(now+=i%10===0 ? 75 : 25);
   }
   assert.equal(race.phase,'report');
-  assert.deepEqual(race.report,Array(2).fill({fps:1000/30,p95:75,slow:10}));
+  for (const {step,...row} of race.report) {
+    assert.ok(Number.isFinite(step) && step>=0);
+    assert.deepEqual(row,{fps:1000/30,p95:75,slow:10,dropped:0});
+  }
   race.press('Enter');
   assert.equal(race.panes,2);
   race.press('Enter');
@@ -85,6 +88,10 @@ test('empty dev shelf opens the localized demo and direct launches honor saved l
     await page.waitForURL(origin+'/fjord-run/?lang='+locale);
     await page.locator('#message').waitFor({state:'hidden'});
     assert.equal(await page.title(),title+' · Gameportal');
+    await page.route('**/scene.js',async route=>{
+      await page.getByRole('status').filter({hasText:title+' · '+(locale==='pl'?'Wczytywanie toru…':'Loading the circuit…')}).waitFor();
+      await route.continue();
+    });
     await page.goto(origin+'/fjord-run/');
     await page.locator('#hud[aria-label*="WEBGL"]').waitFor();
     assert.equal(await page.title(),title+' · Gameportal');
@@ -157,6 +164,8 @@ test('D-pad, split rendering, cancel, retry and a complete comparison',
   await page.locator('#scene[width="480"][height="270"]').waitFor();
   await page.locator('#hud[aria-label*="Results"]').waitFor({timeout:45000});
   const results=await hud.getAttribute('aria-label');
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+    .some(e=>/\/(rapier|vehicle|simulation)\.js/.test(e.name))),false);
   assert.match(results,/SINGLE .* FPS, p95 .* ms, .*% over 40 ms.*SPLIT .* FPS, p95 .* ms, .*% over 40 ms/);
   assert.doesNotMatch(results,/NaN|Infinity/);
   t.diagnostic('Desktop SwiftShader: '+results);
@@ -185,4 +194,92 @@ test('devices without WebGL receive a visible explanation',{skip:!!liveOrigin},a
   const page=await open(t,'--disable-webgl');
   await page.locator('button:focus').waitFor();
   assert.match(await page.getByRole('status').innerText(),/No WebGL context/);
+  await page.goto(origin+'/fjord-run/?lang=pl');
+  await page.getByRole('button',{name:'Spróbuj ponownie'}).waitFor();
+  assert.match(await page.getByRole('status').innerText(),/Wyścigi[\s\S]*Brak WebGL/);
+});
+
+test('D-pad trial, split input, persistent setups and restore after lost context',{skip:!!liveOrigin},async t=>{
+  const page=await open(t);
+  const press=async (...keys)=>{for(const key of keys) await page.keyboard.press(key);};
+  const hud=page.locator('#hud');
+  const wait=label=>page.locator('#hud[aria-label*="'+label+'"]').waitFor();
+  await wait('Driving');
+  await press('Enter',...Array(4).fill('ArrowDown'),'Enter');
+  await wait('B · Balanced');
+  assert.equal(new URL(page.url()).pathname,'/fjord-run/playground');
+  await press('Enter','ArrowRight','Enter');
+  await wait('C · Loose rear. SINGLE');
+  await press('Enter','ArrowUp','ArrowLeft');
+  await wait('KART BOUNCE');
+  await capture(page,'field');
+  await press('ArrowDown',...Array(3).fill('ArrowDown'),'Enter');
+  await wait('Tune saved');
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('gameportal.race.tune')));
+  assert.equal(saved.baseline,'C');
+  assert.equal(saved.values.kartBounce,.2);
+  await press('ArrowDown','ArrowDown','Enter');
+  await wait('Preset restored');
+  await press('ArrowUp','Enter','Escape','2','a');
+  await wait('C · Loose rear. SPLIT');
+  await press('r');
+  const split=await capture(page,'practice-split');
+  assert.ok(colors(split,60,230)>80 && colors(split,320,490)>80);
+  await page.locator('#scene').evaluate(canvas=>canvas.getContext('webgl2')
+    .getExtension('WEBGL_lose_context').loseContext());
+  await page.locator('#message a:focus').waitFor();
+  await press('ArrowUp','Enter');
+  await wait('Saved tune loaded');
+  await press('Enter','ArrowUp');
+  assert.match(await hud.getAttribute('aria-label'),/KART BOUNCE 0\.2/);
+  await page.evaluate(()=>localStorage.setItem('gameportal.race.tune','{}'));
+  await page.reload();
+  await wait('Invalid tune');
+  await press('Enter',...Array(5).fill('ArrowDown'),'Enter');
+  await wait('Preset restored');
+});
+
+test('the display language and session tune work with browser storage disabled',{skip:!!liveOrigin},async t=>{
+  const page=await open(t,'--disable-local-storage');
+  await page.locator('#hud[aria-label*="Driving"]').waitFor();
+  await page.goto(origin+'/fjord-run/playground');
+  await page.locator('#hud[aria-label*="session only"]').waitFor();
+  for(const key of ['c','Enter','ArrowDown','ArrowDown','ArrowDown','Enter','Escape','r'])
+    await page.keyboard.press(key);
+  assert.match(await page.locator('#hud').getAttribute('aria-label'),/Loose rear.*session only/);
+});
+
+test('blocked WebAssembly leaves a remote route to the reference',{skip:!!liveOrigin},async t=>{
+  const page=await open(t);
+  await page.route('**/playground*',async route=>{
+    const response=await route.fetch();
+    const headers=response.headers();
+    headers['content-security-policy']=headers['content-security-policy'].replace(" 'wasm-unsafe-eval'",'');
+    await route.fulfill({response,headers});
+  });
+  await page.goto(origin+'/fjord-run/playground?lang=pl');
+  await page.locator('#message a:focus').waitFor();
+  assert.match(await page.getByRole('status').innerText(),/Wyścigi[\s\S]*WebAssembly/);
+  await page.keyboard.press('Enter');
+  await page.locator('#hud[aria-label*="WEBGL"]').waitFor();
+  assert.equal(new URL(page.url()).pathname,'/fjord-run/');
+  assert.equal(await page.title(),'Wyścigi · Gameportal');
+});
+
+test('paired eight-body physics comparison on desktop',{timeout:110000,skip:!!liveOrigin},async t=>{
+  const page=await open(t);
+  await page.goto(origin+'/fjord-run/physics?lang=pl');
+  const wait=label=>page.locator('#hud[aria-label*="'+label+'"]').waitFor({timeout:45000});
+  await wait('Jazda');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await wait('JEDEN. Pomiar');
+  await wait('PODZIAŁ. Pomiar');
+  await page.locator('#scene[width="480"][height="270"]').waitFor();
+  await wait('Wyniki');
+  const results=await page.locator('#hud').getAttribute('aria-label');
+  assert.match(results,/Wyścigi.*JEDEN .* FPS, p95 .*Krok p95 ms.*Straty ms.*PODZIAŁ .* FPS, p95 .*Krok p95 ms.*Straty ms/);
+  assert.doesNotMatch(results,/NaN|Infinity/);
+  t.diagnostic('Desktop SwiftShader '+results);
+  await capture(page,'physics-report');
 });
