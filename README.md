@@ -12,6 +12,10 @@ Type a guess in the field on your phone. With hints each letter fills one slot. 
 
 Choose **Don’t Press It!** for exactly two people. In this untimed practice round, read the instruction on your phone aloud. Operate your own control according to the other player's instruction. Either repair can happen first. The game pauses if either phone disconnects and returns to the lobby after 60 seconds without a return.
 
+Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. After a three-second countdown the TV reveals a random category and starting letter. Type on your phone and tap **Send** or press Enter. The first answer the server accepts earns one point and ends the round. A miss is private and you can retry immediately. If time runs out, the TV shows an example and nobody scores.
+
+The room language selects the answer lists for countries, cities, animals, fruit, vegetables, occupations and first names. For example, **City · W** accepts **Warsaw** in English and **Miasto · W** accepts **Warszawa** in Polish. You can omit accents and use any capitalization. Only answers in the built-in lists count. The default is 10 rounds of 30 seconds. The host can choose 1–24 rounds and 15, 30 or 45 seconds per round. Play pauses if the host TV disconnects or fewer than two phones remain online.
+
 The red **×** on the shared screen pauses everyone until the host chooses **Keep playing** or confirms the return to the same lobby. **Games** returns to the catalog. Both keep the group and code. Open the gear menu for session actions. **Reset code** replaces just the invitation. **End session** disconnects everyone.
 
 The shared screen shuffles the nine M4A tracks at 25% volume. Every song plays once before the next shuffle. If the browser blocks autoplay, click or press a key on the display to start. The speaker button pauses and resumes music and remembers mute on that browser. Controller phones stay silent.
@@ -59,7 +63,8 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 - `server/voice.ts` authenticates the site's forwarder and grants the microphone. `media/` runs the isolated Opus and TURN service for each site.
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
-- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js` and `reactor.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
+- `games/category-rush/server.ts` handles timing and scoring. Edit the private answer lists in `games/category-rush/server/places.ts` and `words.ts`. Within each category and initial, put a familiar answer first for the timeout example.
+- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js`, `reactor.js` and `rush.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
 - `public/music.js` owns display playback. `server/music.ts` lists and streams M4As from `public/music/`. These files will be downloadable by visitors when deployed.
 
 ## Operations

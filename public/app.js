@@ -13,11 +13,11 @@ async function launch() {
   const t=translator(bundle,locale);
   retry.textContent=phone && !saved?t('retryCode'):t('retry');
   // Load every released controller before opening a seat. Switching never waits on a module download.
-  const [{mount},draw,reactor]=await Promise.all([import('./platform.js'),import('./draw.js'),import('./reactor.js')]);
+  const [{mount},draw,reactor,rush]=await Promise.all([import('./platform.js'),import('./draw.js'),import('./reactor.js'),import('./rush.js')]);
   for(const catalog of Object.values(bundle)) {
     if(catalog!==bundle.shared && (!catalog.en.title || !catalog.pl.title)) throw Error('Incomplete game catalog');
   }
-  mount({'draw-and-guess':draw,'dont-press-it':reactor},bundle);
+  mount({'draw-and-guess':draw,'dont-press-it':reactor,'category-rush':rush},bundle);
 }
 
 launch().catch(error=>{

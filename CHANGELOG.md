@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Added Category Rush (Państwa Miasta) for 2–8 players, with English and Polish answer lists, timed category and letter draws, private retries and one point for the fastest accepted answer.
+
 - Added shared display navigation for D-pad and keyboard, a mint focus ring, local focus restoration and one-layer Back handling. Game settings, pairing, voice and match controls use the same navigation. Added English and Polish keyboard journeys and a separate Chromecast checklist.
 
 - Enabled the same multi-TV pairing, local invitations, shared games and WebRTC voice on dev and production. Each site uses its own authenticated forwarder and restricted TURN endpoint. See ADR 0007.

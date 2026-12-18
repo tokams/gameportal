@@ -13,7 +13,7 @@ npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Apply
 .\deploy\deploy-online.ps1 -Environment Dev -Action Verify -Apply
 $env:GAMEPORTAL_LIVE='dev'
-try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 Stop on failure. Test https://dev-gameportal.hereme.no and record the verified revision. Only after explicit production acceptance, fast-forward main to that SHA and compare it to the live dev status.
@@ -30,6 +30,8 @@ git rev-parse HEAD
 ## Routine application updates
 
 Schedule around active matches since a restart ends them. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. On the public origin, open the home display and verify the QR and six digits before selecting a game. Join two phones, change the host language, select Draw & Guess, test both roles and return to Games. Check the same players and code remain, then end the test session. Confirm the JavaScript hashes and paired catalog checks. Leave the gateway untouched.
+
+For Category Rush, select one round in each language. Confirm a rejected answer stays on its phone, only the first accepted answer scores, and timeout reveals an example. Check shared standings on a guest TV and host-only replay controls. Verify the room code survives a return to Games.
 
 For the controller smoke test, rescan the QR in the joined tab and check the same seat returns. Check nickname, code and both guess modes with the native keyboard open and closed. During play, verify the invitation disappears and enter the previously recorded digits on another phone. Verify it waits without seeing a prompt. Lock the artist's phone and check the same artist resumes with the board intact. Cancel **Exit game** once and verify the timer was frozen. Then confirm the exit and check the waiting phone sees the join form. Select **Games** to check the catalog.
 

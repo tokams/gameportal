@@ -63,10 +63,13 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.shared[lang].join);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
-  for(const script of ['app','display','navigation','phone','arcane','arcane-worker','draw','reactor'])
+  for(const script of ['app','display','navigation','phone','arcane','arcane-worker','draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
+  await get('/rush.png',200,'image/png');
+  await get('/rush.css',200,'text/css');
+  for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
   const plate=await get('/plate.gz',200,'application/gzip');
   assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));
   const tracks=await (await get('/music.json',200,'application/json')).json();

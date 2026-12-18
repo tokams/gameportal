@@ -74,6 +74,27 @@ function network(){
   return {room,tv,create,send,link,join,pair};
 }
 
+test('Category Rush preserves a round after guest departure while two players remain',()=>{
+  const {room,tv,send,link,join}=network();
+  const guest=link(),other=link();
+  join(tv,0);
+  join(guest,1);
+  join(other,2);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'start');
+  const match=tv.view().match;
+  assert.ok(match);
+  assert.equal(guest.view().match,match);
+  assert.equal(guest.view().host,false);
+  send(tv,'removeTV',{room:2,count:1});
+  room.tick(4000);
+  assert.equal(other.view().match,match);
+  assert.equal(other.view().phase,'play');
+  assert.deepEqual(other.view().ranking.map((p:{name:string})=>p.name),['Name0','Name2']);
+  room.dispatch(tv.peer,action.parse({type:'removeTV',room:3,count:1,rev:tv.view().rev}),4001);
+  assert.equal(tv.view().phase,'lobby');
+});
+
 test('approval is bound to one request, cancellation and expiry preserve both sessions',()=>{
   const {room,tv,pair,send,create}=network();
   const {remote,request,code,count}=pair();

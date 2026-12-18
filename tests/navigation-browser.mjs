@@ -6,6 +6,7 @@ import {games} from '../server/registry.ts';
 import {liveOrigin} from './live.mjs';
 
 const origin=liveOrigin??'http://127.0.0.1:18088';
+const rush='[data-game=category-rush]';
 const draw='[data-game=draw-and-guess]',reactor='[data-game=dont-press-it]';
 const menu='[data-voice=menu]';
 const minus='[data-step="-1"]';
@@ -63,7 +64,7 @@ async function setup(t,locale) {
   return {open,join};
 }
 
-for(const lang of ['en','pl']) test('D-pad only, both games and rematches in '+lang,{timeout:100000},async t=>{
+for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+lang,{timeout:100000},async t=>{
   const {open,join}=await setup(t,lang);
   const tv=await open();
   const go=(...steps)=>keys(tv,...steps);
@@ -72,7 +73,8 @@ for(const lang of ['en','pl']) test('D-pad only, both games and rematches in '+l
   await focused(tv,reactor);
   await tv.keyboard.down('ArrowRight');
   await tv.keyboard.up('ArrowRight');
-  await focused(tv,draw);
+  await focused(tv,rush);
+  await go(['ArrowRight',draw]);
   await go(['ArrowUp','gear'],['ArrowLeft','roster'],['ArrowLeft','lang-pl']);
   if(lang==='pl') await go(['ArrowLeft','lang-en']);
   await go(['Enter']);
@@ -137,7 +139,9 @@ for(const lang of ['en','pl']) test('D-pad only, both games and rematches in '+l
   const third=await join(link,'Cara');
   await tv.locator(reactor+':disabled').waitFor();
   await focused(tv,draw);
-  await go(['ArrowRight',draw],['ArrowUp','gear'],['ArrowLeft','roster'],['Enter','back']);
+  await go(['ArrowRight',rush],['Enter','start'],['ArrowDown','settings'],['Enter',minus],
+    ['ArrowDown','#seconds-30'],['ArrowRight','#seconds-45'],['ArrowDown','#settings .primary'],
+    ['Enter','settings'],['Escape',rush],['ArrowRight',draw],['ArrowUp','gear'],['ArrowLeft','roster'],['Enter','back']);
   for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
   await tv.locator('.member').nth(6).waitFor();
   await tv.setViewportSize({width:320,height:375});
