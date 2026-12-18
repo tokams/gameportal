@@ -41,6 +41,7 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 
 ## Layout
 
+- `wrapper/` builds the [standalone Android TV app](wrapper/README.md) for the hosted display. Its signed APK is released separately.
 - `server/main.ts` serves the public files, validated catalogs, readiness and the origin-checked WebSocket endpoint.
 - `server/room.ts` owns display sessions, invitations, seats, locale, settings, consent and game transitions.
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.

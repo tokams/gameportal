@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gameportal</string>
+    <string name="load_error">Couldn’t open Gameportal. Check your connection.</string>
+    <string name="retry">Retry</string>
+
+    <style name="Gameportal" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#080924</item>
+        <item name="android:colorAccent">#52FFF4</item>
+    </style>
+</resources>

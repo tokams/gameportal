@@ -5,6 +5,7 @@
 - Added multi-TV pairing, local invitations, shared games, and isolated WebRTC room voice on dev. See ADR 0007.
 
 - Added explicit dev and production release targets with independent recovery and promotion of the tested image.
+- Added a standalone [Android TV wrapper](wrapper/README.md) with a fullscreen WebView, remote navigation, same-origin checks, a focused Retry screen and a local signed APK build.
 - Implemented the Arcane shelf, shared lobby, bilingual host controls, roster, Ludek arrivals and phone character collections.
 - Added live Arcane and plain invitations from one room URL, with a reduced-motion path and an enlarged view. Full rooms and active games hide both QR and digits.
 - Updated Draw & Guess controllers, whiteboard layout and private guessing. Exiting a match restores family mode.
