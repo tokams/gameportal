@@ -31,14 +31,14 @@ export class Race {
   get width() { return widths[this.quality]; }
   get height() { return this.width*9/16; }
   get resolution() { return this.width+'X'+this.height; }
-  get view() { return this.panes===1 ? 'SINGLE' : 'SPLIT'; }
+  get view() { return this.panes===1 ? 'single' : 'split'; }
   get rows() {
     return [
-      ['RUN BOTH VIEWS', 2*pass+' SEC'],
-      ['CAMERA', this.view],
-      ['RESOLUTION', this.resolution],
-      ['DRIVING', this.racers[0].auto ? 'AUTO' : 'MANUAL'],
-      ['RESUME', '>'],
+      ['compare', 2*pass+' s'],
+      ['camera', {key:this.view}],
+      ['resolution', this.resolution],
+      ['drive', {key:this.racers[0].auto ? 'auto' : 'manual'}],
+      ['resume', '>'],
     ];
   }
 

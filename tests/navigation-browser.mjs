@@ -76,6 +76,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await tv.keyboard.down('ArrowRight');
   await tv.keyboard.up('ArrowRight');
   await focused(tv,rush);
+  if(!liveOrigin || process.env.GAMEPORTAL_LIVE==='dev') await go(['ArrowRight','race']);
   await go(['ArrowRight',draw]);
   await go(['ArrowUp','tvs'],['ArrowLeft','lang-pl']);
   if(lang==='pl') await go(['ArrowLeft','lang-en']);

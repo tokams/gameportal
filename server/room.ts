@@ -269,6 +269,7 @@ export class Room {
       type:'view',version:++this.version,rev:this.rev,locale:this.language,displayOnline:!!this.host.peer,
       phase:this.selected?'lobby':'browse',role:display?'display':'player',self:player?.id,
       host,localRoom:local.number,highlight:this.highlight,
+      standalone:host && !this.selected && !this.seats.length && this.displays.size===1,
       rooms:[...this.displays.values()].map(d=>({number:d.number,host:d===this.host,online:!!d.peer})),
       rosterRev:host?this.rosterRev:undefined,
       pairing:pair && {request:pair.request,code:pair.code,remaining:pair.expires-now},

@@ -62,6 +62,40 @@ test('both passes replay the grid, exclude warmup and count full frame intervals
 });
 
 const origin = liveOrigin ?? 'http://127.0.0.1:18122';
+test('empty dev shelf opens the localized demo and direct launches honor saved language',{skip:!!liveOrigin},async t=>{
+  const server=createPortal(origin,'test',games).listen(18122,'127.0.0.1');
+  t.after(()=>server.close());
+  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  t.after(()=>browser.close());
+  for (const [locale,device,title] of [['pl','en','Wyścigi'],['en','pl','Race']]) {
+    const page=await browser.newPage({locale:device,viewport:{width:1280,height:720}});
+    page.setDefaultTimeout(8000);
+    const requests=[];
+    page.on('request',r=>requests.push(r.url()));
+    await page.goto(origin);
+    await page.locator('[data-act=lang-'+locale+']').click();
+    const tile=page.locator('[data-act=race]');
+    await tile.filter({hasText:title}).waitFor();
+    assert.ok(requests.every(url=>!url.includes('/fjord-run/')));
+    await page.locator('.card').first().focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.locator('[data-act=race]:focus').waitFor();
+    await capture(page,'shelf-'+locale);
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin+'/fjord-run/?lang='+locale);
+    await page.locator('#message').waitFor({state:'hidden'});
+    assert.equal(await page.title(),title+' · Gameportal');
+    await page.goto(origin+'/fjord-run/');
+    await page.locator('#hud[aria-label*="WEBGL"]').waitFor();
+    assert.equal(await page.title(),title+' · Gameportal');
+    await page.keyboard.press('Enter');
+    await page.locator('#hud[aria-label*="Menu"]').waitFor();
+    assert.ok((await page.locator('#hud').getAttribute('aria-label')).startsWith(title));
+    await capture(page,'menu-'+locale);
+    await page.close();
+  }
+});
+
 async function open(t,...args) {
   if (!liveOrigin) {
     const server=createPortal(origin,'test',games).listen(18122,'127.0.0.1');
@@ -75,7 +109,7 @@ async function open(t,...args) {
   page.on('pageerror',error=>errors.push(error.message));
   page.on('websocket',socket=>errors.push(socket.url()));
   page.on('request',request=>{
-    if (!request.url().startsWith(origin+'/fjord-run/')) errors.push(request.url());
+    if (request.url()!==origin+'/i18n.js' && !request.url().startsWith(origin+'/fjord-run/')) errors.push(request.url());
   });
   t.after(async()=>{await browser.close();assert.deepEqual(errors,[])});
   const response=await page.goto(origin+'/fjord-run/');

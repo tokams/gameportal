@@ -25,6 +25,8 @@ for (const [origin,enabled] of [
     const policy = portal.headers.get('content-security-policy');
     assert.ok(policy?.includes("default-src 'self'"));
     assert.doesNotMatch(await portal.text(),/fjord-run/);
+    assert.equal('race' in await (await fetch(base+'/catalog.json')).json(),enabled);
+    assert.equal((await fetch(base+'/fjord-run/catalog.json')).status,enabled ? 200 : 404);
     for (const name of ['',...readdirSync(root)]) {
       const file = name || 'index.html';
       const response = await fetch(base+'/fjord-run/'+name+'?test');

@@ -1,6 +1,7 @@
 import {kartColors} from './art.js';
 import {path, total, clamp} from './track.js';
 import {warmup, sample, pass} from './race.js';
+import {menuRows} from './language.js';
 
 const rowTop=101, rowPitch=33;
 
@@ -9,7 +10,7 @@ export function menuHit(x,y) {
   if(x>=108 && x<=532 && row>=0 && row<5) return {row,dir:x<320?-1:1};
 }
 
-export function createHud(hud,webgl) {
+export function createHud(hud,webgl,{t,title}) {
   const ink=hud.getContext('2d');
   // Compact five-by-seven bitmap alphabet. Rasterize once in each used colour.
   const glyphs={
@@ -35,10 +36,25 @@ export function createHud(hud,webgl) {
   }
   ink.imageSmoothingEnabled=false;
   function text(str,x,y,k,c=cream,align='left'){
-   const src=sheet(c); str=String(str).toUpperCase();let w=(str.length*6-1)*k;
+   const src=sheet(c); str=String(str).toUpperCase();
+   const base=str.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('Ł','L');
+   if([...base].some(ch=>!glyphs[ch]) || (str===title.toUpperCase() && str.length>15)){
+    ink.save();ink.fillStyle=c;ink.font='bold '+9*k+'px sans-serif';
+    ink.textAlign=align;ink.textBaseline='top';
+    ink.fillText(str,x,y,str===title.toUpperCase()?270:410);
+    ink.restore();return;
+   }
+   const w=(str.length*6-1)*k;
    x=Math.round(x-(align==='center'?w/2:align==='right'?w:0));
    for(let n=0;n<str.length;n++){
-    const a=str.charCodeAt(n)*6;ink.drawImage(src,a,0,5,7,x+n*k*6,y,5*k,7*k);
+    const a=base.charCodeAt(n)*6, left=x+n*k*6;
+    ink.drawImage(src,a,0,5,7,left,y,5*k,7*k);
+    if('ŚĆÓŃŹ'.includes(str[n])){
+     rect(left+2*k,y-2*k,k,k,c);rect(left+3*k,y-3*k,k,k,c);
+    }else if('ĄĘ'.includes(str[n])){
+     rect(left+3*k,y+7*k,k,k,c);rect(left+4*k,y+8*k,k,k,c);
+    }else if(str[n]==='Ż')rect(left+2*k,y-2*k,k,k,c);
+    else if(str[n]==='Ł')rect(left,y+3*k,3*k,k,c);
    }
   }
   function rect(x,y,w,h,c){ink.fillStyle=c;ink.fillRect(x,y,w,h);}
@@ -70,7 +86,7 @@ export function createHud(hud,webgl) {
   function overlay(a,{racers,panes}){
    const h=360/panes,lap=clamp(1+Math.floor(a.s/total),1,3);
    tile(12,11,101,26);
-   text('LAP '+lap+'/3',21,17,2);
+   text(t('lap')+' '+lap+'/3',21,17,2);
    if(panes===2)rect(16,37,93,2,kartColors[a.id]);
    tile(596,11,32,30);bolt(605,15,a.charge>=1);
    rect(598,41,Math.round(28*a.charge),2,a.charge===1?gold:mint);
@@ -81,18 +97,19 @@ export function createHud(hud,webgl) {
    mapPanel(a,h,racers);
    if(a.boost>.08){
     tile(556,49,72,22,dark);
-    text('BOOST',592,53,2,mint,'center');
+    text(t('boost'),592,53,2,mint,'center');
    }
   }
   function backPanel(){
    rect(0,0,640,360,'rgba(15,10,50,.55)');
    tile(88,24,464,317,'#070d26',6);tile(88,20,464,317,ice,6);tile(90,22,460,313,'#171c40',5);
    for(let j=0;j<3;j++)for(let i=0;i<4;i++)rect(110+6*i,41+j*6,6,6,(i+j)%2?cream:'#454e7d');
-   text('FJORD RUN',147,40,3,cream);
-   text('TV TEST',529,43,2,mint,'right');
+   text(title,147,40,3,cream);
+   text(t('tv'),529,43,2,mint,'right');
    rect(110,76,420,2,'#434c74');
   }
-  function menuPanel({rows,selection}){
+  function menuPanel(state){
+   const rows=menuRows(state,t),{selection}=state;
    backPanel();
    for(let i=0;i<rows.length;i++){
     const y=rowTop+i*rowPitch,active=i===selection,c=active?dark:cream;
@@ -100,26 +117,26 @@ export function createHud(hud,webgl) {
     text(rows[i][0],119,y,2,c);
     const label=rows[i][1];text(i>0&&i<4?'< '+label+' >':label,521,y,2,active?dark:gold,'right');
    }
-   text('OK SELECT   /   LEFT + RIGHT CHANGE',320,267,1,ice,'center');
-   text('STEER LEFT + RIGHT    UP BOOST    DOWN BRAKE',320,283,1,cream,'center');
-   text('KEYBOARD P2    A / D STEER    W BOOST    S BRAKE',320,299,1,ice,'center');
-   text(webgl+'    /    8 KARTS    /    LOCAL TEST',320,317,1,mint,'center');
+   text(t('choose'),320,267,1,ice,'center');
+   text(t('steer'),320,283,1,cream,'center');
+   text(t('second'),320,299,1,ice,'center');
+   text(webgl+'    /    '+t('karts')+'    /    '+t('local'),320,317,1,mint,'center');
   }
   function resultsPanel({resolution,report}){
    backPanel();
-   text(resolution+'    '+webgl+'    8 KARTS    '+sample+' SEC PER VIEW',320,94,1,mint,'center');
-   text('CAMERA',112,124,2,ice);text('AVG FPS',310,124,2,ice,'right');text('P95 MS',415,124,2,ice,'right');text('>40 MS',526,124,2,ice,'right');
+   text(resolution+'    '+webgl+'    '+t('karts')+'    '+sample+' '+t('seconds')+' '+t('perView'),320,94,1,mint,'center');
+   text(t('camera'),112,124,2,ice);text('AVG FPS',310,124,2,ice,'right');text('P95 MS',415,124,2,ice,'right');text('>40 MS',526,124,2,ice,'right');
    report.forEach((r,i)=>{
     const y=158+i*37;
     tile(108,y-8,424,30,'#272e56',2);
-    text(i?'SPLIT':'SINGLE',114,y,2);
+    text(t(i?'split':'single'),114,y,2);
     text(r.fps.toFixed(1),310,y,2,r.fps>=30?mint:gold,'right');
     text(r.p95.toFixed(1),415,y,2,r.p95<=40?mint:gold,'right');
     text(r.slow.toFixed(1)+'%',526,y,2,cream,'right');
    });
-   text('P95 IS THE FRAME TIME AT THE 95TH PERCENTILE.',320,233,1,ice,'center');
-   text('THE LAST COLUMN COUNTS FRAMES OVER 40 MS.',320,249,1,ice,'center');
-   tile(108,275,424,32,mint);text('OK   BACK TO MENU',320,284,2,dark,'center');
+   text(t('p95'),320,233,1,ice,'center');
+   text(t('slow'),320,249,1,ice,'center');
+   tile(108,275,424,32,mint);text(t('back'),320,284,2,dark,'center');
   }
   function hudFrame(state){
    const {racers,panes,phase,elapsed,clock,fps,resolution}=state;
@@ -131,15 +148,14 @@ export function createHud(hud,webgl) {
    if(phase==='report')return resultsPanel(state);
    if(phase==='menu')return menuPanel(state);
    if(phase==='benchmark'){
-    const t=elapsed;
-    const label=(panes===1?'1/2 SINGLE':'2/2 SPLIT')+'   '+(t<warmup?'WARM UP':Math.ceil(pass-t)+' SEC')+'   '+(fps||'--')+' FPS';
-    tile(211,8,218,23);text(label,320,16,1,mint,'center');rect(214,29,Math.floor(212*t/pass),2,gold);
+    const label=panes+'/2 '+t(state.view)+'   '+(elapsed<warmup?t('warmup'):Math.ceil(pass-elapsed)+' '+t('seconds'))+'   '+(fps||'--')+' FPS';
+    tile(211,8,218,23);text(label,320,16,1,mint,'center');rect(214,29,Math.floor(212*elapsed/pass),2,gold);
    }else{
     const label=(fps||'--')+' FPS';
     tile(491,11,99,30);text(label,540,15,2,mint,'center');
     text(resolution+' '+(panes===1?'1P':'2P'),540,31,1,ice,'center');
     if(clock<6||racers[0].auto){
-     const words=clock<6?'OK  TEST MENU   /   LEFT + RIGHT  DRIVE':'OK  TEST MENU';
+     const words=t('hint')+(clock<6?'   /   '+t('move'):'');
      const w=words.length*6+18,y=panes===2?171:348;
      tile(320-w/2,y-12,w,17,dark,2);text(words,320,y-7,1,cream,'center');
     }

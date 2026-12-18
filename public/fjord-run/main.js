@@ -1,10 +1,12 @@
+import {language,menuRows} from './language.js';
+
 const scene = document.querySelector('#scene');
 const hud = document.querySelector('#hud');
 const message = document.querySelector('#message');
 const retry = message.querySelector('button');
 const controls = new AbortController();
 const options = {signal:controls.signal};
-let frame;
+let frame, t, title='Gameportal';
 
 function keyOf(event) {
   if (['Enter','Select',' '].includes(event.key) || event.code==='NumpadEnter') return 'Enter';
@@ -16,7 +18,7 @@ function fail(error) {
   cancelAnimationFrame(frame);
   controls.abort();
   console.error(error);
-  message.querySelector('p').textContent = 'FJORD RUN\n\n'+error.message;
+  message.querySelector('p').textContent = title+'\n\n'+error.message;
   message.hidden = retry.hidden = false;
   retry.focus();
   retry.onclick = () => location.reload();
@@ -28,29 +30,36 @@ function fail(error) {
 }
 
 function describe(race,webgl) {
-  const info = [webgl,race.resolution];
+  const info = [title,webgl,race.resolution];
   if (race.phase==='report') {
-    info.push('Results');
+    info.push(t('results'));
     race.report.forEach(({fps,p95,slow},i)=>info.push(
-      (i?'SPLIT':'SINGLE')+' '+fps.toFixed(1)+' FPS, p95 '+p95.toFixed(1)+' ms, '+slow.toFixed(1)+'% over 40 ms'));
+      t(i?'split':'single').toUpperCase()+' '+fps.toFixed(1)+' FPS, p95 '+p95.toFixed(1)+' ms, '+slow.toFixed(1)+'% over 40 ms'));
   } else if (race.phase==='menu') {
-    info.push('Menu',race.rows[race.selection].join(' '));
+    info.push(t('menu'),menuRows(race,t)[race.selection].join(' ').toUpperCase());
   } else {
-    info.push(race.view,race.phase==='benchmark' ? 'Benchmark, OK to cancel' : 'Driving, OK for test menu');
+    info.push(t(race.view).toUpperCase(),t(race.phase==='benchmark' ? 'running' : 'driving'));
   }
   hud.setAttribute('aria-label',info.join('. '));
 }
 
 async function start() {
+  const labels=await language();
+  ({t,title}=labels);
+  document.documentElement.lang=labels.locale;
+  document.title=title+' · Gameportal';
+  message.querySelector('p').textContent=title+' · '+t('loading');
+  scene.setAttribute('aria-label',title+' · '+t('circuit'));
+  retry.textContent=t('retry');
   const [{Race},{createScene},{createHud,menuHit}] = await Promise.all([
     import('./race.js'), import('./scene.js'), import('./hud.js'),
   ]);
   const race = new Race();
-  const {render,webgl} = createScene(scene);
-  const drawHud = createHud(hud,webgl);
+  const {render,webgl} = createScene(scene,t);
+  const drawHud = createHud(hud,webgl,labels);
   scene.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
-    fail(new Error('WebGL graphics context lost. Retry and choose a lower resolution.'));
+    fail(new Error(t('lost')));
   },options);
 
   function schedule() {

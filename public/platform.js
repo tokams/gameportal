@@ -124,7 +124,7 @@ export function mount(controllers,bundle) {
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
-  const tv=phone?null:display({...shared,speaker,nav,markSpeakers:()=>audio.markSpeakers(),joinOther() {
+  const tv=phone?null:display({...shared,speaker,nav,racePreview:!!bundle.race,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
   }});

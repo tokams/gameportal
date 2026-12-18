@@ -1,8 +1,9 @@
 import {readFileSync,readdirSync} from 'node:fs';
-import {catalogs} from './catalog.ts';
+import {catalog,catalogs} from './catalog.ts';
 import {games} from './registry.ts';
 
 const bundle=catalogs(games);
+bundle.race=catalog('race');
 const root=new URL('../public/',import.meta.url);
 for(const file of readdirSync(root).filter(f=>f.endsWith('.js')||f==='index.html')){
   const source=readFileSync(new URL(file,root),'utf8');

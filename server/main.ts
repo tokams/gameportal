@@ -6,7 +6,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
 import { Bridge, mediaIdentity } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
-import { catalogs } from './catalog.ts';
+import { catalog, catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
 import type { Game } from './module.ts';
 
@@ -36,7 +36,13 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   const allowFjord = origin === 'https://dev-gameportal.hereme.no' ||
     ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
   let fjord: typeof files | undefined;
-  const bundle = JSON.stringify(catalogs(modules));
+  const messages = catalogs(modules);
+  const race = allowFjord ? catalog('race') : undefined;
+  if (race) {
+    const labels = ({title,demo}:typeof race.en)=>({title,demo});
+    messages.race = {en:labels(race.en),pl:labels(race.pl)};
+  }
+  const bundle = JSON.stringify(messages);
   const bridge=new Bridge();
   const mediaKey=mediaIdentity(origin);
   const devices = new Map<string,number[]>();
@@ -65,6 +71,8 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     let file = path === '/' || path === '/join' ? '/index.html' : path;
     let assets = files;
     if (allowFjord && path.startsWith('/fjord-run/')) {
+      if (path==='/fjord-run/catalog.json')
+        return res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({race}));
       fjord ??= readAssets(new URL('fjord-run/', root), '/fjord-run/');
       assets = fjord;
       if (path === '/fjord-run/') file += 'index.html';

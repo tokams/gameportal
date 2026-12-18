@@ -4,10 +4,10 @@ import {course, total, line, at, deltaAngle, clamp} from './track.js';
 const {sin, cos} = Math;
 
 // Bake one circuit and eight karts per WebGL context. Both cameras draw into the same buffer.
-export function createScene(screen3D) {
+export function createScene(screen3D,t) {
   const opts={alpha:false,antialias:false,stencil:false,depth:true,preserveDrawingBuffer:false};
   const gl=screen3D.getContext('webgl2',opts)||screen3D.getContext('webgl',opts);
-  if(!gl) throw new Error('No WebGL context. Check the Android System WebView and GPU support on this device.');
+  if(!gl) throw new Error(t('noGL'));
   const webgl=gl.getParameter(gl.VERSION).includes('WebGL 2')?'WEBGL 2':'WEBGL 1';
   let seed=5621;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
