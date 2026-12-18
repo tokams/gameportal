@@ -110,14 +110,22 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
       assert.ok(!labels.includes(own) && labels.split(',').length===2);
       const paths=await tv.evaluate(async()=>Promise.all(window.calls.filter(pc=>pc.connectionState==='connected').map(async pc=>{
         const stats=await pc.getStats();
-        const pair=[...stats.values()].find(x=>x.type==='candidate-pair' && x.nominated);
-        return [pc.getConfiguration().iceTransportPolicy,stats.get(pair.localCandidateId).candidateType,pair.currentRoundTripTime,
-          [...stats.values()].filter(x=>x.type==='local-candidate' && x.candidateType==='relay').map(x=>x.relayProtocol)];
+        const transport=[...stats.values()].find(x=>x.type==='transport' && x.selectedCandidatePairId);
+        const pair=stats.get(transport.selectedCandidatePairId);
+        const local=stats.get(pair.localCandidateId);
+        // Chrome can label the selected socket peer-reflexive after ICE checks.
+        // Match its TCP allocation to the relay gathered for this connection.
+        const allocated=[...stats.values()].some(x=>x.type==='local-candidate' && x.candidateType==='relay' &&
+          x.relayProtocol==='tcp' && x.port===local.port && x.url===local.url);
+        return {policy:pc.getConfiguration().iceTransportPolicy,type:local.candidateType,
+          rtt:pair.currentRoundTripTime,relay:local.relayProtocol,url:local.url,allocated};
       })));
       assert.equal(paths.length,2);
-      if(process.env.FORCE_TURN==='1') for(const [policy,type] of paths){
-        assert.equal(policy,'relay');
-        assert.equal(type,'relay');
+      if(process.env.FORCE_TURN==='1') for(const path of paths){
+        assert.equal(path.policy,'relay');
+        assert.equal(path.relay,'tcp');
+        assert.match(path.url,/^turn:.*\?transport=tcp$/);
+        assert.ok(path.allocated);
       }
       console.log(origin,await tv.locator('.listeners summary').innerText(),paths);
     }
