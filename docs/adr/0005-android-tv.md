@@ -12,6 +12,8 @@ The app uses platform Java APIs and Android SDK tools directly. A Windows PowerS
 
 ## Dev rendering experiment (2026-12-18)
 
+For short handling trials, `local.mjs` starts the same portal on IPv4 loopback. Node watches the game, server and web sources so edits invalidate the in-memory assets on restart. A browser refresh loads the new version. The installed WebView stays on its configured HTTPS origin.
+
 Keep the original WebView entry at [`/fjord-run/`](../runbooks/releases.md#fjord-run-on-dev). A root-start Dev wrapper can also open Race / Wyścigi from the empty, unlinked host shelf. Leaving a shared room for a standalone experiment would disconnect its display. The server projects eligibility from current membership and supplies the preview title only on dev and loopback. The demo has no room registration, phone, music or voice traffic. Back follows the existing WebView history. No installer or signing change is needed.
 
 Only the two optional test documents at `/fjord-run/playground` and `/fjord-run/physics` permit same-origin scripts with `'wasm-unsafe-eval'`. They load the pinned Rapier compatibility module with embedded WebAssembly on demand. The reference and portal keep their original policy. Serve the package entry, license and paired messages at explicit paths. All demo resources return 404 on production. The relay checks top-level scripts, so verify the nested resources separately on dev.

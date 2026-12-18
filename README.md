@@ -63,7 +63,9 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 
 ### Race / Wyścigi on dev and loopback
 
-Start the loopback server above. On the [games shelf](http://127.0.0.1:8080/) with no phones or other TVs joined, select **Race** or **Wyścigi**. From the first game, press **Left** to wrap to it. This TV demo runs locally outside the room. The shelf passes the host language. Direct launches use the saved language, then the device language, then English. Fjord Run is the circuit.
+For quick handling changes on Windows, run `npm.cmd run local` after installing dependencies. Open the [playground](http://127.0.0.1:8080/fjord-run/playground). Save an edit under `public/`, `games/` or `server/`, wait for the local server to restart and refresh the page. This ends local rooms. Run `npm.cmd run test:race` in another terminal for the focused checks. Ctrl+C stops the server. The server listens only on this computer. The hosted Dev site and TV wrapper require a separate release.
+
+On the [games shelf](http://127.0.0.1:8080/) with no phones or other TVs joined, select **Race** or **Wyścigi**. From the first game, press **Left** to wrap to it. This TV demo runs locally outside the room. The shelf passes the host language. Direct launches use the saved language, then the device language, then English. Fjord Run is the circuit.
 
 | Local link | Controls |
 | --- | --- |

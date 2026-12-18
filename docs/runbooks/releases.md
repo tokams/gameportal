@@ -1,5 +1,7 @@
 # Gameportal releases
 
+For local Race playtests, use `npm.cmd run local` and [open the playground](http://127.0.0.1:8080/fjord-run/playground). Run `npm.cmd run test:race` for focused checks. Changes stay on the computer until a separate release is requested.
+
 Install relay-platform beside this checkout. The Windows adapter invokes its PowerShell 5.1 operator over OpenSSH. Review the committed tree first. Only the named local branch is bundled. Uncommitted files are excluded. Run the Docker release rehearsal in relay-platform with `tests/rehearse.ps1`. To release an existing main merge to both sites, fast-forward local dev to main before the dev build. The relay requires the exact same commit for promotion, including any merge commit.
 
 ~~~powershell
