@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Added a loopback-only server with automatic restarts for fast local edits and a focused Race test command. Stock physics karts now reach 100 km/h on the opening straight. The original path benchmark and existing saved tunes keep their settings.
+- Added [Quick race and 200 m sprint](docs/race.md) for one or two local drivers. Choose a body, tyres and throttle per seat. Race six or seven bots for three laps, spectate and rematch, or compare timed launches and swap builds.
+- Added rolling tyres, clearer road surfaces and a new power curve that preserves the original Balanced launch and sustains 100 km/h on level asphalt. The original path comparison, physics comparison and saved playground settings remain available.
+- Added a loopback-only server with automatic restarts for fast local edits and a focused Race test command.
 
 - Localized the dev demo as Race / Wyścigi and added it to the empty standalone TV shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
 

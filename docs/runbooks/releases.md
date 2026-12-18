@@ -1,6 +1,6 @@
 # Gameportal releases
 
-For local Race playtests, use `npm.cmd run local` and [open the playground](http://127.0.0.1:8080/fjord-run/playground). Run `npm.cmd run test:race` for focused checks. Changes stay on the computer until a separate release is requested.
+For local Race playtests, use `npm.cmd run local` and open [Quick race](http://127.0.0.1:8080/fjord-run/playground?mode=quick), [200 m sprint](http://127.0.0.1:8080/fjord-run/playground?mode=sprint) or [the playground](http://127.0.0.1:8080/fjord-run/playground). Run `npm.cmd run test:race` for focused checks. Changes stay on the computer until a separate release is requested. Use the TV as a PC display to test this build on a larger screen.
 
 Install relay-platform beside this checkout. The Windows adapter invokes its PowerShell 5.1 operator over OpenSSH. Review the committed tree first. Only the named local branch is bundled. Uncommitted files are excluded. Run the Docker release rehearsal in relay-platform with `tests/rehearse.ps1`. To release an existing main merge to both sites, fast-forward local dev to main before the dev build. The relay requires the exact same commit for promotion, including any merge commit.
 
@@ -70,6 +70,8 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 3. Record model, Android, System WebView, WebGL, web revision and Rapier version. Keep TV settings fixed. At **480 × 270 total** press OK twice for the reference. After the report press OK, select **Physics benchmark** and press OK to repeat with eight active rigid bodies. Both reset the grid, warm up for four seconds and sample 30 seconds per view. Split uses 480 × 135 per camera. Verify both groups of drivers remain active. OK cancels and Home discards a partial run. Check **Retry** after a graphics failure and **Return to reference** when WebAssembly is unavailable.
 4. Record FPS, p95 callback interval, percent over 40 ms, p95 simulation step and discarded simulation ms for each row before dismissing it. In the physics menu select **Camera → Split**, then **Resume**. Leave it driving for 15–20 minutes. Repeat both measurements at the same resolution and record heat, pauses, restarts, lost contexts and stutters. Keep hardware rows separate from desktop tests. Callback timing cannot establish display latency. Compare with the owner's approximate 60 FPS observation for the original split run. Lost simulation time matters even at a high frame rate.
 5. Try [the playground](../race.md) separately using **OK → Physics playground**. Record handling impressions before choosing a tune. If one view is smooth and split slows down, check camera draw cost. If both are slow, examine step time, wheel queries and colliders first. Keep the original workload and graphics settings for comparable measurements.
+
+6. After an event build reaches dev, press **OK → Quick race** or **OK → 200 m sprint** from the reference. Try solo on the remote, then two seats with a keyboard. Test Manual and Auto launches, steering, braking, a full split race, spectator cycling, rematch, DNF and swapping builds. Check for tread flicker at speed, readable kerbs and slick warnings, Polish labels and lost input in each half. Record TV measurements separately before and after the warm run.
 
 ## Diagnosis and recovery
 
