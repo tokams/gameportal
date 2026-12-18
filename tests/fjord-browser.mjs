@@ -7,6 +7,25 @@ import {createPortal} from '../server/main.ts';
 import {games} from '../server/registry.ts';
 import {liveOrigin} from './live.mjs';
 
+test('split drivers steer independently, boost and brake, then release on interruption',()=>{
+  const race = new Race();
+  race.press('Digit2');
+  const [first,second] = race.racers;
+  const before = structuredClone([first,second]);
+  for (const key of ['ArrowUp','ArrowRight','KeyA','KeyS']) race.press(key);
+  race.advance(0);
+  race.advance(200);
+  assert.ok(first.x>before[0].x && first.boost>0 && first.charge<1);
+  assert.ok(second.x<before[1].x && second.v<before[1].v);
+  assert.ok(race.racers.slice(2).every(kart=>kart.auto));
+  const brakingSpeed=second.v;
+  race.interrupt();
+  race.advance(5000);
+  assert.equal(second.v,brakingSpeed);
+  race.advance(5200);
+  assert.ok(second.v>brakingSpeed);
+});
+
 test('both passes replay the grid, exclude warmup and count full frame intervals',()=>{
   const race = new Race();
   race.press('Digit2');
@@ -77,7 +96,7 @@ function colors(image,top,bottom) {
   return unique.size;
 }
 
-test('D-pad, split rendering, cancel, retry and a complete comparison on dev',
+test('D-pad, split rendering, cancel, retry and a complete comparison',
   {timeout:115000,skip:process.env.GAMEPORTAL_LIVE==='yes'}, async t=>{
   const page=await open(t);
   const hud=page.locator('#hud');
