@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Localized the dev demo as Race / Wyścigi and added it to the empty standalone TV shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
+
 - Added [Fjord Run](docs/runbooks/releases.md#fjord-run-on-dev) on dev and loopback. Compare eight local karts in single and split WebGL views with a shared resolution, D-pad controls and a frame timing report. Normal portal sessions load no benchmark assets.
 - Connect TVs on the eighth digit with a five-minute single-use code. See online rooms and manage departures directly from the shelf, lobby, match or scores. Linking preserves the host session and checks the joining roster before disconnecting its players.
 - Added local headphones controls and a compact speaker summary. Phone microphones now support first-hold permission, one-tap hands-free takeover, temporary overrides and inline Retry. Interrupted capture requires a fresh gesture.

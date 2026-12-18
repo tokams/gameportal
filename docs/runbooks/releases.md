@@ -57,26 +57,17 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 
 ## Fjord Run on dev
 
-1. After dev Verify, run the following from the repository root. The Chrome test exercises both cameras and the real 68-second comparison using desktop software rendering. The loopback suite also checks WebGL 1, unavailable graphics and recovery from context loss.
+1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 across the demo prefix. The desktop post-release test exercises the reference in software Chrome.
 
    ```powershell
    $env:GAMEPORTAL_LIVE = 'dev'
    try { node.exe --test tests/fjord-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
    ```
 
-2. On Windows, open [the demo](https://dev-gameportal.hereme.no/fjord-run/). For a Chromecast with Google TV, set the wrapper start URL before building. A tile built for the site root continues to open the shelf. This command validates the wrapper without signing or replacing an installer.
-
-   ```powershell
-   $env:TV_START_URL = 'https://dev-gameportal.hereme.no/fjord-run/'
-   try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wrapper\Build.ps1 -Action Test }
-   finally { Remove-Item Env:TV_START_URL }
-   ```
-
-   To launch on hardware, use that same `TV_START_URL` for the [signed wrapper build](../../wrapper/README.md#sign-a-release), [install it](../../wrapper/README.md#install-through-downloader) on the test device and open its tile. The stock release command writes `wrapper/dist/Gameportal.apk` and uses the production package ID. Use a separate output location and a test device without the production installation to preserve both. A website deployment alone leaves installed start URLs unchanged.
-
-3. Press **OK** twice at 480 × 270. Each pass resets the eight karts, warms up for four seconds and samples animation callback intervals for 30 seconds. Split halves the height per camera. Test **OK** to cancel and restart, and Home to interrupt a pass. For a graphics failure, check the message and select **Retry**. Back at the start URL exits the wrapper.
-4. Record model, Android, WebView and WebGL versions, revision, resolution and both result rows before leaving the report. Compare average FPS, p95 interval in ms and percentage above 40 ms. These measure browser callbacks only. Use **Resolution** with Left or Right to try 320 × 180 or 640 × 360. Repeat at the initial setting after 15–20 minutes of automatic split driving. Record stutter, black frames, restarts and context loss.
-5. The proposed split target is at least 30 FPS and p95 at most 40 ms without sustained stutter or crashes. If it holds on hardware, measure one phone's input latency next. Otherwise profile rendering at the lower resolution first. Keep the physical record separate from desktop results.
+2. On Chromecast with Google TV, open **Gameportal Dev** at the dev root. With an empty, unlinked room, press **Left** from the first game, then **OK** on Race / Wyścigi. A wrapper already pointing at `https://dev-gameportal.hereme.no/fjord-run/` starts the reference directly. Both use the same site. Back follows history to the shelf or exits at the first entry. No new APK is needed. The production tile cannot open dev. A computer's loopback address is local to that computer.
+3. Record model, Android, System WebView, WebGL, web revision and Rapier version. Keep TV settings fixed. At **480 × 270 total** press OK twice for the reference. After the report press OK, select **Physics benchmark** and press OK to repeat with eight active rigid bodies. Both reset the grid, warm up for four seconds and sample 30 seconds per view. Split uses 480 × 135 per camera. Verify both groups of drivers remain active. OK cancels and Home discards a partial run. Check **Retry** after a graphics failure and **Return to reference** when WebAssembly is unavailable.
+4. Record FPS, p95 callback interval, percent over 40 ms, p95 simulation step and discarded simulation ms for each row before dismissing it. In the physics menu select **Camera → Split**, then **Resume**. Leave it driving for 15–20 minutes. Repeat both measurements at the same resolution and record heat, pauses, restarts, lost contexts and stutters. Keep hardware rows separate from desktop tests. Callback timing cannot establish display latency. Compare with the owner's approximate 60 FPS observation for the original split run. Lost simulation time matters even at a high frame rate.
+5. Try [the playground](../race.md) separately using **OK → Physics playground**. Record handling impressions before choosing a tune. If one view is smooth and split slows down, check camera draw cost. If both are slow, examine step time, wheel queries and colliders first. Keep the original workload and graphics settings for comparable measurements.
 
 ## Diagnosis and recovery
 

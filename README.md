@@ -61,11 +61,21 @@ npm.cmd start
 
 To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production when running `node --test tests/browser.mjs tests/multi-browser.mjs`. These tests create temporary public sessions. Repeat the multi-TV test with `FORCE_TURN=1` to verify relayed audio. The default suite uses loopback.
 
-### Fjord Run TV benchmark
+### Race / Wyścigi on dev and loopback
 
-Open [Fjord Run on dev](https://dev-gameportal.hereme.no/fjord-run/) or [the local demo](http://127.0.0.1:8080/fjord-run/) with the loopback server above. Eight karts drive automatically. Press **Enter** or remote **OK** twice to compare single and horizontal split views in about 68 seconds. Press once during a pass to cancel. Results last until you return to the menu.
+Start the loopback server above. On the [games shelf](http://127.0.0.1:8080/) with no phones or other TVs joined, select **Race** or **Wyścigi**. From the first game, press **Left** to wrap to it. This TV demo runs locally outside the room. The shelf passes the host language. Direct launches use the saved language, then the device language, then English. Fjord Run is the circuit.
 
-Steer with **Left / Right**, boost with **Up** and brake with **Down**. Switch views with **1 / 2** or use **Camera** in the menu. In split view, **A / D**, **W** and **S** control the purple kart. The circuit loops after three laps. This English-language benchmark runs entirely on the display, separate from the games shelf, phone sessions and voice. See the [Chromecast procedure](docs/runbooks/releases.md#fjord-run-on-dev).
+| Local link | Controls |
+| --- | --- |
+| [Reference](http://127.0.0.1:8080/fjord-run/) | Eight automatic karts on the original path. Steer with Left / Right, boost with Up, brake with Down. In split, A / D, W and S drive the second kart. OK opens the menu for both new modes. |
+| [Physics playground](http://127.0.0.1:8080/fjord-run/playground) | Auto-throttle starts at 16 m/s. Steer with Left / Right. Hold Down to stop, release and press again for reverse. Up retries the corner. OK pauses for tuning. |
+| [Physics benchmark](http://127.0.0.1:8080/fjord-run/physics) | Eight automatic karts with Rapier and preset B. Use Camera → Split and Resume for an extended run. Selecting Physics benchmark from another mode starts the comparison immediately. |
+
+On either benchmark's direct page press **OK / Enter** twice to run both views in about 68 seconds. Press once during a pass to cancel. **1 / 2** changes the camera count outside timed runs. Keep **480 × 270 total** for the comparison. See the [Chromecast procedure](docs/runbooks/releases.md#fjord-run-on-dev).
+
+In the playground start with **B**. Press OK, use Left / Right on **Preset**, then OK to retry. A gives more rear grip and C less. On a keyboard use **A / B / C** in solo or **R** to retry. Split uses **WASD** for a second driver. **Throttle → Manual** assigns Up to acceleration. Use **Start from rest** for a stationary grid.
+
+Adjust a highlighted setting with Left / Right. OK on that setting restores its preset value. **Restore preset** resets the whole setup. **Resume** or Escape applies edits with a fresh approach. **Save tune** stores one setup on this origin. **Load saved tune** or reopening the playground restores it. To replace a bad save, restore a preset and save it. See the [handling and measurement notes](docs/race.md).
 
 ## Layout
 
