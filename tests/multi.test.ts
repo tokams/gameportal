@@ -176,6 +176,48 @@ test('equal-count seat replacement invalidates entry and old clients cannot issu
   assert.ok(room.closed);
 });
 
+test('simultaneous socket redemptions attach one display and leave the other session usable',{timeout:8000},async t=>{
+  const origin='http://127.0.0.1';
+  const server=createPortal(origin,'race',games).listen(0,'127.0.0.1');
+  t.after(()=>{server.close()});
+  await once(server,'listening');
+  const address=server.address();
+  assert.ok(address && typeof address!=='string');
+  const url='ws://127.0.0.1:'+address.port+'/socket';
+  async function display(){
+    const ws=new WebSocket(url,{origin});
+    t.after(()=>ws.terminate());
+    const send=(packet:object)=>ws.send(JSON.stringify(packet));
+    const receive=(...types:string[])=>new Promise<Record<string,any>>(resolve=>{
+      function read(raw:WebSocket.RawData){
+        const data=JSON.parse(raw.toString());
+        if(!types.includes(data.type)) return;
+        ws.off('message',read);
+        resolve(data);
+      }
+      ws.on('message',read);
+    });
+    await once(ws,'open');
+    send({type:'create',locale:'en'});
+    const initial=await receive('view');
+    return {send,receive,initial};
+  }
+  const [host,b,c]=await Promise.all([display(),display(),display()]);
+  host.send({type:'inviteTV',request:randomUUID(),rev:host.initial.rev});
+  const {pairing}=await host.receive('view');
+  const joined=host.receive('view');
+  const replies=await Promise.all([b,c].map(d=>{
+    const {rev,rosterRev}=d.initial;
+    d.send({type:'pair',code:pairing.code,rev,rosterRev});
+    return d.receive('notice','session');
+  }));
+  assert.deepEqual(replies.map(p=>p.type).sort(),['notice','session']);
+  assert.equal((await joined).rooms.length,2);
+  const loser=[b,c][replies.findIndex(p=>p.key==='badTVCode')];
+  loser.send({type:'sync',rev:loser.initial.rev});
+  assert.equal((await loser.receive('view')).link,loser.initial.link);
+});
+
 test('ten TV submissions share a rolling source budget across sockets', {timeout:5000},async t=>{
   const origin='http://127.0.0.1';
   const server=createPortal(origin,'test',games).listen(0,'127.0.0.1');
