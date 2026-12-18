@@ -1,1 +1,0 @@
-Place your own MP3 exports here. The file names in playlists.example.json illustrate the mapping only. No music recordings are distributed with this kit. The offline preview lets you audition local music files without changing this folder.
