@@ -49,6 +49,9 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
     const page = await browser.newPage(options);
     page.setDefaultTimeout(12500);
     page.on('pageerror', error => {console.error(error);failures.push(error.message)});
+    page.on('request', request => {
+      if (request.url().startsWith(origin+'/fjord-run/')) failures.push('Unexpected demo load on '+page.url());
+    });
     page.on('console', msg => { if (msg.type() === 'error') failures.push(msg.location().url+' '+msg.text()); });
     sent.set(page, []);
     page.on('websocket', socket => socket.on('framesent', frame => sent.get(page).push(JSON.parse(frame.payload))));

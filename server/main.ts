@@ -25,10 +25,17 @@ const mime: Record<string,string> = {
   '.svg':'image/svg+xml', '.js':'text/javascript', '.webmanifest':'application/manifest+json'
 };
 const root = new URL('../public/', import.meta.url);
-const files = new Map(readdirSync(root).filter(name => mime[extname(name)]).map(name =>
-  ['/' + name, readFileSync(new URL(name, root))]));
+function readAssets(directory: URL, prefix: string) {
+  return new Map(readdirSync(directory, {withFileTypes:true})
+    .filter(entry => entry.isFile() && mime[extname(entry.name)])
+    .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
+}
+const files = readAssets(root, '/');
 
 export function createPortal(origin: string, revision: string, modules:Game[]) {
+  const allowFjord = origin === 'https://dev-gameportal.hereme.no' ||
+    ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  let fjord: typeof files | undefined;
   const bundle = JSON.stringify(catalogs(modules));
   const bridge=new Bridge();
   const mediaKey=mediaIdentity(origin);
@@ -55,9 +62,15 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     if (path === '/catalog.json') return res.writeHead(200, {'Content-Type':'application/json'}).end(bundle);
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
       .end(JSON.stringify({ service:'gameportal', revision }));
-    const file = path === '/' || path === '/join' ? '/index.html' : path;
-    if (!files.has(file)) return res.writeHead(404).end();
-    res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(files.get(file));
+    let file = path === '/' || path === '/join' ? '/index.html' : path;
+    let assets = files;
+    if (allowFjord && path.startsWith('/fjord-run/')) {
+      fjord ??= readAssets(new URL('fjord-run/', root), '/fjord-run/');
+      assets = fjord;
+      if (path === '/fjord-run/') file += 'index.html';
+    }
+    if (!assets.has(file)) return res.writeHead(404).end();
+    res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(assets.get(file));
   });
   const sockets = new WebSocketServer({ noServer:true, maxPayload:16384, perMessageDeflate:false });
   const budgets = new Map<string, Budget>();
