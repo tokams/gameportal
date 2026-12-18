@@ -50,7 +50,7 @@ test('one host controls locale, prospective players, private roles, game changes
   assert.equal(resumed.view().players[0].avatar,5);
   send(tv,'games',{},14);
   assert.equal(tv.view().match,match);
-  assert.equal(tv.view().code,code);
+  assert.equal(tv.view().code,undefined);
   assert.equal(resumed.view().code,undefined);
   send(tv,'requestExit',{},14);
   assert.equal(resumed.view().phase,'confirmExit');
@@ -110,4 +110,38 @@ test('concurrent final seat, full lobby, incompatible module, expiry and authent
   assert.equal(room.resume(players[0].key(),back.peer,60111),'lost');
   send(tv,'end',{},60112);
   assert.equal(room.code,undefined);
+});
+
+test('the shelf, roster and lobby share one stable invitation and occupied Ludeks',()=>{
+  const {tv,room,guest,join,send}=setup([duel]);
+  const {link,code,activate}=tv.view();
+  assert.equal(activate,true);
+  const mia=join(0);
+  const waiting=guest();
+  assert.deepEqual(waiting.view().owners,[{name:'P0',avatar:0}]);
+  send(mia,'identify');
+  assert.equal(tv.latest().id,mia.view().self);
+  assert.equal(tv.latest().type,'identify');
+  assert.equal(waiting.latest().type,'view');
+  send(tv,'select',{game:'duel'});
+  assert.equal(tv.view().activate,false);
+  assert.equal(tv.view().link,link);
+  send(tv,'language',{locale:'pl'});
+  const leo=join(1);
+  assert.equal(waiting.view().open,false);
+  assert.equal(tv.view().qr,undefined);
+  const full=inbox();
+  assert.equal(room.resolve({code},full.peer,11),'fullCode');
+  assert.deepEqual(full.latest(),{type:'unavailable',locale:'pl'});
+  send(mia,'leave',{},12);
+  assert.equal(tv.view().link,link);
+  assert.equal(tv.view().activate,false);
+  assert.equal(leo.view().players[0].slot,1);
+  assert.equal(waiting.view().open,true);
+  send(tv,'reset',{},13);
+  assert.equal(waiting.latest().reason,'invalid');
+  assert.equal(tv.view().activate,true);
+  assert.notEqual(tv.view().link,link);
+  assert.notEqual(tv.view().code,code);
+  assert.equal(leo.view().players[0].slot,1);
 });

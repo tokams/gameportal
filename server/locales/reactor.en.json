@@ -1,0 +1,18 @@
+{
+  "title": "Don’t Press It!",
+  "rules": "Read your clue aloud and follow your partner’s instructions.",
+  "practice": "1 practice round · No timer",
+  "progress": "{count, number} / 2 repairs",
+  "wait": "Waiting for both players",
+  "saved": "Machine saved!",
+  "read": "Read aloud",
+  "setBanana": "Set “Banana” to 7!",
+  "unplug": "Disconnect “Chicken”!",
+  "control": "Your control",
+  "chicken": "Chicken",
+  "banana": "Banana",
+  "connected": "Connected",
+  "off": "Disconnected",
+  "disconnect": "Disconnect",
+  "set": "Set"
+}

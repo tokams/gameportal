@@ -63,9 +63,23 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.shared[lang].join);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
-  await get('/app.js', 200, 'text/javascript');
+  for(const script of ['app','display','phone','arcane','arcane-worker','draw','reactor'])
+    await get('/'+script+'.js',200,'text/javascript');
+  const plate=await get('/plate.gz',200,'application/gzip');
+  assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));
+  const tracks=await (await get('/music.json',200,'application/json')).json();
+  assert.equal(new Set(tracks).size,9);
+  for(const path of tracks) {
+    assert.match(path,/^\/music\/[\w-]+\.m4a$/);
+    const response=await fetch(base+path,{headers:{Range:'bytes=0-31'}});
+    const original=readFileSync(new URL('../public'+path,import.meta.url));
+    assert.equal(response.status,206);
+    assert.equal(response.headers.get('content-type'),'audio/mp4');
+    assert.equal(response.headers.get('content-range'),'bytes 0-31/'+original.length);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),original.subarray(0,32));
+  }
   await get('/manifest.webmanifest', 200, 'application/manifest+json');
   assert.match(html, /href="\/style\.css"/);
   const css = await (await get('/style.css', 200, 'text/css')).text();

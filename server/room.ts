@@ -15,7 +15,7 @@ export const action = z.discriminatedUnion('type', [
   z.strictObject({type:z.literal('apply'),settings:z.record(z.string(),z.unknown()),rev}),
   z.strictObject({type:z.literal('consent'),accept:z.boolean(),rev}),
   z.strictObject({type:z.literal('game'),match:z.string(),input:z.unknown()}),
-  ...(['reset','games','lobby','start','end','leave','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
+  ...(['reset','games','lobby','start','end','leave','identify','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
 ]);
 export type Action = z.infer<typeof action>;
 export type Peer = { send:(packet:object)=>void; end:(reason:string)=>void };
@@ -27,16 +27,10 @@ function invite(origin: string, id: string) {
   const key = token();
   const url = origin + '/join#' + id + '.' + key;
   const grid = QRCode.create(url, {errorCorrectionLevel:'M'}).modules;
-  let path = '';
-  for (let y = 0; y < grid.size; y++) for (let x = 0; x < grid.size; x++) {
-    if (grid.get(y, x)) path += 'M' + x + ' ' + y + 'h1v1h-1z';
-  }
-  const size = grid.size + 8;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 '+size+' '+size+
-    '" shape-rendering="crispEdges"><rect x="-4" y="-4" width="100%" height="100%" fill="white"/><path d="'+path+'"/></svg>';
-  return {key, url, qr: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')};
+  const qr = Array.from({length:grid.size}, (_, row) =>
+    Array.from({length:grid.size}, (_, col) => grid.get(row, col)));
+  return {key, url, qr};
 }
-
 
 export class Room {
   readonly id = randomBytes(12).toString('base64url');
@@ -56,6 +50,7 @@ export class Room {
   private exitRequestedAt?:number;
   private pausedMs=0;
   private rev=1;
+  private activate=true;
   private version=0;
   private attempts:number[]=[];
   private language:Locale;
@@ -97,15 +92,18 @@ export class Room {
     this.attempts=this.attempts.filter(at=>now-at<60000);
     if(this.attempts.length>=64 || this.guests.size>=16) return 'throttle';
     this.attempts.push(now);
-    if(!this.hasSpace) return 'fullCode';
+    if(this.seats.length>=this.capacity) {
+      peer.send({type:'unavailable',locale:this.language});
+      return 'fullCode';
+    }
     this.guests.add(peer);
     this.preview(peer);
   }
 
   private preview(peer:Peer) {
     const state={type:'view',rev:this.rev,version:++this.version,locale:this.language};
-    if(this.match) return peer.send({...state,phase:'waiting'});
-    peer.send({...state,phase:'join',taken:this.seats.map(s=>s.player.avatar),adult:this.adult,open:this.canJoin});
+    if(!this.host.peer || this.match) return peer.send({...state,phase:'waiting',displayOnline:!!this.host.peer});
+    peer.send({...state,phase:'join',owners:this.seats.map(({player:{name,avatar}})=>({name,avatar})),adult:this.adult,open:this.canJoin});
   }
 
   resume(key:string,peer:Peer,now:number) {
@@ -154,7 +152,7 @@ export class Room {
   }
   private select(game?:Game) {
     this.retire();
-    if(this.selected && this.selected!==game && this.adult)
+    if(this.selected && this.adult)
       this.prefs.set(this.selected.id,{...this.settings,adult:false});
     this.selected=game;
     this.agreed.clear();
@@ -191,12 +189,15 @@ export class Room {
       game:this.selected?.id, namespace:this.selected?.namespace, settings:this.settings, available:this.available,
       canStart:display && this.ready, consent:player && this.agreed.has(player.id),
       pending:this.adult && this.seats.some(s=>!this.agreed.has(s.player.id)),
-      ...(display && this.canJoin ? {qr:this.invitation.qr,link:this.invitation.url,code:this.digits}:{}),
-      ...(this.match && {match:this.matchId,...this.matchView(now,player),...(display && {code:this.digits})}),
+      ...(display && this.canJoin ? {qr:this.invitation.qr,link:this.invitation.url,code:this.digits,activate:this.activate}:{}),
+      ...(this.match && {match:this.matchId,...this.matchView(now,player)}),
     });
   }
   private broadcast(now:number) {
-    if(this.host.peer) this.snapshot(this.host.peer,now);
+    if(this.host.peer) {
+      this.snapshot(this.host.peer,now);
+      this.activate=false;
+    }
     for(const s of this.seats) if(s.peer) this.snapshot(s.peer,now,s.player);
     for(const peer of this.guests) this.preview(peer);
   }
@@ -266,6 +267,7 @@ export class Room {
       } else if(input.type==='reset') {
         this.digits=this.nextCode(this.digits);
         this.invitation=invite(this.origin,this.id);
+        this.activate=true;
         this.revoke('invalid');
         this.rev++;
       } else if(input.type==='select') {
@@ -280,6 +282,9 @@ export class Room {
         this.rev++;
       } else return;
     } else if(seat && !this.match) {
+      if(input.type==='identify') {
+        return this.host.peer?.send({type:'identify',id:seat.player.id,version:++this.version});
+      }
       if(input.type==='leave') {
         this.seats=this.seats.filter(s=>s!==seat);
         peer.end('ended');

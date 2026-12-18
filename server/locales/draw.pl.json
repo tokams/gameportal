@@ -1,8 +1,8 @@
 {
   "title": "Rysuj i zgaduj",
-  "rules": "Jedna osoba rysuje tajne hasło. Pozostali ścigają się, by je odgadnąć.",
+  "rules": "Jedna osoba rysuje na telefonie. Reszta zgaduje.",
   "rounds": "Liczba rund",
-  "round": "Runda {n, number} z {total, number}",
+  "round": "Runda {n, number} / {total, number}",
   "hints": "Podpowiedzi literowe",
   "category": "Kategoria",
   "mixed": "Różne",
@@ -32,13 +32,13 @@
   "thick": "Gruby",
   "guess": "Zgaduj",
   "type": "Dotknij, aby wpisać",
-  "input": "Zgadnij hasło",
-  "noHints": "Bez podpowiedzi literowych",
+  "input": "Co to jest?",
+  "noHints": "Bez podpowiedzi",
   "correct": "Brawo, {name}!",
   "timeout": "Czas minął!",
   "next": "Teraz rysuje {name}",
   "short": "Nie wszyscy będą rysować",
-  "more": "Daj każdemu szansę",
+  "more": "Graj {count, number} rund",
   "board": "Tablica",
   "red": "Czerwony",
   "black": "Czarny",
@@ -75,5 +75,7 @@
   "turn": "Jedna osoba rysuje w każdej rundzie",
   "guessPhone": "Zgaduj na telefonie",
   "clockStart": "Czas zacznie płynąć po odliczaniu.",
-  "canDraw": "Dasz radę to narysować?"
+  "canDraw": "Dasz radę to narysować?",
+  "familyMode": "Rodzinne",
+  "hintsOn": "Z podpowiedziami"
 }

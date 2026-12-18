@@ -1,3 +1,4 @@
+import { reactor } from '../games/dont-press-it/server.ts';
 import type {Game} from './module.ts';
 import {defaults,settings} from '../games/draw-and-guess/server/settings.ts';
 import {Deck,pool} from '../games/draw-and-guess/server/words.ts';
@@ -10,4 +11,4 @@ export const games:Game[]=[{
     const snapshot=settings.parse(config);
     return new Match(players,snapshot,locale,new Deck(pool(snapshot)));
   }
-}];
+},reactor];

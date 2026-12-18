@@ -1,0 +1,18 @@
+{
+  "title": "Nie naciskaj!",
+  "rules": "Przeczytaj wskazówkę i wykonaj polecenie drugiej osoby.",
+  "practice": "1 runda próbna · Bez limitu czasu",
+  "progress": "Naprawy {count, number} / 2",
+  "wait": "Czekamy na oboje graczy",
+  "saved": "Maszyna uratowana!",
+  "read": "Przeczytaj na głos",
+  "setBanana": "Ustaw „Banan” na 7!",
+  "unplug": "Odłącz „Kurczak”!",
+  "control": "Twój panel",
+  "chicken": "Kurczak",
+  "banana": "Banan",
+  "connected": "Podłączony",
+  "off": "Odłączony",
+  "disconnect": "Odłącz",
+  "set": "Ustaw"
+}
