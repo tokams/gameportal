@@ -10,15 +10,19 @@ import { deflateSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 
-const hostname = 'gameportal.hereme.no';
+export function destination(environment) {
+  assert.ok(['dev', 'production'].includes(environment), 'Select Dev or Production');
+  const project = environment === 'dev' ? 'dev-gameportal' : 'gameportal';
+  return { project, hostname: project + '.hereme.no', base: '/home/dongjel/services/' + project,
+    branch: environment === 'dev' ? 'dev' : 'main' };
+}
 const root = fileURLToPath(new URL('../', import.meta.url));
-const base = '/home/dongjel/services/gameportal';
 const target = 'dongjel@46.251.249.110';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function request(path, options) {
   return new Promise((resolve, reject) => {
-    get({ hostname, path, ...options, signal: AbortSignal.timeout(10000) }, async response => {
+    get({ path, ...options, signal: AbortSignal.timeout(10000) }, async response => {
       try {
         const chunks = [];
         for await (const chunk of response) chunks.push(chunk);
@@ -30,9 +34,9 @@ function request(path, options) {
 
 function probeSocket(revision, options) {
   return new Promise((resolve, reject) => {
-    const target = options ? options.hostname + ':' + options.port : hostname;
+    const target = options.hostname + (options.port ? ':' + options.port : '');
     const socket = new WebSocket('wss://' + target + '/socket', {
-      ...options, origin: 'https://' + hostname, handshakeTimeout: 8000,
+      ...options, origin: 'https://' + (options.servername ?? options.hostname), handshakeTimeout: 8000,
     });
     const deadline = setTimeout(() => socket.terminate(), 10000);
     socket.on('error', reject);
@@ -97,7 +101,11 @@ export async function transact(command, args, options) {
   for await (const line of lines) {
     try {
       const message = JSON.parse(line);
-      await verifyPublic(message, options);
+      const hostname = destination(message.dev ? 'dev' : 'production').hostname;
+      const endpoint = options?.port
+        ? { ...options, servername: hostname, headers: { Host: hostname } }
+        : { hostname };
+      await verifyPublic(message, endpoint);
       console.log('Verified HTTPS', message.verify);
       child.stdin.write(message.verify + '\n');
     } catch (error) {
@@ -126,7 +134,8 @@ export function controllerCommand(directory, project, edge, ...args) {
     params.join(' ');
 }
 
-async function main([action, mode, key]) {
+async function main([action, mode, key, environment]) {
+  const { project, hostname, base, branch } = destination(environment);
   assert.ok(['bootstrap', 'promote', 'deploy', 'rollback', 'verify', 'recover'].includes(action));
   assert.ok(['plan', 'apply'].includes(mode));
   const upload = ['bootstrap', 'deploy'].includes(action);
@@ -134,13 +143,15 @@ async function main([action, mode, key]) {
   const revision = git('rev-parse', 'HEAD');
   assert.match(revision, /^[a-f0-9]{40}$/);
   const run = randomUUID().replaceAll('-', '');
-  console.log({ action, target, base, revision, hostname,
-    image: upload ? 'gameportal-web:' + revision : 'from relay release record',
+  const current = git('branch', '--show-current');
+  console.log({ action, environment, current, requiredBranch: upload ? branch : undefined, target, base, revision, hostname,
+    image: upload ? project + '-web:' + revision : 'from relay release record',
     directory: upload ? base + '/releases/' + revision + '-' + run : 'from relay release record',
     clean: !git('status', '--porcelain', '--untracked-files=all'),
     checks: 'SSH host key, relay identity, ingress, image ID, health, private HTTP, HTTPS after promotion' });
   if (mode === 'plan') return;
 
+  if (upload) assert.equal(current, branch, 'Deploy ' + environment + ' from ' + branch);
   assert.equal(git('status', '--porcelain', '--untracked-files=all'), '', 'Use a clean operator checkout');
   const ssh = ['-i', key, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
     '-o', 'UpdateHostKeys=no', '-o', 'ConnectTimeout=8', '-o', 'ServerAliveInterval=15',
@@ -158,7 +169,7 @@ async function main([action, mode, key]) {
       rmSync(temp, { recursive: true });
     }
   }
-  await transact('ssh.exe', [...ssh, target, guard + controllerCommand(base, 'gameportal', 'hereme_edge', ...args)]);
+  await transact('ssh.exe', [...ssh, target, guard + controllerCommand(base, project, 'hereme_edge', ...args)]);
   console.log('Completed', action);
 }
 

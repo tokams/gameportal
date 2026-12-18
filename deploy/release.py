@@ -15,8 +15,10 @@ def require(ok, message):
         raise RuntimeError(message)
 
 
-def docker(*args, timeout=120):
+def docker(*args, timeout=120, origin=None):
     env = {k: os.environ[k] for k in ("HOME", "PATH", "USER", "DOCKER_CONFIG") if k in os.environ}
+    if origin:
+        env["PORTAL_ORIGIN"] = origin
     return subprocess.run(["docker", "--host", "unix:///var/run/docker.sock", *args],
                           env=env, check=True, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, timeout=timeout, text=True).stdout.strip()
@@ -34,6 +36,8 @@ class Releases:
     def __init__(self, base, project, edge):
         self.base = base
         self.project = project
+        self.dev = project.startswith("dev-")
+        self.origin = "https://" + ("dev-" if self.dev else "") + "gameportal.hereme.no"
         self.edge = edge
         self.network = project + "_ingress"
         self.state = base / "releases.json"
@@ -68,13 +72,27 @@ class Releases:
         require((root / ".env").read_text() == "REVISION=" + release["revision"] + "\n" and
                 digest(root / "deploy/compose.yaml") == release["compose"], "Release definition changed")
         return docker("compose", "--env-file", root / ".env", "-p", self.project,
-                      "-f", root / "deploy/compose.yaml", *args, timeout=600 if args[0] == "build" else 120)
+                      "-f", root / "deploy/compose.yaml", *args, origin=self.origin, timeout=600 if args[0] == "build" else 120)
+
+    def tested_image(self, revision, checksum):
+        dev = Releases(self.base.with_name("dev-" + self.base.name), "dev-" + self.project, self.edge)
+        with (dev.base / "deploy.lock").open("r") as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            state = json.loads(dev.state.read_text())
+            active = state["active"]
+            require(state["public"] and not state["pending"] and active and
+                    active["revision"] == revision and active["archive"] == checksum,
+                    "Production requires the exact active, public dev release")
+            dev.ingress(False)
+            dev.verify(active, True)
+            return active["image"]
 
     def prepare(self, revision, run, checksum):
         require(re.fullmatch("[0-9a-f]{40}", revision) and re.fullmatch("[0-9a-f]{32}", run),
                 "Invalid release identity")
         archive = self.base / (run + ".tar.gz")
         require(digest(archive) == checksum, "Archive checksum mismatch")
+        tested = None if self.dev else self.tested_image(revision, checksum)
         root = self.base / "releases" / (revision + "-" + run)
         root.mkdir(parents=True)
         subprocess.run(["tar", "-xzf", archive, "-C", root], check=True, umask=0o022, timeout=60)
@@ -87,8 +105,12 @@ class Releases:
                               **{"/" + file.name: digest(file) for file in (root / "public").glob("*.js")}})
         self.compose(release, "config", "--quiet")
         if tag not in docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").splitlines():
-            self.compose(release, "build", "web")
+            if tested:
+                docker("tag", tested, tag)
+            else:
+                self.compose(release, "build", "web")
         image = inspect("image", tag)
+        require(not tested or image["Id"] == tested, "Production tag differs from tested image")
         require(image["Config"]["Labels"].get("org.opencontainers.image.revision") == revision,
                 "Image revision mismatch")
         return dict(release, image=image["Id"])
@@ -107,14 +129,14 @@ class Releases:
 
         def fetch(path):
             return docker("run", "--rm", "--network", self.network, "--entrypoint", "wget",
-                          release["image"], "-T", "5", "-qO-", "http://gameportal-web:8080" + path, timeout=20)
+                          release["image"], "-T", "5", "-qO-", "http://" + self.project + "-web:8080" + path, timeout=20)
 
         require(json.loads(fetch("/ready")) == dict(service="gameportal", revision=release["revision"]),
                 "Private readiness mismatch")
         require(fetch("/") == (Path(release["directory"]) / "public/index.html").read_text().strip(),
                 "Private catalog mismatch")
         if public:
-            print(json.dumps(dict(verify=release["revision"], files=release["files"])), flush=True)
+            print(json.dumps(dict(verify=release["revision"], dev=self.dev, files=release["files"])), flush=True)
             require(select.select([sys.stdin], [], [], 60)[0] and sys.stdin.readline().strip() == release["revision"],
                     "Public verification failed or operator disconnected")
 

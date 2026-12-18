@@ -8,14 +8,15 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { archive, controllerCommand, transact } from '../deploy/operator.mjs';
 
-const project = 'gptest' + randomUUID().replaceAll('-', '').slice(0, 12);
+const prod = 'gptest' + randomUUID().replaceAll('-', '').slice(0, 12);
+const project = 'dev-' + prod;
 const edge = project + '_edge';
 const controller = project + '_controller';
 const network = project + '_ingress';
 const host = 'gameportal.hereme.no';
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', timeout: 180000 }).trim();
 const exec = (...args) => docker('exec', controller, ...args);
-const state = () => JSON.parse(exec('cat', '/work/releases.json'));
+const state = (name = project) => JSON.parse(exec('cat', '/work/' + name + '/releases.json'));
 
 test('private start, HTTPS promotion, A to B to A and automatic recovery', { timeout: 420000 }, async () => {
   assert.ok(!process.env.DOCKER_HOST);
@@ -23,8 +24,13 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
   const dir = mkdtempSync(join(tmpdir(), project));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
   let tls;
-  const command = (...args) => controllerCommand('/work', project, edge, ...args);
+  const command = (...args) => controllerCommand('/work/' + project, project, edge, ...args);
   const invoke = (...args) => transact('docker', ['exec', '-i', controller, 'sh', '-ec', command(...args)], tls);
+  const production = (action, upload = []) => {
+    if (upload.length) docker('cp', join(dir, upload[1] + '.tar.gz'), controller + ':/work/' + prod + '/');
+    return transact('docker', ['exec', '-i', controller, 'sh', '-ec',
+      controllerCommand('/work/' + prod, prod, edge, action, ...upload)], tls);
+  };
   const sources = ['public', 'deploy', 'games', 'server', 'package.json', 'package-lock.json', 'tsconfig.json', 'Dockerfile', '.dockerignore'];
   function upload(label) {
     const file = join(dir, 'public/index.html');
@@ -36,7 +42,7 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     const run = randomUUID().replaceAll('-', '');
     const tar = join(dir, run + '.tar.gz');
     const hash = archive(dir, revision, tar);
-    docker('cp', tar, controller + ':/work/' + run + '.tar.gz');
+    docker('cp', tar, controller + ':/work/' + project + '/' + run + '.tar.gz');
     return [revision, run, hash];
   }
 
@@ -49,6 +55,7 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     docker('build', '-t', controller, '-f', 'tests/controller.Dockerfile', 'tests');
     docker('run', '-d', '--name', controller, '--network', 'none',
       '-v', '/var/run/docker.sock:/var/run/docker.sock', '-w', '/work', controller, 'sleep', '600');
+    exec('mkdir', project, prod);
     const a = upload('A');
     await assert.rejects(invoke('bootstrap', a[0], a[1], '0'.repeat(64)), /transaction failed/);
     await invoke('bootstrap', ...a);
@@ -56,9 +63,10 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     assert.equal(original.revision, a[0]);
     assert.equal(state().public, false);
 
+    await assert.rejects(production('bootstrap', a), /transaction failed/);
     // Only this disposable Caddy instance publishes a loopback port.
     writeFileSync(join(dir, 'Caddyfile'), '{\n local_certs\n}\n' + host +
-      ' {\n reverse_proxy gameportal-web:8080\n}\n');
+      ' {\n reverse_proxy ' + prod + '-web:8080\n}\ndev-' + host + ' {\n reverse_proxy ' + project + '-web:8080\n}\n');
     docker('create', '--name', edge, '-p', '127.0.0.1::443',
       '--label', 'com.docker.compose.project=' + edge, '--label', 'com.docker.compose.service=edge',
       'caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0');
@@ -71,12 +79,20 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
       servername: host, headers: { Host: host }, ca: docker('exec', edge, 'cat', cert) };
     await invoke('promote');
     assert.equal(state().public, true);
+    await production('bootstrap', a);
+    docker('network', 'connect', prod + '_ingress', edge);
+    await production('promote');
+    assert.equal(state(prod).active.image, original.image);
     // A competing operator must fail without replacing the verified container.
     assert.throws(() => exec('python3', '-c',
-      "import fcntl,os,sys; f=open('deploy.lock','a'); fcntl.flock(f,fcntl.LOCK_EX); os.set_inheritable(f.fileno(),True); os.execl('/bin/sh','sh','-c',sys.argv[1])",
+      "import fcntl,os,sys; f=open('" + project + "/deploy.lock','a'); fcntl.flock(f,fcntl.LOCK_EX); os.set_inheritable(f.fileno(),True); os.execl('/bin/sh','sh','-c',sys.argv[1])",
       command('verify')), /BlockingIOError/);
     const b = upload('B');
+    await assert.rejects(production('deploy', b), /transaction failed/);
+    assert.equal(state(prod).active.revision, a[0]);
     await invoke('deploy', ...b);
+    await production('deploy', b);
+    assert.equal(state(prod).active.image, state().active.image);
     assert.equal(state().active.revision, b[0]);
     docker('tag', original.tag, project + '-web:preserved');
     docker('tag', state().active.image, original.tag);
@@ -87,6 +103,9 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     await invoke('rollback');
     assert.deepEqual(state().active, original);
 
+    await production('verify');
+    assert.equal(state(prod).active.revision, b[0]);
+    await production('rollback');
     // Disconnect after private cutover. No public ACK for B or for recovery to A.
     assert.throws(() => execFileSync('docker', ['exec', controller, 'sh', '-ec', command('rollback')],
       { stdio: 'pipe', timeout: 150000 }), /operator disconnected/);
@@ -114,13 +133,15 @@ test('private start, HTTPS promotion, A to B to A and automatic recovery', { tim
     }
     await invoke('verify');
   } finally {
-    const ids = docker('ps', '-aq', '--filter', 'label=com.docker.compose.project=' + project);
-    if (ids) docker('rm', '-f', ...ids.split(/\s+/));
+    for (const name of [prod, project]) {
+      const ids = docker('ps', '-aq', '--filter', 'label=com.docker.compose.project=' + name);
+      if (ids) docker('rm', '-f', ...ids.split(/\s+/));
+    }
     const names = docker('ps', '-a', '--format', '{{.Names}}').split(/\r?\n/);
     for (const name of [edge, controller]) if (names.includes(name)) docker('rm', '-fv', name);
-    if (docker('network', 'ls', '--format', '{{.Name}}').split(/\r?\n/).includes(network)) docker('network', 'rm', network);
+    for (const network of [prod + '_ingress', project + '_ingress']) if (docker('network', 'ls', '--format', '{{.Name}}').split(/\r?\n/).includes(network)) docker('network', 'rm', network);
     const images = docker('image', 'ls', '--format', '{{.Repository}}:{{.Tag}}').split(/\r?\n/)
-      .filter(s => s.startsWith(project + '-web:') || s === controller + ':latest');
+      .filter(s => s.startsWith(project + '-web:') || s.startsWith(prod + '-web:') || s === controller + ':latest');
     if (images.length) docker('image', 'rm', ...images);
     rmSync(dir, { recursive: true });
   }

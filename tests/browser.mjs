@@ -35,10 +35,11 @@ test('hinted input preserves diacritics and punctuation and enforces pasted word
   assert.equal(hintValue("it's","__’_",'en',true).complete,true);
   assert.equal(hintValue('wrong!','_____','en'),null);
 });
-const live=process.env.GAMEPORTAL_LIVE==='yes';
+const live=process.env.GAMEPORTAL_LIVE;
+if (live) assert.ok(['dev','yes'].includes(live), 'Use dev or yes for live checks');
 for (const [lang,hints] of [['en',false],['pl',true],['pl',false],['en',true]]) {
 test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hints='+hints, {timeout:90000}, async t => {
-  const origin = live?'https://gameportal.hereme.no':'http://127.0.0.1:18095';
+  const origin = live==='dev'?'https://dev-gameportal.hereme.no':live?'https://gameportal.hereme.no':'http://127.0.0.1:18095';
   const server = !live && createPortal(origin, 'browser-test',games).listen(18095, '127.0.0.1');
   const browser = await chromium.launch({channel:'chrome'});
   t.after(async () => { await browser.close(); if(server) server.close(); });
