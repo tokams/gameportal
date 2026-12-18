@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a loopback-only server with automatic restarts for fast local edits and a focused Race test command. Stock physics karts now reach 100 km/h on the opening straight. The original path benchmark and existing saved tunes keep their settings.
+
 - Localized the dev demo as Race / Wyścigi and added it to the empty standalone TV shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
 
 - Added [Fjord Run](docs/runbooks/releases.md#fjord-run-on-dev) on dev and loopback. Compare eight local karts in single and split WebGL views with a shared resolution, D-pad controls and a frame timing report. Normal portal sessions load no benchmark assets.

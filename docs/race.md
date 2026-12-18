@@ -4,6 +4,8 @@ Use [the local links and controls](../README.md#race--wyścigi-on-dev-and-loopba
 
 ## Try the same corner
 
+Run `npm.cmd run local` and open [the playground](http://127.0.0.1:8080/fjord-run/playground) on the same PC. The three stock presets use 2,500 N of engine force and reach **100 km/h** on the opening straight. The engine limits thrust at that speed. Slopes and impacts can still push the kart faster. Grass, added drag or a weaker engine can reduce the achievable speed. Saved setups keep their original engine force. Press **B** in solo or choose **Restore preset** for the new stock values.
+
 1. Open **Physics playground**. B is the initial baseline. On subsequent visits check for a saved tune. Selecting a preset restores its built-in values. Use B, A, C, then try your two favorites in reverse order.
 2. Let the kart run straight past the two yellow brake marks into the grass. Hold Down until stopped. Release, press Down again to reverse, then turn back onto the road. The remote can steer with automatic throttle. Use the keyboard to steer while braking or reversing.
 3. Retry with Up or R. Take the right bend, catch the slower kart and try an offset bump. The cyan strip reduces grip. The angled wall is on the right. The striped ramp is on the left with a bypass on the right. Observe the landing. Compare entry, mid-corner corrections and power on exit separately.
@@ -20,9 +22,9 @@ The playground stores one explicit save under `gameportal.race.tune` with schema
 - `simulation.js` supplies driver or automatic inputs to one world at 60 Hz. Each view reads the same interpolated poses, steering, suspension and damped camera heading. Automatic drivers steer toward a look-ahead target. Projection onto the route estimates progress without constraining the body. `scene.js` shares the pixel art and one WebGL drawing buffer. `hud.js` uses a separate 640 × 360 layer.
 - Each timed workload starts from the same eight grid slots for both camera counts. The physics benchmark always uses stock B. Each pass has 4 seconds of warmup and 30 seconds of full callback intervals. FPS is count divided by elapsed seconds. The report also gives p95 interval, percentage over 40 ms, p95 step duration and simulation milliseconds discarded above the 250 ms catch-up cap. Step and discarded-time pairs are single then split. Interrupting discards both rows.
 
-Run `npm.cmd test` for contacts, grip, collisions, landing, progress, recovery and deterministic replay. Run `npm.cmd run test:browser` for the portal and real desktop comparisons in sequence. A desktop SwiftShader run or accelerated simulation cannot establish TV frame rate, remote feel or thermal stability. Record those on the physical device using the [release checklist](runbooks/releases.md#fjord-run-on-dev).
+Run `npm.cmd run test:race` for speed, contacts, grip, collisions, landing, progress, recovery, deterministic replay and asset access. Run `npm.cmd run test:browser` for the portal and real desktop comparisons in sequence. A desktop SwiftShader run or accelerated simulation cannot establish TV frame rate, remote feel or thermal stability. Record those on the physical device using the [release checklist](runbooks/releases.md#fjord-run-on-dev).
 
-## Desktop comparison on 18 December 2026
+## Desktop comparison on 18 December 2026 before the speed increase
 
 Windows, Chrome 159.0.8154.60, SwiftShader, WebGL 2. Both workloads used eight karts at 480 × 270 total. Each cell lists the first run and the repeat in that order. Times are milliseconds. Both runs used the same simulation and renderer settings. The desktop was also in use for development during the repeat.
 

@@ -3,6 +3,7 @@
 import {clamp} from './track.js';
 
 export const dt=1/60;
+const topSpeed=100/3.6; // 100 km/h in metres per second
 const sin=Math.sin, cos=Math.cos;
 const wheels=[[-.801,-.785],[.801,-.785],[-.844,.795],[.844,.795]];
 const vec=(x,y,z)=>({x,y,z});
@@ -68,6 +69,9 @@ export function createVehicles(R,road,tune,grid) {
     const origin=body.translation(),q=body.rotation();
     const {right,up,forward}=axes(q);
     const speed=dot(body.linvel(),forward);
+    // Govern engine thrust through the tires. A downhill or an impact can
+    // still carry the chassis faster, and airborne wheels supply no force.
+    const forceToLimit=tune.mass*(topSpeed-speed)/dt;
     const target=input.steer*tune.angle/(1+Math.abs(speed)*tune.sensitivity);
     const change=(input.steer?tune.steerRate:tune.returnRate)*dt;
     car.steer+=clamp(target-car.steer,-change,change);
@@ -106,10 +110,11 @@ export function createVehicles(R,road,tune,grid) {
       car.slip=Math.max(car.slip,Math.abs(slip));
       const tire=i<2?tune.front:tune.rear;
       const cornering=clamp(-slip*tune.mass*4,-1.55*load,1.55*load)*tire*grip;
-      let traction=input.throttle*tune.engine*Math.max(0,1-speed/36);
+      const resistance=v*Math.abs(v)*drag+v*6;
+      let traction=Math.min(input.throttle*tune.engine,Math.max(0,forceToLimit+resistance));
       if(input.reverse) traction=-tune.engine*clamp((tune.reverse+speed)/1.2,-1,1);
       if(input.brake) traction=clamp((along.y*tune.gravity-v*25)*tune.mass,-tune.brake,tune.brake);
-      const driveForce=clamp((traction-v*Math.abs(v)*drag-v*6)/4,-load*grip*1.5,load*grip*1.5);
+      const driveForce=clamp((traction-resistance)/4,-load*grip*1.5,load*grip*1.5);
       const force=add(scale(normal,load),add(scale(side,cornering),scale(along,driveForce)));
       body.addForceAtPoint(force,point,true);
     }

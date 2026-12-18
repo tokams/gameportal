@@ -18,8 +18,38 @@ function world(t,grid,road=circuit,tune=presets.B) {
   return sim;
 }
 
+const flat={surfaces:{asphalt:[[[-50,0,50],[50,0,50],[50,0,-350],[-50,0,-350]]]}};
+
+test('stock drive reaches and holds 100 km/h on asphalt while external momentum can exceed it',t=>{
+  const w=world(t,[{x:0,y:0,z:0,rot:0},{x:6,y:0,z:0,rot:0,speed:32}],flat);
+  const [,fast]=w.step([gas,gas]);
+  assert.ok(fast.speed>30 && fast.speed<32);
+  let car;
+  for(let i=1;i<=600;i++){
+    [car]=w.step([gas,gas]);
+    assert.ok(car.speed*3.6<100.1);
+    if(i>=300) assert.ok(car.speed*3.6>99.9);
+  }
+  assert.ok(w.step([coast,coast])[0].speed<car.speed);
+});
+
+test('both drivers can reach 100 km/h on the opening straight with each preset',t=>{
+  const sim=new Simulation(R,true);
+  t.after(()=>sim.dispose());
+  const keys=new Set(['KeyW']);
+  for(const tune of Object.values(presets)){
+    sim.tune=tune;
+    sim.reset(false,2);
+    const peaks=[0,0];
+    for(let i=0;i<150;i++){
+      sim.step(keys,2);
+      for(const car of sim.current) peaks[car.id]=Math.max(peaks[car.id],car.speed*3.6);
+    }
+    for(const peak of peaks) assert.equal(Math.round(peak),100);
+  }
+});
+
 test('four independent contacts accelerate on flat ground and distinguish drag from grip',t=>{
-  const flat={surfaces:{asphalt:[[[-50,0,50],[50,0,50],[50,0,-50],[-50,0,-50]]]}};
   const sim=world(t,[{x:0,y:0,z:0,rot:0}],flat);
   let car;
   for(let i=0;i<60;i++) [car]=sim.step([gas]);
@@ -65,10 +95,18 @@ test('miss the bend, brake, reverse on fresh press, rejoin and retry without sav
   race.press('ArrowDown');
   assert.ok(run(50).speed< -4);
   race.press('ArrowLeft');
-  run(100);
+  // The faster approach carries us farther into the runoff. Turn back
+  // toward the track, then check the crossing instead of a specific tick.
+  for(let i=0;i<180 && sim.current[0].yaw<Math.PI/2;i++) run(1);
   race.release();
-  const rejoined=run(225);
-  assert.ok(Math.abs(rejoined.x)<3 && rejoined.speed>10 && !rejoined.recovery);
+  let rejoined;
+  for(let i=0;i<300;i++){
+    rejoined=run(1);
+    assert.equal(rejoined.recovery,0);
+    if(Math.abs(rejoined.x)<3) break;
+  }
+  assert.deepEqual(rejoined.contacts,Array(4).fill('asphalt'));
+  assert.ok(Math.abs(rejoined.x)<3 && rejoined.speed>10);
   race.press('ArrowRight');
   for(const key of ['ArrowUp','KeyR','KeyR']) {
     race.press(key);
