@@ -37,10 +37,11 @@ $env:PORTAL_ORIGIN = "http://127.0.0.1:8080"
 npm.cmd start
 ```
 
-To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=yes` only for `node --test tests/browser.mjs`. The live test creates temporary sessions on the public site. The default suite uses loopback.
+To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production only for `node --test tests/browser.mjs`. The live test creates temporary sessions on the public site. The default suite uses loopback.
 
 ## Layout
 
+- `wrapper/` builds the [standalone Android TV app](wrapper/README.md) for the hosted display. Its signed APK is released separately.
 - `server/main.ts` serves the public files, validated catalogs, readiness and the origin-checked WebSocket endpoint.
 - `server/room.ts` owns display sessions, invitations, seats, locale, settings, consent and game transitions.
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
@@ -50,4 +51,4 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 
 ## Operations
 
-See [ADR 0004](docs/adr/0004-display-sessions.md) and the [release runbook](docs/runbooks/releases.md). One Node process holds the sessions in memory. The existing HerEme gateway needs no changes.
+See [ADR 0004](docs/adr/0004-display-sessions.md) and the [release runbook](docs/runbooks/releases.md). One Node process holds the sessions in memory. Dev and production have independent sessions. See [ADR 0006](docs/adr/0006-release-environments.md) for promotion requirements.

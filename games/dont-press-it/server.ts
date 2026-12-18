@@ -3,7 +3,7 @@ import type { Game, Player, Match, Effect, Result } from '../../server/module.ts
 
 const repair=z.discriminatedUnion('type',[
   z.strictObject({type:z.literal('disconnect')}),
-  z.strictObject({type:z.literal('turn'),step:z.union([z.literal(-1),z.literal(1)])}),
+  z.strictObject({type:z.literal('turn'),seq:z.int().positive(),step:z.union([z.literal(-1),z.literal(1)])}),
   z.strictObject({type:z.literal('set')})
 ]);
 
@@ -12,6 +12,7 @@ class Practice implements Match {
   private chicken=false;
   private banana=false;
   private dial=4;
+  private sequence=0;
   private until?:number;
 
   constructor(players:Player[]) { this.players=players; }
@@ -35,7 +36,7 @@ class Practice implements Match {
     if(state.phase!=='play') return state;
     return id===this.players[0].id
       ? {...state,control:'chicken',locked:this.chicken,checked:this.banana}
-      : {...state,control:'banana',locked:this.banana,checked:this.chicken,dial:this.dial};
+      : {...state,control:'banana',locked:this.banana,checked:this.chicken,dial:this.dial,sequence:this.sequence};
   }
   handleAction(id:string,raw:unknown):Effect {
     if(this.until!==undefined || this.finished) return;
@@ -48,6 +49,8 @@ class Practice implements Match {
     } else {
       if(id!==this.players[1].id || this.banana) return;
       if(action.type==='turn') {
+        if(action.seq<=this.sequence) return;
+        this.sequence=action.seq;
         const value=this.dial+action.step;
         if(value<0 || value>9) return;
         this.dial=value;

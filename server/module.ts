@@ -11,6 +11,8 @@ export interface Match {
   publicView(now:number):object;
   playerView(id:string, now:number):object;
   handleAction(id:string, action:unknown, now:number):Effect;
+  // Return true only when the remaining players can continue this match.
+  depart?(ids:Set<string>):boolean;
   dispose():void;
 }
 

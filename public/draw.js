@@ -15,7 +15,7 @@ export function warnings(v,t,button) {
   return `
     ${!v.available?`<em>${t('draw.empty')}</em>`:''}
     ${short?`<em>${t('draw.short')}</em>`:''}
-    ${short && host?button('more',t('draw.more',{count:v.players.length})):''}
+    ${short && v.host?button('more',t('draw.more',{count:v.players.length})):''}
     ${s.adult?`<strong class="warning">${t('draw.adultInfo')}</strong>
       ${host?'':v.consent?t('draw.agreed'):button('yes',t('draw.consent'),'primary')+button('no',t('draw.family'))}`:''}
   `;
@@ -83,7 +83,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     if(v.phase==='scores') return `<section class="center scores">
       <h2 class="eyebrow">${t('draw.finish')}</h2><h1>${v.ranking.length===2?t('draw.solved',{count:v.solved,total:v.total}):t('draw.final')}</h1>
       <ol>${v.ranking.map(p=>`<li><span>${p.rank}. ${p.name}</span><b>${p.score}</b></li>`).join('')}</ol>
-      ${host?`<nav>${button('start',t('again'),'primary',!v.canStart)}${back}${games}</nav>`:t('watch')}</section>`;
+      ${v.host?`<nav>${button('start',t('again'),'primary',!v.canStart)}${back}${games}</nav>`:t('watch')}</section>`;
     if(v.phase==='paused') return `<section class="center"><h2>${t('draw.pause')}</h2>
       <h1>${!v.displayOnline?t('tvAway'):t('draw.paused',{name:v.missing})}</h1><time></time></section>`;
     if(v.phase==='offer') return artist?`<section class="center offer">${identity}
@@ -149,7 +149,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     event(packet) {
       if(packet.round!==view.round) return;
       if(packet.type==='offer' && view.phase==='offer' && packet.offer>view.offer) render({...view,...packet});
-      if(packet.type==='ink') controller?.receive?.(packet);
+      if(packet.type==='ink' && controller?.receive?.(packet)===false) action('sync');
       if(packet.type==='feedback') controller?.feedback?.(packet);
     },
     offline(){interrupted=true;controller?.offline?.()},

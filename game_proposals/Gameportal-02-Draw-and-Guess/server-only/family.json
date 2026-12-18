@@ -1,0 +1,3412 @@
+[
+  {
+    "id": "dg-0001",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cat",
+      "pl": "kot"
+    }
+  },
+  {
+    "id": "dg-0002",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dog",
+      "pl": "pies"
+    }
+  },
+  {
+    "id": "dg-0003",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fish",
+      "pl": "ryba"
+    }
+  },
+  {
+    "id": "dg-0004",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "duck",
+      "pl": "kaczka"
+    }
+  },
+  {
+    "id": "dg-0005",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "frog",
+      "pl": "żaba"
+    }
+  },
+  {
+    "id": "dg-0006",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "snail",
+      "pl": "ślimak"
+    }
+  },
+  {
+    "id": "dg-0007",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "crab",
+      "pl": "krab"
+    }
+  },
+  {
+    "id": "dg-0008",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "shark",
+      "pl": "rekin"
+    }
+  },
+  {
+    "id": "dg-0009",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "whale",
+      "pl": "wieloryb"
+    }
+  },
+  {
+    "id": "dg-0010",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "snake",
+      "pl": "wąż"
+    }
+  },
+  {
+    "id": "dg-0011",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "rabbit",
+      "pl": "królik"
+    }
+  },
+  {
+    "id": "dg-0012",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "owl",
+      "pl": "sowa"
+    }
+  },
+  {
+    "id": "dg-0013",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bee",
+      "pl": "pszczoła"
+    }
+  },
+  {
+    "id": "dg-0014",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "spider",
+      "pl": "pająk"
+    }
+  },
+  {
+    "id": "dg-0015",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "elephant",
+      "pl": "słoń"
+    }
+  },
+  {
+    "id": "dg-0016",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "penguin",
+      "pl": "pingwin"
+    }
+  },
+  {
+    "id": "dg-0017",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "giraffe",
+      "pl": "żyrafa"
+    }
+  },
+  {
+    "id": "dg-0018",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "turtle",
+      "pl": "żółw"
+    }
+  },
+  {
+    "id": "dg-0019",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "horse",
+      "pl": "koń"
+    }
+  },
+  {
+    "id": "dg-0020",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "butterfly",
+      "pl": "motyl"
+    }
+  },
+  {
+    "id": "dg-0021",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "table",
+      "pl": "stół"
+    }
+  },
+  {
+    "id": "dg-0022",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "chair",
+      "pl": "krzesło"
+    }
+  },
+  {
+    "id": "dg-0023",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bed",
+      "pl": "łóżko"
+    }
+  },
+  {
+    "id": "dg-0024",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "lamp",
+      "pl": "lampa"
+    }
+  },
+  {
+    "id": "dg-0025",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "clock",
+      "pl": "zegar"
+    }
+  },
+  {
+    "id": "dg-0026",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "door",
+      "pl": "drzwi"
+    }
+  },
+  {
+    "id": "dg-0027",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "window",
+      "pl": "okno"
+    }
+  },
+  {
+    "id": "dg-0028",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sofa",
+      "pl": "kanapa"
+    }
+  },
+  {
+    "id": "dg-0029",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "mirror",
+      "pl": "lustro"
+    }
+  },
+  {
+    "id": "dg-0030",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "pillow",
+      "pl": "poduszka"
+    }
+  },
+  {
+    "id": "dg-0031",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cup",
+      "pl": "filiżanka"
+    }
+  },
+  {
+    "id": "dg-0032",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fork",
+      "pl": "widelec"
+    }
+  },
+  {
+    "id": "dg-0033",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "spoon",
+      "pl": "łyżka"
+    }
+  },
+  {
+    "id": "dg-0034",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bottle",
+      "pl": "butelka"
+    }
+  },
+  {
+    "id": "dg-0035",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "teapot",
+      "pl": "czajniczek"
+    }
+  },
+  {
+    "id": "dg-0036",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "key",
+      "pl": "klucz"
+    }
+  },
+  {
+    "id": "dg-0037",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "candle",
+      "pl": "świeca"
+    }
+  },
+  {
+    "id": "dg-0038",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "book",
+      "pl": "książka"
+    }
+  },
+  {
+    "id": "dg-0039",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "pencil",
+      "pl": "ołówek"
+    }
+  },
+  {
+    "id": "dg-0040",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "scissors",
+      "pl": "nożyczki"
+    }
+  },
+  {
+    "id": "dg-0041",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "apple",
+      "pl": "jabłko"
+    }
+  },
+  {
+    "id": "dg-0042",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "banana",
+      "pl": "banan"
+    }
+  },
+  {
+    "id": "dg-0043",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cherry",
+      "pl": "wiśnia"
+    }
+  },
+  {
+    "id": "dg-0044",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "grapes",
+      "pl": "winogrona"
+    }
+  },
+  {
+    "id": "dg-0045",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "pear",
+      "pl": "gruszka"
+    }
+  },
+  {
+    "id": "dg-0046",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "carrot",
+      "pl": "marchewka"
+    }
+  },
+  {
+    "id": "dg-0047",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "pizza",
+      "pl": "pizza"
+    }
+  },
+  {
+    "id": "dg-0048",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cake",
+      "pl": "tort"
+    }
+  },
+  {
+    "id": "dg-0049",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "burger",
+      "pl": "hamburger"
+    }
+  },
+  {
+    "id": "dg-0050",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "donut",
+      "pl": "pączek"
+    }
+  },
+  {
+    "id": "dg-0051",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sun",
+      "pl": "słońce"
+    }
+  },
+  {
+    "id": "dg-0052",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "moon",
+      "pl": "księżyc"
+    }
+  },
+  {
+    "id": "dg-0053",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "star",
+      "pl": "gwiazda"
+    }
+  },
+  {
+    "id": "dg-0054",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cloud",
+      "pl": "chmura"
+    }
+  },
+  {
+    "id": "dg-0055",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "rainbow",
+      "pl": "tęcza"
+    }
+  },
+  {
+    "id": "dg-0056",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "tree",
+      "pl": "drzewo"
+    }
+  },
+  {
+    "id": "dg-0057",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "flower",
+      "pl": "kwiat"
+    }
+  },
+  {
+    "id": "dg-0058",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "leaf",
+      "pl": "liść"
+    }
+  },
+  {
+    "id": "dg-0059",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "mountain",
+      "pl": "góra"
+    }
+  },
+  {
+    "id": "dg-0060",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "volcano",
+      "pl": "wulkan"
+    }
+  },
+  {
+    "id": "dg-0061",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "car",
+      "pl": "samochód"
+    }
+  },
+  {
+    "id": "dg-0062",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bus",
+      "pl": "autobus"
+    }
+  },
+  {
+    "id": "dg-0063",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "train",
+      "pl": "pociąg"
+    }
+  },
+  {
+    "id": "dg-0064",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "boat",
+      "pl": "łódka"
+    }
+  },
+  {
+    "id": "dg-0065",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bicycle",
+      "pl": "rower"
+    }
+  },
+  {
+    "id": "dg-0066",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "rocket",
+      "pl": "rakieta"
+    }
+  },
+  {
+    "id": "dg-0067",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "airplane",
+      "pl": "samolot"
+    }
+  },
+  {
+    "id": "dg-0068",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "helicopter",
+      "pl": "helikopter"
+    }
+  },
+  {
+    "id": "dg-0069",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "truck",
+      "pl": "ciężarówka"
+    }
+  },
+  {
+    "id": "dg-0070",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "tractor",
+      "pl": "traktor"
+    }
+  },
+  {
+    "id": "dg-0071",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "house",
+      "pl": "dom"
+    }
+  },
+  {
+    "id": "dg-0072",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "castle",
+      "pl": "zamek"
+    }
+  },
+  {
+    "id": "dg-0073",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "tent",
+      "pl": "namiot"
+    }
+  },
+  {
+    "id": "dg-0074",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "bridge",
+      "pl": "most"
+    }
+  },
+  {
+    "id": "dg-0075",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "tower",
+      "pl": "wieża"
+    }
+  },
+  {
+    "id": "dg-0076",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "lighthouse",
+      "pl": "latarnia morska"
+    }
+  },
+  {
+    "id": "dg-0077",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "igloo",
+      "pl": "igloo"
+    }
+  },
+  {
+    "id": "dg-0078",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "windmill",
+      "pl": "wiatrak"
+    }
+  },
+  {
+    "id": "dg-0079",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fence",
+      "pl": "płot"
+    }
+  },
+  {
+    "id": "dg-0080",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "ladder",
+      "pl": "drabina"
+    }
+  },
+  {
+    "id": "dg-0081",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "hat",
+      "pl": "kapelusz"
+    }
+  },
+  {
+    "id": "dg-0082",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "shoe",
+      "pl": "but"
+    }
+  },
+  {
+    "id": "dg-0083",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sock",
+      "pl": "skarpetka"
+    }
+  },
+  {
+    "id": "dg-0084",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "shirt",
+      "pl": "koszula"
+    }
+  },
+  {
+    "id": "dg-0085",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dress",
+      "pl": "sukienka"
+    }
+  },
+  {
+    "id": "dg-0086",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "crown",
+      "pl": "korona"
+    }
+  },
+  {
+    "id": "dg-0087",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "glasses",
+      "pl": "okulary"
+    }
+  },
+  {
+    "id": "dg-0088",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "umbrella",
+      "pl": "parasol"
+    }
+  },
+  {
+    "id": "dg-0089",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "watch",
+      "pl": "zegarek"
+    }
+  },
+  {
+    "id": "dg-0090",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "backpack",
+      "pl": "plecak"
+    }
+  },
+  {
+    "id": "dg-0091",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "ball",
+      "pl": "piłka"
+    }
+  },
+  {
+    "id": "dg-0092",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "kite",
+      "pl": "latawiec"
+    }
+  },
+  {
+    "id": "dg-0093",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "balloon",
+      "pl": "balon"
+    }
+  },
+  {
+    "id": "dg-0094",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "guitar",
+      "pl": "gitara"
+    }
+  },
+  {
+    "id": "dg-0095",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "drum",
+      "pl": "bęben"
+    }
+  },
+  {
+    "id": "dg-0096",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "camera",
+      "pl": "aparat fotograficzny"
+    }
+  },
+  {
+    "id": "dg-0097",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "robot",
+      "pl": "robot"
+    }
+  },
+  {
+    "id": "dg-0098",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "snowman",
+      "pl": "bałwan"
+    }
+  },
+  {
+    "id": "dg-0099",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "ghost",
+      "pl": "duch"
+    }
+  },
+  {
+    "id": "dg-0100",
+    "category": "noun",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sword",
+      "pl": "miecz"
+    }
+  },
+  {
+    "id": "dg-0101",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "anchor",
+      "pl": "kotwica"
+    }
+  },
+  {
+    "id": "dg-0102",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "parachute",
+      "pl": "spadochron"
+    }
+  },
+  {
+    "id": "dg-0103",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "corkscrew",
+      "pl": "korkociąg"
+    }
+  },
+  {
+    "id": "dg-0104",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "suitcase",
+      "pl": "walizka"
+    }
+  },
+  {
+    "id": "dg-0105",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "broom",
+      "pl": "miotła"
+    }
+  },
+  {
+    "id": "dg-0106",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "microscope",
+      "pl": "mikroskop"
+    }
+  },
+  {
+    "id": "dg-0107",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "telescope",
+      "pl": "teleskop"
+    }
+  },
+  {
+    "id": "dg-0108",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "headphones",
+      "pl": "słuchawki"
+    }
+  },
+  {
+    "id": "dg-0109",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "lawn mower",
+      "pl": "kosiarka"
+    }
+  },
+  {
+    "id": "dg-0110",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "motorcycle",
+      "pl": "motocykl"
+    }
+  },
+  {
+    "id": "dg-0111",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "submarine",
+      "pl": "łódź podwodna"
+    }
+  },
+  {
+    "id": "dg-0112",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "binoculars",
+      "pl": "lornetka"
+    }
+  },
+  {
+    "id": "dg-0113",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "compass",
+      "pl": "kompas"
+    }
+  },
+  {
+    "id": "dg-0114",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "waterfall",
+      "pl": "wodospad"
+    }
+  },
+  {
+    "id": "dg-0115",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "peacock",
+      "pl": "paw"
+    }
+  },
+  {
+    "id": "dg-0116",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "scorpion",
+      "pl": "skorpion"
+    }
+  },
+  {
+    "id": "dg-0117",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "seahorse",
+      "pl": "konik morski"
+    }
+  },
+  {
+    "id": "dg-0118",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "jellyfish",
+      "pl": "meduza"
+    }
+  },
+  {
+    "id": "dg-0119",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "porcupine",
+      "pl": "jeżozwierz"
+    }
+  },
+  {
+    "id": "dg-0120",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "crane",
+      "pl": "dźwig"
+    }
+  },
+  {
+    "id": "dg-0121",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "pyramid",
+      "pl": "piramida"
+    }
+  },
+  {
+    "id": "dg-0122",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "fountain",
+      "pl": "fontanna"
+    }
+  },
+  {
+    "id": "dg-0123",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "carousel",
+      "pl": "karuzela"
+    }
+  },
+  {
+    "id": "dg-0124",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "windshield",
+      "pl": "przednia szyba"
+    }
+  },
+  {
+    "id": "dg-0125",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "hammock",
+      "pl": "hamak"
+    }
+  },
+  {
+    "id": "dg-0126",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "drumstick",
+      "pl": "pałeczka perkusyjna"
+    }
+  },
+  {
+    "id": "dg-0127",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "accordion",
+      "pl": "akordeon"
+    }
+  },
+  {
+    "id": "dg-0128",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "wheelchair",
+      "pl": "wózek inwalidzki"
+    }
+  },
+  {
+    "id": "dg-0129",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "matchbox",
+      "pl": "pudełko zapałek"
+    }
+  },
+  {
+    "id": "dg-0130",
+    "category": "noun",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "lizard",
+      "pl": "jaszczurka"
+    }
+  },
+  {
+    "id": "dg-0131",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "metronome",
+      "pl": "metronom"
+    }
+  },
+  {
+    "id": "dg-0132",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "sundial",
+      "pl": "zegar słoneczny"
+    }
+  },
+  {
+    "id": "dg-0133",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "catapult",
+      "pl": "katapulta"
+    }
+  },
+  {
+    "id": "dg-0134",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "periscope",
+      "pl": "peryskop"
+    }
+  },
+  {
+    "id": "dg-0135",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "hourglass",
+      "pl": "klepsydra"
+    }
+  },
+  {
+    "id": "dg-0136",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "chameleon",
+      "pl": "kameleon"
+    }
+  },
+  {
+    "id": "dg-0137",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "kaleidoscope",
+      "pl": "kalejdoskop"
+    }
+  },
+  {
+    "id": "dg-0138",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "marionette",
+      "pl": "marionetka"
+    }
+  },
+  {
+    "id": "dg-0139",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "constellation",
+      "pl": "gwiazdozbiór"
+    }
+  },
+  {
+    "id": "dg-0140",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "labyrinth",
+      "pl": "labirynt"
+    }
+  },
+  {
+    "id": "dg-0141",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "observatory",
+      "pl": "obserwatorium"
+    }
+  },
+  {
+    "id": "dg-0142",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "barometer",
+      "pl": "barometr"
+    }
+  },
+  {
+    "id": "dg-0143",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "typewriter",
+      "pl": "maszyna do pisania"
+    }
+  },
+  {
+    "id": "dg-0144",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "stethoscope",
+      "pl": "stetoskop"
+    }
+  },
+  {
+    "id": "dg-0145",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "greenhouse",
+      "pl": "szklarnia"
+    }
+  },
+  {
+    "id": "dg-0146",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "drawbridge",
+      "pl": "most zwodzony"
+    }
+  },
+  {
+    "id": "dg-0147",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "scarecrow",
+      "pl": "strach na wróble"
+    }
+  },
+  {
+    "id": "dg-0148",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "sphinx",
+      "pl": "sfinks"
+    }
+  },
+  {
+    "id": "dg-0149",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "trebuchet",
+      "pl": "trebusz"
+    }
+  },
+  {
+    "id": "dg-0150",
+    "category": "noun",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "stalactite",
+      "pl": "stalaktyt"
+    }
+  },
+  {
+    "id": "dg-0151",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "run",
+      "pl": "biegać"
+    }
+  },
+  {
+    "id": "dg-0152",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "jump",
+      "pl": "skakać"
+    }
+  },
+  {
+    "id": "dg-0153",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "swim",
+      "pl": "pływać"
+    }
+  },
+  {
+    "id": "dg-0154",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sleep",
+      "pl": "spać"
+    }
+  },
+  {
+    "id": "dg-0155",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "eat",
+      "pl": "jeść"
+    }
+  },
+  {
+    "id": "dg-0156",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "drink",
+      "pl": "pić"
+    }
+  },
+  {
+    "id": "dg-0157",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cry",
+      "pl": "płakać"
+    }
+  },
+  {
+    "id": "dg-0158",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "smile",
+      "pl": "uśmiechać się"
+    }
+  },
+  {
+    "id": "dg-0159",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "wave",
+      "pl": "machać"
+    }
+  },
+  {
+    "id": "dg-0160",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "clap",
+      "pl": "klaskać"
+    }
+  },
+  {
+    "id": "dg-0161",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sing",
+      "pl": "śpiewać"
+    }
+  },
+  {
+    "id": "dg-0162",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dance",
+      "pl": "tańczyć"
+    }
+  },
+  {
+    "id": "dg-0163",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "kick",
+      "pl": "kopać piłkę"
+    }
+  },
+  {
+    "id": "dg-0164",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "throw",
+      "pl": "rzucać"
+    }
+  },
+  {
+    "id": "dg-0165",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "walk",
+      "pl": "chodzić"
+    }
+  },
+  {
+    "id": "dg-0166",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sit",
+      "pl": "siedzieć"
+    }
+  },
+  {
+    "id": "dg-0167",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "read",
+      "pl": "czytać"
+    }
+  },
+  {
+    "id": "dg-0168",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "write",
+      "pl": "pisać"
+    }
+  },
+  {
+    "id": "dg-0169",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "climb",
+      "pl": "wspinać się"
+    }
+  },
+  {
+    "id": "dg-0170",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fly",
+      "pl": "latać"
+    }
+  },
+  {
+    "id": "dg-0171",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "crawl",
+      "pl": "pełzać"
+    }
+  },
+  {
+    "id": "dg-0172",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cook",
+      "pl": "gotować"
+    }
+  },
+  {
+    "id": "dg-0173",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sneeze",
+      "pl": "kichać"
+    }
+  },
+  {
+    "id": "dg-0174",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "ski",
+      "pl": "jeździć na nartach"
+    }
+  },
+  {
+    "id": "dg-0175",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "row",
+      "pl": "wiosłować"
+    }
+  },
+  {
+    "id": "dg-0176",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dig",
+      "pl": "kopać dół"
+    }
+  },
+  {
+    "id": "dg-0177",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "wash",
+      "pl": "myć"
+    }
+  },
+  {
+    "id": "dg-0178",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "paint",
+      "pl": "malować"
+    }
+  },
+  {
+    "id": "dg-0179",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "hug",
+      "pl": "przytulać"
+    }
+  },
+  {
+    "id": "dg-0180",
+    "category": "verb",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "laugh",
+      "pl": "śmiać się"
+    }
+  },
+  {
+    "id": "dg-0181",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "juggle",
+      "pl": "żonglować"
+    }
+  },
+  {
+    "id": "dg-0182",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "whistle",
+      "pl": "gwizdać"
+    }
+  },
+  {
+    "id": "dg-0183",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "skate",
+      "pl": "jeździć na łyżwach"
+    }
+  },
+  {
+    "id": "dg-0184",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "whisper",
+      "pl": "szeptać"
+    }
+  },
+  {
+    "id": "dg-0185",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "escape",
+      "pl": "uciekać"
+    }
+  },
+  {
+    "id": "dg-0186",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "sail",
+      "pl": "żeglować"
+    }
+  },
+  {
+    "id": "dg-0187",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "bounce",
+      "pl": "odbijać się"
+    }
+  },
+  {
+    "id": "dg-0188",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "stir",
+      "pl": "mieszać"
+    }
+  },
+  {
+    "id": "dg-0189",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "sweep",
+      "pl": "zamiatać"
+    }
+  },
+  {
+    "id": "dg-0190",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "shiver",
+      "pl": "drżeć"
+    }
+  },
+  {
+    "id": "dg-0191",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "yawn",
+      "pl": "ziewać"
+    }
+  },
+  {
+    "id": "dg-0192",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "stretch",
+      "pl": "przeciągać się"
+    }
+  },
+  {
+    "id": "dg-0193",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "knit",
+      "pl": "robić na drutach"
+    }
+  },
+  {
+    "id": "dg-0194",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "peel",
+      "pl": "obierać"
+    }
+  },
+  {
+    "id": "dg-0195",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "dive",
+      "pl": "nurkować"
+    }
+  },
+  {
+    "id": "dg-0196",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "snore",
+      "pl": "chrapać"
+    }
+  },
+  {
+    "id": "dg-0197",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "slip",
+      "pl": "poślizgnąć się"
+    }
+  },
+  {
+    "id": "dg-0198",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "wrestle",
+      "pl": "mocować się"
+    }
+  },
+  {
+    "id": "dg-0199",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "balance",
+      "pl": "balansować"
+    }
+  },
+  {
+    "id": "dg-0200",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "snorkel",
+      "pl": "nurkować z rurką"
+    }
+  },
+  {
+    "id": "dg-0201",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "chase",
+      "pl": "gonić"
+    }
+  },
+  {
+    "id": "dg-0202",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "squeeze",
+      "pl": "ściskać"
+    }
+  },
+  {
+    "id": "dg-0203",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "rescue",
+      "pl": "ratować"
+    }
+  },
+  {
+    "id": "dg-0204",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "explode",
+      "pl": "wybuchać"
+    }
+  },
+  {
+    "id": "dg-0205",
+    "category": "verb",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "deliver",
+      "pl": "dostarczać"
+    }
+  },
+  {
+    "id": "dg-0206",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "evaporate",
+      "pl": "parować"
+    }
+  },
+  {
+    "id": "dg-0207",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "hibernate",
+      "pl": "hibernować"
+    }
+  },
+  {
+    "id": "dg-0208",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "camouflage",
+      "pl": "kamuflować się"
+    }
+  },
+  {
+    "id": "dg-0209",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "investigate",
+      "pl": "prowadzić śledztwo"
+    }
+  },
+  {
+    "id": "dg-0210",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "propose",
+      "pl": "oświadczać się"
+    }
+  },
+  {
+    "id": "dg-0211",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "compete",
+      "pl": "rywalizować"
+    }
+  },
+  {
+    "id": "dg-0212",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "imitate",
+      "pl": "naśladować"
+    }
+  },
+  {
+    "id": "dg-0213",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "celebrate",
+      "pl": "świętować"
+    }
+  },
+  {
+    "id": "dg-0214",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "interrupt",
+      "pl": "przerywać"
+    }
+  },
+  {
+    "id": "dg-0215",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "hypnotize",
+      "pl": "hipnotyzować"
+    }
+  },
+  {
+    "id": "dg-0216",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "migrate",
+      "pl": "migrować"
+    }
+  },
+  {
+    "id": "dg-0217",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "eavesdrop",
+      "pl": "podsłuchiwać"
+    }
+  },
+  {
+    "id": "dg-0218",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "levitate",
+      "pl": "lewitować"
+    }
+  },
+  {
+    "id": "dg-0219",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "surrender",
+      "pl": "poddawać się"
+    }
+  },
+  {
+    "id": "dg-0220",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "persuade",
+      "pl": "przekonywać"
+    }
+  },
+  {
+    "id": "dg-0221",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "transform",
+      "pl": "przemieniać się"
+    }
+  },
+  {
+    "id": "dg-0222",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "navigate",
+      "pl": "nawigować"
+    }
+  },
+  {
+    "id": "dg-0223",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "recycle",
+      "pl": "segregować odpady"
+    }
+  },
+  {
+    "id": "dg-0224",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "parachuting",
+      "pl": "skakać ze spadochronem"
+    }
+  },
+  {
+    "id": "dg-0225",
+    "category": "verb",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "apologize",
+      "pl": "przepraszać"
+    }
+  },
+  {
+    "id": "dg-0226",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "hot",
+      "pl": "gorący"
+    }
+  },
+  {
+    "id": "dg-0227",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "cold",
+      "pl": "zimny"
+    }
+  },
+  {
+    "id": "dg-0228",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "happy",
+      "pl": "szczęśliwy"
+    }
+  },
+  {
+    "id": "dg-0229",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sad",
+      "pl": "smutny"
+    }
+  },
+  {
+    "id": "dg-0230",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "angry",
+      "pl": "zły"
+    }
+  },
+  {
+    "id": "dg-0231",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "tall",
+      "pl": "wysoki"
+    }
+  },
+  {
+    "id": "dg-0232",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "short",
+      "pl": "krótki"
+    }
+  },
+  {
+    "id": "dg-0233",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "wet",
+      "pl": "mokry"
+    }
+  },
+  {
+    "id": "dg-0234",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dry",
+      "pl": "suchy"
+    }
+  },
+  {
+    "id": "dg-0235",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "small",
+      "pl": "mały"
+    }
+  },
+  {
+    "id": "dg-0236",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "big",
+      "pl": "duży"
+    }
+  },
+  {
+    "id": "dg-0237",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fast",
+      "pl": "szybki"
+    }
+  },
+  {
+    "id": "dg-0238",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "slow",
+      "pl": "wolny"
+    }
+  },
+  {
+    "id": "dg-0239",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "hungry",
+      "pl": "głodny"
+    }
+  },
+  {
+    "id": "dg-0240",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sleepy",
+      "pl": "śpiący"
+    }
+  },
+  {
+    "id": "dg-0241",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "dirty",
+      "pl": "brudny"
+    }
+  },
+  {
+    "id": "dg-0242",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "clean",
+      "pl": "czysty"
+    }
+  },
+  {
+    "id": "dg-0243",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "round",
+      "pl": "okrągły"
+    }
+  },
+  {
+    "id": "dg-0244",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "empty",
+      "pl": "pusty"
+    }
+  },
+  {
+    "id": "dg-0245",
+    "category": "adjective",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "full",
+      "pl": "pełny"
+    }
+  },
+  {
+    "id": "dg-0246",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "spiky",
+      "pl": "kolczasty"
+    }
+  },
+  {
+    "id": "dg-0247",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "slippery",
+      "pl": "śliski"
+    }
+  },
+  {
+    "id": "dg-0248",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "broken",
+      "pl": "zepsuty"
+    }
+  },
+  {
+    "id": "dg-0249",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "striped",
+      "pl": "pasiasty"
+    }
+  },
+  {
+    "id": "dg-0250",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "hairy",
+      "pl": "włochaty"
+    }
+  },
+  {
+    "id": "dg-0251",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "shiny",
+      "pl": "błyszczący"
+    }
+  },
+  {
+    "id": "dg-0252",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "bumpy",
+      "pl": "wyboisty"
+    }
+  },
+  {
+    "id": "dg-0253",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "crooked",
+      "pl": "krzywy"
+    }
+  },
+  {
+    "id": "dg-0254",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "heavy",
+      "pl": "ciężki"
+    }
+  },
+  {
+    "id": "dg-0255",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "light",
+      "pl": "lekki"
+    }
+  },
+  {
+    "id": "dg-0256",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "frozen",
+      "pl": "zamarznięty"
+    }
+  },
+  {
+    "id": "dg-0257",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "scared",
+      "pl": "przestraszony"
+    }
+  },
+  {
+    "id": "dg-0258",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "loud",
+      "pl": "głośny"
+    }
+  },
+  {
+    "id": "dg-0259",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "invisible",
+      "pl": "niewidzialny"
+    }
+  },
+  {
+    "id": "dg-0260",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "thirsty",
+      "pl": "spragniony"
+    }
+  },
+  {
+    "id": "dg-0261",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "sticky",
+      "pl": "lepki"
+    }
+  },
+  {
+    "id": "dg-0262",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "sharp",
+      "pl": "ostry"
+    }
+  },
+  {
+    "id": "dg-0263",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "smooth",
+      "pl": "gładki"
+    }
+  },
+  {
+    "id": "dg-0264",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "curly",
+      "pl": "kręcony"
+    }
+  },
+  {
+    "id": "dg-0265",
+    "category": "adjective",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "flat",
+      "pl": "płaski"
+    }
+  },
+  {
+    "id": "dg-0266",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "jealous",
+      "pl": "zazdrosny"
+    }
+  },
+  {
+    "id": "dg-0267",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "exhausted",
+      "pl": "wyczerpany"
+    }
+  },
+  {
+    "id": "dg-0268",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "embarrassed",
+      "pl": "zawstydzony"
+    }
+  },
+  {
+    "id": "dg-0269",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "suspicious",
+      "pl": "podejrzliwy"
+    }
+  },
+  {
+    "id": "dg-0270",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "fragile",
+      "pl": "kruchy"
+    }
+  },
+  {
+    "id": "dg-0271",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "dizzy",
+      "pl": "oszołomiony"
+    }
+  },
+  {
+    "id": "dg-0272",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "lonely",
+      "pl": "samotny"
+    }
+  },
+  {
+    "id": "dg-0273",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "brave",
+      "pl": "odważny"
+    }
+  },
+  {
+    "id": "dg-0274",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "nervous",
+      "pl": "nerwowy"
+    }
+  },
+  {
+    "id": "dg-0275",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "confused",
+      "pl": "zdezorientowany"
+    }
+  },
+  {
+    "id": "dg-0276",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "homesick",
+      "pl": "stęskniony"
+    }
+  },
+  {
+    "id": "dg-0277",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "impatient",
+      "pl": "niecierpliwy"
+    }
+  },
+  {
+    "id": "dg-0278",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "grumpy",
+      "pl": "zrzędliwy"
+    }
+  },
+  {
+    "id": "dg-0279",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "transparent",
+      "pl": "przezroczysty"
+    }
+  },
+  {
+    "id": "dg-0280",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "ancient",
+      "pl": "starożytny"
+    }
+  },
+  {
+    "id": "dg-0281",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "expensive",
+      "pl": "drogi"
+    }
+  },
+  {
+    "id": "dg-0282",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "dangerous",
+      "pl": "niebezpieczny"
+    }
+  },
+  {
+    "id": "dg-0283",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "weightless",
+      "pl": "nieważki"
+    }
+  },
+  {
+    "id": "dg-0284",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "upside down",
+      "pl": "odwrócony do góry nogami"
+    }
+  },
+  {
+    "id": "dg-0285",
+    "category": "adjective",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "overcrowded",
+      "pl": "przepełniony"
+    }
+  },
+  {
+    "id": "dg-0286",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "ice cream",
+      "pl": "lody"
+    }
+  },
+  {
+    "id": "dg-0287",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "hot dog",
+      "pl": "hot dog"
+    }
+  },
+  {
+    "id": "dg-0288",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "birthday cake",
+      "pl": "tort urodzinowy"
+    }
+  },
+  {
+    "id": "dg-0289",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "snow angel",
+      "pl": "aniołek na śniegu"
+    }
+  },
+  {
+    "id": "dg-0290",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "rain cloud",
+      "pl": "chmura deszczowa"
+    }
+  },
+  {
+    "id": "dg-0291",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "yellow flower",
+      "pl": "żółty kwiat"
+    }
+  },
+  {
+    "id": "dg-0292",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "school bus",
+      "pl": "autobus szkolny"
+    }
+  },
+  {
+    "id": "dg-0293",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "toy car",
+      "pl": "samochodzik"
+    }
+  },
+  {
+    "id": "dg-0294",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "baby duck",
+      "pl": "kaczątko"
+    }
+  },
+  {
+    "id": "dg-0295",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "red apple",
+      "pl": "czerwone jabłko"
+    }
+  },
+  {
+    "id": "dg-0296",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "green frog",
+      "pl": "zielona żaba"
+    }
+  },
+  {
+    "id": "dg-0297",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "blue whale",
+      "pl": "płetwal błękitny"
+    }
+  },
+  {
+    "id": "dg-0298",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "sand dune",
+      "pl": "wydma"
+    }
+  },
+  {
+    "id": "dg-0299",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "rubber duck",
+      "pl": "gumowa kaczka"
+    }
+  },
+  {
+    "id": "dg-0300",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "paper plane",
+      "pl": "papierowy samolot"
+    }
+  },
+  {
+    "id": "dg-0301",
+    "category": "phrase",
+    "difficulty": "easy",
+    "adultOnly": false,
+    "text": {
+      "en": "fried egg",
+      "pl": "jajko sadzone"
+    }
+  },
+  {
+    "id": "dg-0302",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "traffic jam",
+      "pl": "korek uliczny"
+    }
+  },
+  {
+    "id": "dg-0303",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "roller coaster",
+      "pl": "kolejka górska"
+    }
+  },
+  {
+    "id": "dg-0304",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "hot air balloon",
+      "pl": "balon na gorące powietrze"
+    }
+  },
+  {
+    "id": "dg-0305",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "shooting star",
+      "pl": "spadająca gwiazda"
+    }
+  },
+  {
+    "id": "dg-0306",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "lunar eclipse",
+      "pl": "zaćmienie księżyca"
+    }
+  },
+  {
+    "id": "dg-0307",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "fire engine",
+      "pl": "wóz strażacki"
+    }
+  },
+  {
+    "id": "dg-0308",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "spider web",
+      "pl": "pajęczyna"
+    }
+  },
+  {
+    "id": "dg-0309",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "treasure map",
+      "pl": "mapa skarbów"
+    }
+  },
+  {
+    "id": "dg-0310",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "alarm clock",
+      "pl": "budzik"
+    }
+  },
+  {
+    "id": "dg-0311",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "food fight",
+      "pl": "bitwa na jedzenie"
+    }
+  },
+  {
+    "id": "dg-0312",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "flying saucer",
+      "pl": "latający spodek"
+    }
+  },
+  {
+    "id": "dg-0313",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "pillow fight",
+      "pl": "bitwa na poduszki"
+    }
+  },
+  {
+    "id": "dg-0314",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "walking the dog",
+      "pl": "wyprowadzanie psa"
+    }
+  },
+  {
+    "id": "dg-0315",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "building a snowman",
+      "pl": "lepienie bałwana"
+    }
+  },
+  {
+    "id": "dg-0316",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "catching a fish",
+      "pl": "łowienie ryby"
+    }
+  },
+  {
+    "id": "dg-0317",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "baking a cake",
+      "pl": "pieczenie ciasta"
+    }
+  },
+  {
+    "id": "dg-0318",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "washing the car",
+      "pl": "mycie samochodu"
+    }
+  },
+  {
+    "id": "dg-0319",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "riding a horse",
+      "pl": "jazda konna"
+    }
+  },
+  {
+    "id": "dg-0320",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "blowing out candles",
+      "pl": "zdmuchiwanie świeczek"
+    }
+  },
+  {
+    "id": "dg-0321",
+    "category": "phrase",
+    "difficulty": "medium",
+    "adultOnly": false,
+    "text": {
+      "en": "a rainy day",
+      "pl": "deszczowy dzień"
+    }
+  },
+  {
+    "id": "dg-0322",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "French Revolution",
+      "pl": "rewolucja francuska"
+    }
+  },
+  {
+    "id": "dg-0323",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "Great Wall of China",
+      "pl": "Wielki Mur Chiński"
+    }
+  },
+  {
+    "id": "dg-0324",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "first moon landing",
+      "pl": "pierwsze lądowanie na Księżycu"
+    }
+  },
+  {
+    "id": "dg-0325",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the sinking of the Titanic",
+      "pl": "zatonięcie Titanica"
+    }
+  },
+  {
+    "id": "dg-0326",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the fall of the Berlin Wall",
+      "pl": "upadek muru berlińskiego"
+    }
+  },
+  {
+    "id": "dg-0327",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "Tower of Pisa",
+      "pl": "Krzywa Wieża w Pizie"
+    }
+  },
+  {
+    "id": "dg-0328",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "Statue of Liberty",
+      "pl": "Statua Wolności"
+    }
+  },
+  {
+    "id": "dg-0329",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the northern lights",
+      "pl": "zorza polarna"
+    }
+  },
+  {
+    "id": "dg-0330",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the solar system",
+      "pl": "Układ Słoneczny"
+    }
+  },
+  {
+    "id": "dg-0331",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the water cycle",
+      "pl": "obieg wody w przyrodzie"
+    }
+  },
+  {
+    "id": "dg-0332",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "an elephant in the room",
+      "pl": "słoń w pokoju"
+    }
+  },
+  {
+    "id": "dg-0333",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a needle in a haystack",
+      "pl": "igła w stogu siana"
+    }
+  },
+  {
+    "id": "dg-0334",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "raining cats and dogs",
+      "pl": "leje jak z cebra"
+    }
+  },
+  {
+    "id": "dg-0335",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the calm before the storm",
+      "pl": "cisza przed burzą"
+    }
+  },
+  {
+    "id": "dg-0336",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a wolf in sheep’s clothing",
+      "pl": "wilk w owczej skórze"
+    }
+  },
+  {
+    "id": "dg-0337",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a fish out of water",
+      "pl": "ryba bez wody"
+    }
+  },
+  {
+    "id": "dg-0338",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a race against time",
+      "pl": "wyścig z czasem"
+    }
+  },
+  {
+    "id": "dg-0339",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "the tip of the iceberg",
+      "pl": "wierzchołek góry lodowej"
+    }
+  },
+  {
+    "id": "dg-0340",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a bull in a china shop",
+      "pl": "słoń w składzie porcelany"
+    }
+  },
+  {
+    "id": "dg-0341",
+    "category": "phrase",
+    "difficulty": "hard",
+    "adultOnly": false,
+    "text": {
+      "en": "a blessing in disguise",
+      "pl": "szczęście w nieszczęściu"
+    }
+  }
+]

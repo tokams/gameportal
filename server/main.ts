@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
+import { Bridge } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
 import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
@@ -11,7 +12,7 @@ import type { Game } from './module.ts';
 
 const id = z.string().regex(/^[\w-]{16}$/);
 const key = z.string().regex(/^[\w-]{32}$/);
-type Budget = { at:number; count:number; misses:number[] };
+type Budget = { at:number; count:number; misses:number[];tv:number[];active:number };
 const hello = z.discriminatedUnion('type', [
   z.strictObject({ type:z.literal('create'), locale }),
   z.strictObject({ type:z.literal('resume'), room:id, key }),
@@ -29,11 +30,12 @@ const files = new Map(readdirSync(root).filter(name => mime[extname(name)]).map(
 
 export function createPortal(origin: string, revision: string, modules:Game[]) {
   const bundle = JSON.stringify(catalogs(modules));
+  const bridge=new Bridge();
   const devices = new Map<string,number[]>();
   const rooms = new Map<string, Room>();
-  // At most 24 rooms. Use their live state directly so no secondary index can go stale.
+  const pairs:NonNullable<ConstructorParameters<typeof Room>[6]>=new Map();
   function byCode(code: string) {
-    for (const room of rooms.values()) if (room.code === code) return room;
+    for (const room of rooms.values()) if (room.hasCode(code)) return room;
   }
   function nextCode(previous?: string) {
     let code: string;
@@ -56,16 +58,20 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     if (!files.has(file)) return res.writeHead(404).end();
     res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(files.get(file));
   });
-  const sockets = new WebSocketServer({ noServer:true, maxPayload:4096, perMessageDeflate:false });
+  const sockets = new WebSocketServer({ noServer:true, maxPayload:16384, perMessageDeflate:false });
   const budgets = new Map<string, Budget>();
   server.on('upgrade', (request, socket, head) => {
+    if(request.url==='/media' && origin==='https://dev-gameportal.hereme.no' && request.headers.origin===origin &&
+       !bridge.online && bridge.sockets.clients.size<4) {
+      return bridge.sockets.handleUpgrade(request,socket,head,ws=>bridge.connect(ws));
+    }
     if (request.url !== '/socket' || request.headers.origin !== origin || sockets.clients.size >= 240) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }
     const address = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress).split(',').at(-1)!.trim();
     const now = performance.now();
-    const budget = budgets.get(address) ?? {at:now, count:0, misses:[]};
+    const budget = budgets.get(address) ?? {at:now, count:0, misses:[],tv:[],active:0};
     if (now - budget.at >= 10000) { budget.at = now; budget.count = 0; }
     if (++budget.count > 48 || budgets.size > 4096) {
       socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
@@ -76,12 +82,20 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   });
 
   function connected(ws: WebSocket, budget: Budget) {
+    budget.active++;
     let room: Room | undefined;
-    let windowStart = 0, messages = 0;
+    let windowStart = 0, messages = 0, delivery = 0;
     const peer: Peer = {
+      attach(session) { room=session; },
+      attempt(now) {
+        budget.tv=budget.tv.filter(at=>now-at<60000);
+        if(budget.tv.length>=10) return false;
+        budget.tv.push(now);
+        return true;
+      },
       send(data) {
         if (ws.bufferedAmount > 512000) return ws.terminate();
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify('version' in data?{...data,delivery:++delivery}:data));
       },
       end(reason) { ws.close(4001, reason); },
     };
@@ -94,6 +108,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     }, 5000);
     ws.on('pong', () => lastPong = performance.now());
     ws.on('close', () => {
+      budget.active--;
       clearTimeout(unauthenticated);
       clearInterval(heartbeat);
       room?.disconnect(peer, performance.now());
@@ -126,7 +141,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       }
       if (input.type === 'create') {
         if (rooms.size >= 24) return peer.end('busy');
-        room = new Room(origin, peer, now, nextCode, input.locale, modules);
+        room = new Room(origin, peer, now, nextCode, input.locale, modules,pairs,bridge);
         rooms.set(room.id, room);
         return;
       }
@@ -159,7 +174,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     for (const [id, misses] of devices) if (now-misses.at(-1)!>=60000) devices.delete(id);
     for (const [address, budget] of budgets) {
       // Keep the address through the connection window plus the 8s handshake deadline.
-      if (now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
+      if (!budget.active && now-(budget.tv.at(-1)??-Infinity)>=60000 && now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
     }
   }, 200);
   server.on('close', () => clearInterval(sweep));

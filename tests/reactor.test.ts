@@ -12,8 +12,9 @@ function practice() {
   assert.equal(tv.view().capacity,2);
   assert.equal(tv.view().link,undefined);
   send(tv,'start');
+  let seq=0;
   const play=(peer:typeof a,type:string,step?:number,now=11)=>
-    send(peer,'game',{match:tv.view().match,input:step===undefined?{type}:{type,step}},now);
+    send(peer,'game',{match:tv.view().match,input:step===undefined?{type}:{type,step,seq:++seq}},now);
   return {...context,a,b,play,link,code};
 }
 

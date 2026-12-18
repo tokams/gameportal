@@ -61,7 +61,7 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers}) {
   const invitation=portal();
   let v,t,dialog,selected,fromLarge=false,restore;
   const find=sel=>screen.querySelector(sel);
@@ -95,16 +95,39 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         ${reason?`<small>${t(reason)}</small>`:''}
         ${game.settings?button('settings',t('gameSettings')):''}</div></div>`;
   }
+  let entry='',countdown;
+  function roomLabel(d) {
+    return [t('roomLabel',{n:d.number}),d.host?t('hostTV'):'',d.number===v.localRoom?t('ownTV'):'',d.online?'':t('away')].filter(Boolean).join(' · ');
+  }
+  function tvMenu() {
+    const p=v.pairing;
+    const warning=v.players.length?'<p class="warning">'+t('pairWarning',{n:v.players.length})+'</p>':'';
+    if(p) {
+      let body=p.phrase?'<p>'+t('pairCheck')+'</p><h2>'+p.phrase+'</h2>':'<h2>'+p.code.slice(0,4)+' '+p.code.slice(4)+'</h2>';
+      if(!p.source) body+=warning;
+      body+='<time></time>';
+      if(p.source && p.phrase && !p.approved) body+=button('approveTV',t('approveTV'));
+      else if(!p.source && p.approved) body+=button('confirmTV',t('confirmTV'));
+      else body+='<p>'+t('pairWait')+'</p>';
+      return body+button('cancelTV',t('cancelTV'));
+    }
+    if(dialog==='keypad') return warning+'<p>'+t('enterTV')+'</p><h2>'+entry.padEnd(8,'·')+'</h2><div class="remote">'+
+      [...'1234567890'].map(n=>button('digit'+n,n)).join('')+button('erase','⌫')+button('pair','OK','',entry.length!==8)+'</div>';
+    if(!v.host) return button('remove-'+v.localRoom,t('leaveTV'));
+    return button('inviteTV',t('inviteTV'))+(v.rooms.length===1?button('linkTV',t('linkTV')):'')+
+      v.rooms.filter(d=>!d.host).map(d=>button('remove-'+d.number,t('removeTV')+' · '+roomLabel(d))).join('');
+  }
   function overlay() {
+    if(dialog==='tvs'||dialog==='keypad') return '<aside class="menu scroll televisions"><header><h2>'+t('tvs')+'</h2>'+close()+'</header>'+tvMenu()+'</aside>';
     if(!dialog) return '';
     if(dialog==='settings') return controllers[v.game].settings(v,t,button);
     if(dialog==='gear'||dialog==='roster') {
       const roster=dialog==='roster';
       const option=(id,key)=>button(id,t(key)+'<span>›</span>');
-      const list=roster ? (v.players.map(p=>`<div class="member">${avatar(p.avatar)}<span>${p.name}</span>
-        <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`) :
+      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
+        <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
-        ${option('other','otherRoom')}${option('reset','resetCode')}${option('end','end')}`;
+        ${option('tvs','tvs')}${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
       return `<aside class="menu scroll"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
     }
     const plain=dialog==='plain';
@@ -118,7 +141,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function focusCard() {
     const card=find(`[data-game="${selected}"]:enabled`)||find('.card:enabled');
     if(card) {
-      selected=card.dataset.game;
+      if(!v.host) return;
       card.focus({preventScroll:true});
       card.scrollIntoView({inline:'nearest',block:'nearest'});
     }
@@ -135,6 +158,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   });
 
   function render(next,previous,translate) {
+    clearInterval(countdown);
     v=next;
     t=translate;
     const fresh=!find('.home');
@@ -144,17 +168,35 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         <div class="gate"></div></div><div class="overlay" role="dialog" aria-modal="true"></div></section>`;
       find('.home').onclick=click;
       find('.home').onkeydown=navigate;
-      find('.home').onfocusin=e=>{if(e.target.dataset.game) selected=e.target.dataset.game};
+      find('.home').addEventListener('focusin',e=>{
+        const game=e.target.dataset.game;
+        if(game && v.host && selected!==game) {
+          selected=game;
+          action('highlight',{game});
+        }
+      });
     }
     const current=document.activeElement;
     const focus=current.dataset.act;
     const scroll=find('.shelf')?.scrollLeft;
     const form=find('#settings');
     const fields=form && previous?.rev===v.rev?new FormData(form):null;
-    if(previous?.game!==v.game || fresh) dialog=null;
+    if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
+    if(v.pairing) {
+      dialog='tvs';
+      if(v.pairing.source && v.pairing.phrase && !previous?.pairing?.phrase) restore='approveTV';
+      if(!v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='confirmTV';
+    }
+    else if(previous?.pairing) dialog=v.host?'tvs':null;
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
     syncHistory();
     find('.stage').innerHTML=header()+(v.game?lobby():shelf());
+    if(!v.host) {
+      for(const b of screen.querySelectorAll('.stage button:not([data-act=gear],[data-act=roster])')) b.disabled=true;
+      const card=find('[data-game="'+v.highlight+'"]')||find('.card');
+      card?.classList.add('following');
+      card?.scrollIntoView({inline:'nearest',block:'nearest'});
+    }
     for(const title of screen.querySelectorAll('.caption strong')) {
       if(title.scrollWidth>title.clientWidth) {
         title.style.fontSize=Math.min(1,title.clientWidth/title.scrollWidth)+'em';
@@ -169,7 +211,17 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
+    if(dialog==='roster') markSpeakers();
     panel.hidden=!dialog;
+    if(v.pairing) {
+      const end=performance.now()+v.pairing.remaining;
+      const update=()=>{
+        const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
+        panel.querySelector('time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      };
+      update();
+      countdown=setInterval(update,250);
+    }
     find('.room').inert=!!dialog;
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
     if(dialog==='gear') panel.querySelector('header h2').after(speaker);
@@ -190,19 +242,25 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         action('apply',{settings:game.read(new FormData(settings))});
       };
     }
-    if(scroll!=null && find('.shelf')) find('.shelf').scrollLeft=scroll;
+    if(v.host && scroll!=null && find('.shelf')) find('.shelf').scrollLeft=scroll;
     const same=previous?.game===v.game && !fresh;
     let target=restore?act(restore):same && (focus?act(focus):current.id && find('#'+current.id));
     restore=null;
     if(!target || target.disabled || target.closest('[inert]') || !target.isConnected) {
-      target=dialog?(panel.querySelector('[data-act=plain], [data-act=other], [data-step]')||act('back')):
-        (find('[data-act=start]:enabled')||act('settings')||act('games'));
+      target=dialog?(panel.querySelector('[data-act=plain], [data-act=tvs], [data-step],.televisions button:enabled:not(.close)')||act('back')):
+        (!v.host?act('gear'):find('[data-act=start]:enabled')||act('settings')||act('games'));
     }
     if(target) target.focus({preventScroll:true});
     else focusCard();
   }
   function back() {
     if(!dialog) return;
+    if(v.pairing) return action('cancelTV',{request:v.pairing.request,count:v.players.length});
+    if(dialog==='keypad'||dialog==='tvs') {
+      restore=dialog==='keypad'?'linkTV':'tvs';
+      dialog=dialog==='keypad'?'tvs':'gear';
+      return render(v,v,t);
+    }
     restore={plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
     dialog=dialog==='plain'&&fromLarge?'enlarge':null;
     render(v,v,t);
@@ -213,6 +271,23 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!el || el.disabled || (!el.dataset.act && !el.dataset.game)) return;
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
+    if(id==='tvs'||id==='linkTV') {
+      entry='';
+      dialog=id==='tvs'?'tvs':'keypad';
+      return render(v,v,t);
+    }
+    if(id.startsWith('digit')||id==='erase') {
+      entry=id==='erase'?entry.slice(0,-1):(entry+id.slice(-1)).slice(0,8);
+      if(entry.length===8) restore='pair';
+      return render(v,v,t);
+    }
+    if(id==='pair') return action('pair',{code:entry});
+    if(['approveTV','confirmTV','cancelTV'].includes(id)) return action(id,{request:v.pairing.request,count:v.players.length});
+    if(id.startsWith('remove-')) {
+      const room=Number(id.slice(7)),count=v.players.filter(p=>p.room===room).length;
+      if(confirm(t('disconnectTV',{n:room,count}))) action('removeTV',{room,count});
+      return;
+    }
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
       if(v.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
@@ -236,26 +311,49 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function navigate(e) {
     const key=e.key;
+    if(dialog==='keypad' && key.startsWith('Arrow') && e.target.closest('.remote')){
+      e.preventDefault();
+      const keys=[...find('.remote').querySelectorAll('button')];
+      const step={ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[key];
+      const next=keys[(keys.indexOf(e.target)+step+12)%12];
+      return (next.disabled?act('erase'):next).focus();
+    }
+    if(dialog==='keypad' && /^[0-9]$/.test(key)) {
+      e.preventDefault();
+      return act('digit'+key).click();
+    }
     if(['Escape','GoBack','BrowserBack','Backspace'].includes(key) && e.target.tagName!=='INPUT') {
       e.preventDefault();
       if(dialog) back();
-      else if(v.game) action('games');
+      else if(v.game && v.host) action('games');
       return;
     }
     if(!key.startsWith('Arrow')) return;
+    if(!dialog && key==='ArrowUp' && e.target.closest('.top') && v.rooms.length>1) {
+      e.preventDefault();
+      return document.querySelector('.listeners summary')?.focus();
+    }
     const move=key==='ArrowRight'||key==='ArrowDown'?1:-1;
     const card=e.target.dataset.game;
     if(dialog==='settings') return;
     e.preventDefault();
     if(dialog) {
+      if(dialog==='roster' && (key==='ArrowDown'||key==='ArrowUp')) {
+        const list=find('.menu');
+        list.scrollBy(0,move*list.clientHeight/2);
+        return;
+      }
       const options=[...find('.overlay').querySelectorAll('button:enabled:not([hidden])')];
       return options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
     }
     const id=e.target.dataset.act;
+    if(!v.host) {
+      const choices=[act('gear'),act('roster'),act('enlarge')].filter(Boolean);
+      return choices[(choices.indexOf(e.target)+move+choices.length)%choices.length].focus();
+    }
     if(card && (key==='ArrowRight'||key==='ArrowLeft')) {
       const cards=[...screen.querySelectorAll('.card:enabled')];
-      selected=cards[(cards.indexOf(e.target)+move+cards.length)%cards.length].dataset.game;
-      return focusCard();
+      return cards[(cards.indexOf(e.target)+move+cards.length)%cards.length].focus();
     }
     const top=e.target.closest('.top');
     if(key==='ArrowUp' && id!=='enlarge') return act(id==='settings'&&act('start')?.disabled===false?'start':'gear').focus();
@@ -275,12 +373,12 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){dialog=null;syncHistory();invitation.hide()},
+    hide(){clearInterval(countdown);dialog=null;syncHistory();invitation.hide()},
     offline() {
       this.hide();
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){dialog=null;syncHistory();invitation.stop()}
+    clear(){clearInterval(countdown);dialog=null;syncHistory();invitation.stop()}
   };
 }

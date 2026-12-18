@@ -87,6 +87,22 @@ function match(size=2,hints=false){
   }
   return {...group,players,roles,play};
 }
+test('host loss lets play finish and holds the next offer until recovery',()=>{
+  const {tv,room,roles,play}=match(2);
+  const {artist}=roles();
+  play(artist,'accept',{offer:artist.view().offer},20);
+  room.tick(3020);
+  room.disconnect(tv.peer,80000);
+  assert.equal(artist.view().phase,'play');
+  room.tick(93020);
+  assert.equal(artist.view().phase,'result');
+  room.tick(100000);
+  assert.equal(artist.view().phase,'result');
+  room.resume(tv.key(),tv.peer,100001);
+  assert.equal(tv.view().phase,'offer');
+  assert.equal(tv.view().round,2);
+});
+
 test('private offers survive disconnect and swap, wrong roles and stale accepts have no effect',()=>{
   const {room,roles,tv,play}=match(3);
   const {artist,others:[a,b]}=roles();

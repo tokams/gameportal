@@ -65,7 +65,7 @@ export class Match implements GameMatch {
 
   advance(now:number,display:boolean):Result {
     if(this.finished) return;
-    const ready=display && this.players.filter(p=>p.online).length>=2 && this.artist.online;
+    const ready=(display || this.phase==='play' || this.phase==='result') && this.players.filter(p=>p.online).length>=2 && this.artist.online;
     if(this.pausedUntil) {
       if(now>=this.pausedUntil) return 'expired';
       if(!ready) return;
@@ -94,6 +94,7 @@ export class Match implements GameMatch {
       this.deadline=now+90000;
     } else if(this.phase==='play') this.finish(now);
     else if(this.phase==='result') {
+      if(!display) return;
       const next=this.nextArtist();
       this.deadline=0;
       if(!next) this.phase='scores';
@@ -175,6 +176,12 @@ export class Match implements GameMatch {
   }
   publicView(now:number){return this.view(now);}
   playerView(id:string,now:number){return this.view(now,id);}
+  depart(ids:Set<string>){
+    if(ids.has(this.artist.id) && !this.finished) return false;
+    this.players=this.players.filter(p=>!ids.has(p.id));
+    this.cycle=this.cycle.filter(p=>!ids.has(p.id));
+    return this.players.length>=2;
+  }
   dispose(){
     this.attempts.clear();
     this.cycle=[];

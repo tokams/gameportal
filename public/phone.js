@@ -103,7 +103,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
         start=null;
       };
     }
-    find('h1').textContent=t('avatar');
+    find('h1').textContent=!editing && v.localRoom?t('joiningTV',{n:v.localRoom}):t('avatar');
     find('.warning').textContent=v.adult?t('draw.adultInfo'):'';
     if(!editing) find('label').textContent=t('name');
     refresh();
