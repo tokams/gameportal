@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
+
 - Added [Quick race and 200 m sprint](docs/race.md) for one or two local drivers. Choose a body, tyres and throttle per seat. Race six or seven bots for three laps, spectate and rematch, or compare timed launches and swap builds.
 - Added rolling tyres, clearer road surfaces and a new power curve that preserves the original Balanced launch and sustains 100 km/h on level asphalt. The original path comparison, physics comparison and saved playground settings remain available.
 - Added a loopback-only server with automatic restarts for fast local edits and a focused Race test command.

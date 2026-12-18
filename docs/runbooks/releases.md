@@ -9,6 +9,7 @@ git switch dev
 npm.cmd ci
 npm.cmd run check
 npm.cmd test
+node.exe --test tests/orbit-smoke.mjs
 npm.cmd run test:browser
 npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Plan
@@ -37,13 +38,17 @@ For Category Rush, select one round in each language. Confirm a rejected answer 
 
 For the controller smoke test, rescan the QR in the joined tab and check the same seat returns. Check nickname, code and both guess modes with the native keyboard open and closed. During play, verify the invitation disappears and enter the previously recorded digits on another phone. Verify it waits without seeing a prompt. Lock the artist's phone and check the same artist resumes with the board intact. Cancel **Exit game** once and verify the timer was frozen. Then confirm the exit and check the waiting phone sees the join form. Select **Games** to check the catalog.
 
-For the Arcane trial, set the four build values together in `public/arcane.js`. The starting opacity is 0.85, with a 1000 ms delay, a 4000 ms fade and 3000 ms rim lighting. Use the gear menu to confirm the plain invitation works during the fade. Try the enlarged portal, switch to plain and press Back twice. Reset the code and verify the retired link fails. Fill the room and check that both the digits and scan artwork disappear. Free a seat to check the settled image returns.
-
-Use the same TV, camera, distance and brightness for each comparison. Record the build, size, distance, misses and correct destinations within two seconds out of ten attempts. Start with 100%, then 85%, 70% and plain. Compare compact and enlarged at the same distance. Compare 2, 4 and 6 second fades separately. Repeat with live invitations on two different phones. Aim for nine correct recognitions in ten attempts. Screenshot decoding only checks the rendered pixels.
-
 Select **Don’t Press It!** with two players, complete a repair, disconnect and restore a phone, finish the other repair, then replay. Verify a third player on the shelf disables the two-person game.
 
 For releases with background music, check that `/music.json` lists only recordings intended for public download. Verify a range request for the start of a listed M4A returns 206 and `audio/mp4`. Test the speaker button on the display, check the song continues into a match, and confirm controller phones make no music requests.
+
+## Orbit invitations
+
+Deploy the server encoder, host, worker, selector, renderer and stylesheet together. Check the four `/portal-*.js` files against the release and run the [local checks](../../README.md#local-development) with `GAMEPORTAL_LIVE` unset before deployment. The Orbit smoke test uses synthetic links. For a renderer or encoder change, restart after each [module swap](../../README.md#invitation-modules), check the actual lobby and restore the selected release pair before building.
+
+1. Check 720p and 1080p on the host and a paired TV. Verify compact and enlarged framing, movement beyond 30 seconds, and one active worker per visible animated display. Open plain during the intro, press Back twice from the nested view, change language and join. Reset during startup and after formation. Check that retired links fail and filling the room hides the digits and artwork. Free a seat and check the formed code returns. Repeat with reduced motion and a blocked worker.
+2. Scan each TV into its own room. Compare compact, enlarged and plain on two phones with fresh codes, up close and at seating distance. Record device, build, display size, lighting, distance, time to first read and misses. Aim for nine correct destinations within two seconds in ten attempts. Keep codes, links and active session screenshots out of the report. Software decoding only checks pixels.
+3. On the slowest TV measure cold startup, frame pacing, input latency, memory after repeated resets, hidden-tab work and audio over several minutes. Verify reconnect and manual entry. Record hardware results separately from Chrome.
 
 ## Directional navigation checks
 

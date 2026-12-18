@@ -199,9 +199,9 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   assert.deepEqual(errors,[]);
 });
 
-test('Arcane, plain invitation, two-player repairs and capacity changes share one room', {timeout:55000},async t=>{
+test('Orbit, plain invitation, two-player repairs and capacity changes share one room', {timeout:55000},async t=>{
   const origin='http://127.0.0.1:18100';
-  const server=createPortal(origin,'arcane',games).listen(18100,'127.0.0.1');
+  const server=createPortal(origin,'orbit',games).listen(18100,'127.0.0.1');
   const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
   t.after(async()=>{await browser.close();server.close()});
   const errors=[];
@@ -250,8 +250,8 @@ test('Arcane, plain invitation, two-player repairs and capacity changes share on
     phones.push(p);
   }
   const [a,b]=phones;
-  await tv.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.pattern')).opacity)===.85);
-  await shot(tv,'arcane-two');
+  await tv.locator('.pattern[data-settled="true"]').waitFor();
+  await shot(tv,'orbit-two');
   await tv.locator('[data-game=dont-press-it]').click();
   await tv.locator('.lobby').waitFor();
   assert.equal(await tv.locator('.game-code,.aperture').count(),0);
@@ -304,6 +304,6 @@ test('Arcane, plain invitation, two-player repairs and capacity changes share on
   await expired.locator('#nickname').fill('Finn');
   await expired.locator('form .primary').tap();
   await tv.getByText('Finn',{exact:true}).waitFor();
-  await shot(tv,'arcane-four');
+  await shot(tv,'orbit-four');
   assert.deepEqual(errors,[]);
 });

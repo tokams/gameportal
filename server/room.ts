@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {Voice,voiceAction,type Media} from './voice.ts';
-import QRCode from 'qrcode';
+import {encodeInvitation} from './invitation-qr.ts';
 import type { Game, Match, Locale, Player } from './module.ts';
 
 export const locale = z.enum(['en','pl']);
@@ -35,9 +35,7 @@ const token = () => randomBytes(24).toString('base64url');
 function invite(origin: string, id: string) {
   const key = token();
   const url = origin + '/join#' + id + '.' + key;
-  const grid = QRCode.create(url, {errorCorrectionLevel:'M'}).modules;
-  const qr = Array.from({length:grid.size}, (_, row) =>
-    Array.from({length:grid.size}, (_, col) => grid.get(row, col)));
+  const qr = encodeInvitation(url);
   return {key, url, qr};
 }
 

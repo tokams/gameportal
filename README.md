@@ -2,7 +2,7 @@
 
 Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose EN or PL. The room opens before the group chooses a game. Scan the portal or enter the six digits at [Join](https://gameportal.hereme.no/join). Enter a nickname, pick a free Ludek and tap **Join**. Tap your character to identify yourself on the TV. Open the seat count on the TV to see names and connection states.
 
-Select the portal or the steps for a larger invitation. **Settings → Show plain QR code** opens the same invitation in black and white, even during the portal fade. Both views stay open for the next player. Back restores the previous view. Filling the room or starting a game hides both the QR and digits. A newcomer with an existing code can wait for the lobby if there is space.
+Select the portal or the steps for a larger invitation. Orbit forms the code from swirling droplets in about four seconds. If the camera struggles, use **Settings → Show plain QR code**. It works immediately, even during the intro. Reduced motion and devices unable to run the animation use a plain code automatically. Both views stay open for the next player. Back restores the previous view. Filling the room or starting a game hides both the QR and digits. A newcomer with an existing code can wait for the lobby if there is space.
 
 Choose **Draw & Guess** for 2–8 people. The default is four turns with family prompts and no letter hints. Settings let the host choose 1–24 turns, hints, category, difficulty and an optional adult pack. The adult pack requires each player to opt in privately. This is self-declaration. A decline restores family play.
 
@@ -48,6 +48,7 @@ Use Node.js 24, npm and Git. Chrome is used by the touch browser test. The relea
 npm.cmd ci
 npm.cmd run check
 npm.cmd test
+node --test tests/orbit-smoke.mjs
 npm.cmd run test:browser
 npm.cmd run test:docker
 ```
@@ -83,6 +84,15 @@ In the playground start with **B**. Press OK, use Left / Right on **Preset**, th
 
 Adjust a highlighted setting with Left / Right. OK on that setting restores its preset value. **Restore preset** resets the whole setup. **Resume** or Escape applies edits with a fresh approach. **Save tune** stores one setup on this origin. **Load saved tune** or reopening the playground restores it. To replace a bad save, restore a preset and save it. See the [handling and measurement notes](docs/race.md).
 
+## Invitation modules
+
+Each TV uses its own phone invitation. The room owns the full `/join#` URL, six digits and reset policy. The display draws the plain QR with a four-cell white border and passes the same unpadded matrix to a local worker. The eight-digit TV pairing code is separate.
+
+- To change the animation, add one `public/portal-*.js` and change the default re-export in `public/portal-active.js` (currently `./portal-orbit.js`). Export an object with `id`, `supports(size)`, `settledAt` in seconds, `lobbyScale` and `create(canvas, matrix)`. Return synchronous `draw(seconds)` and `dispose()` methods. Support starting at the settled time. Set `static: true` for a single frame. Orbit supports 37 and 41 cells per side.
+- To change encoding, add one `server/qr-*.ts` and change the named re-export in `server/invitation-qr.ts` (currently `./qr-medium.ts`). Implement `encodeInvitation(url: string): number[][]` with numeric zeroes and ones in row order, 1 for dark. The default uses ECC M with automatic version and mask.
+
+Restart the server after a swap and reload the TV. Compare each plain scan with that display’s current link, including the fragment. Restore the defaults and run the local checks above. The Orbit smoke test reports exact matches on synthetic invitations at four sizes. See the [physical scan procedure](docs/runbooks/releases.md#orbit-invitations).
+
 ## Layout
 
 - `wrapper/` builds the [standalone Android TV app](wrapper/README.md) for the hosted display. Its signed APK is released separately.
@@ -92,7 +102,7 @@ Adjust a highlighted setting with Left / Right. OK on that setting restores its 
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
 - `games/category-rush/server.ts` handles timing and scoring. Edit the private answer lists in `games/category-rush/server/places.ts` and `words.ts`. Within each category and initial, put a familiar answer first for the timeout example.
-- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js`, `reactor.js` and `rush.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
+- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `portal-host.js` owns the plain QR and animation clock. `portal-worker.js` runs the selected renderer. `draw.js`, `reactor.js` and `rush.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
 - `public/music.js` owns display playback. `server/music.ts` lists and streams M4As from `public/music/`. These files will be downloadable by visitors when deployed.
 
 ## Operations

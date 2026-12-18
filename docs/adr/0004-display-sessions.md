@@ -12,11 +12,13 @@ Display and player credentials live in tab session storage. Display reloads requ
 
 Connected displays have no idle deadline. Host absence for 60 seconds, explicit session end or server restart ends the session. Outside an active match disconnected seats expire after 60 seconds. During play the roster stays intact so a sleeping guesser can recover their seat even after a long absence.
 
-## Arcane display and phones
+## Orbit invitations and phones
 
-Updated 2026-12-18 for the Arcane Kit. The session generates a single QR matrix from the current player URL. The display paints a plain code with four white modules on each side and passes the same matrix to a dedicated worker running the kit’s spiral and corner-seal renderer. Only the static plate is fetched. The renderer receives no credentials or URL. This avoids blocking the room clock with image generation and keeps large PNGs out of WebSocket snapshots.
+Updated 2026-12-19. Each display in [ADR 0007](0007-multi-room.md) owns a phone invitation. The room gives its exact URL to the encoder selected by `server/invitation-qr.ts` once per creation or reset. Keep automatic version and mask selection with ECC M by default. The display builds a plain QR with four white modules on each side. A module worker gives the renderer selected by `public/portal-active.js` a transferred square canvas and the same binary matrix. The worker receives no URL or room view. Treat both the matrix and the link as sensitive. Keep them out of logs and persistent caches.
 
-Only the first display view after creation or reset requests the reveal. The display retains the current artwork by link. Admission closing removes it from the screen. A changed invitation cancels any previous job and ignores late results. Both the manual route and the gear menu's plain shortcut work independently of the worker. A failed render offers a retry. The trial configuration lives in `public/arcane.js` and is shared across rooms in a build.
+Only the first display view after creation or reset requests the intro. Orbit forms 37×37 or 41×41 codes in 3.8 seconds and keeps replacing droplets around fixed cell centres. The host reuses one canvas per link through layout changes and allows one draw in flight. Hidden and plain views pause the clock. Admission closing, match entry, disconnection and replacement release the worker, with a 350 ms disposal limit. Ignore responses from retired workers. A returning invitation starts with the code fully formed. Missing or malformed data clears old artwork immediately.
+
+The plain shortcut and manual route work independently of animation. Use the plain image for reduced motion, unsupported sizes, unavailable canvas transfer, worker errors or a timeout (10 seconds for startup, 6 for a draw). The six digits remain usable even if the image fails. See the [module interfaces](../../README.md#invitation-modules).
 
 Seat order determines the side of the gate and the landing spot. Joining phones only receive the public names and occupied portraits they need to pick a Ludek. A player can send an identify action for their own character. A reconnect restores the seat without a new flight. The display handles EN and PL, gear actions and the roster. The phone keeps its local nickname, character and collection drafts until admission.
 
