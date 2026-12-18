@@ -1,5 +1,5 @@
 // Capture requires a local gesture and a live, matching server grant.
-export function voice({phone,send,t,notify}) {
+export function voice({phone,action,send,t,notify}) {
   const bar=document.createElement('aside');
   bar.className=phone?'microphone':'listeners';
   bar.hidden=true;
@@ -22,6 +22,7 @@ export function voice({phone,send,t,notify}) {
     press=null;
   }
   function interrupt(){
+    consent=false;
     if(stream || press || selected) command('stop');
     stop();
     render();
@@ -56,7 +57,7 @@ export function voice({phone,send,t,notify}) {
     if(!consent && !confirm(t('audience'))) return;
     const attempt=++epoch;
     const id=local().id;
-    const first=!consent || !navigator.mediaDevices;
+    const first=!consent;
     unavailable=false;
     try {
       if(!stream){
@@ -161,7 +162,9 @@ export function voice({phone,send,t,notify}) {
     if(l.element) l.element.srcObject=null;
     links.delete(l.id);
   }
-  function render(){
+  let view;
+  function render(next){
+    if(next?.type==='view') view=next;
     bar.hidden=!state?.multiple;
     document.body.classList.toggle('withMic',phone && !bar.hidden);
     if(phone){
@@ -182,20 +185,30 @@ export function voice({phone,send,t,notify}) {
     const focus=bar.contains(document.activeElement)?document.activeElement.dataset.voice:null;
     const open=bar.querySelector('details')?.open;
     const label=state.routes.filter(r=>r.speaker).map(r=>t('roomLabel',{n:r.room})+' · '+r.speaker.name).join(', ');
+    const controls=view?.match?view.rooms.filter(d=>!d.host && (view.host || d.number===view.localRoom)).map(d=>
+      '<button data-voice="remove-'+d.number+'">'+(view.host?t('removeTV')+' · '+t('roomLabel',{n:d.number}):t('leaveTV'))+'</button>').join(''):'';
     const blocked=context && context.state!=='running';
     bar.innerHTML='<details'+(open?' open':'')+'><summary data-voice="menu">'+
       (blocked?t('enableSound'):label||t(state.enabled?'voice':'noMic'))+'</summary><div class="scroll">'+
       '<button data-voice="all" aria-pressed="'+silent+'">'+t('muteAll')+'</button>'+
       '<label>'+t('volume')+'<input data-voice="level" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label>'+
-      state.routes.map(r=>'<button data-voice="'+r.room+'" aria-pressed="'+muted.has(r.room)+'">'+t('muteRoom',{n:r.room})+'</button>').join('')+'</div></details>';
+      state.routes.map(r=>'<button data-voice="'+r.room+'" aria-pressed="'+muted.has(r.room)+'">'+t('muteRoom',{n:r.room})+'</button>').join('')+controls+'</div></details>';
     if(focus) bar.querySelector('[data-voice="'+focus+'"]')?.focus();
+    markSpeakers();
+  }
+  function markSpeakers(){
     for(const el of document.querySelectorAll('.member[data-player]'))
-      el.classList.toggle('speaking',state.routes.some(r=>r.speaker?.id===el.dataset.player));
+      el.classList.toggle('speaking',state?.speakers?.includes(el.dataset.player)??false);
   }
   if(!phone){
     bar.onclick=e=>{
       if(context?.state==='suspended') context.resume().catch(fail);
       const id=e.target.dataset.voice;
+      if(id?.startsWith('remove-')){
+        const room=Number(id.slice(7)),count=view.players.filter(p=>p.room===room).length;
+        if(confirm(t('disconnectTV',{n:room,count}))) action('removeTV',{room,count});
+        return;
+      }
       if(id==='all') silent=!silent;
       else if(Number(id)) muted.has(+id)?muted.delete(+id):muted.add(+id);
       else return;
@@ -271,10 +284,12 @@ export function voice({phone,send,t,notify}) {
       }
     }catch(error){if(links.has(id)) fail(error)}
   }
-  return {event,render,reset(){
+  return {event,render,markSpeakers,reset(){
     stop();
     for(const l of links.values()) close(l);
     state=null;
+    view=null;
+    consent=false;
     muted.clear();
     render();
   }};

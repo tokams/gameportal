@@ -22,6 +22,7 @@ function viewport() {
   const v=window.visualViewport;
   screen.style.height=(v?.height ?? innerHeight)+'px';
   screen.style.top=(v?.offsetTop ?? 0)+'px';
+  if(phone) document.body.style.setProperty('--keyboard',Math.max(0,innerHeight-(v?.height??innerHeight)-(v?.offsetTop??0))+'px');
 }
 window.visualViewport?.addEventListener('resize',viewport);
 window.visualViewport?.addEventListener('scroll',viewport);
@@ -105,7 +106,7 @@ export function mount(controllers,bundle) {
   }
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
-  const tv=phone?null:display({...shared,speaker,joinOther() {
+  const tv=phone?null:display({...shared,speaker,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
   }});
@@ -156,7 +157,7 @@ export function mount(controllers,bundle) {
     if(previous?.phase!==v.phase || previous?.game!==v.game) message();
     view=v;
     language(v.locale);
-    audio.render();
+    audio.render(v);
     if(!phone && previous?.rooms?.length<v.rooms.length) message('linkedTV');
     if(phone) {
       const me=v.players?.find(p=>p.id===v.self);
@@ -176,6 +177,6 @@ export function mount(controllers,bundle) {
     if(phone) phoneUI.render(v,t);
     else tv.render(v,previous,t);
   }
-  const audio=voice({phone,send:transport.send,t:(...args)=>t(...args),notify:message});
+  const audio=voice({phone,action,send:transport.send,t:(...args)=>t(...args),notify:message});
   transport.start();
 }

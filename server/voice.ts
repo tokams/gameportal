@@ -144,6 +144,8 @@ export class Voice {
       this.grant(room,c,now);
       if(!c.held && !c.selected) this.channels.delete(room);
     }
+    const owner=(lease?:Lease)=>lease && members.find(m=>m.peer===lease.link.peer)?.player;
+    const speakers=[...this.channels.values()].map(c=>owner(c.held??c.selected)?.id).filter(Boolean);
     const links=[...this.links.values()];
     for(const [peer,rooms] of wanted){
       const self=members.find(m=>m.peer===peer);
@@ -156,11 +158,10 @@ export class Voice {
           create.push(l);
         }
         const c=this.channels.get(room);
-        const owner=(lease?:Lease)=>members.find(m=>m.peer===lease?.link.peer && lease)?.player;
         return {id:l.id,room,speaker:owner(c?.held??c?.selected),selected:owner(c?.selected),
           press:c?.held?.link===l?c.held.press:undefined,ack:l.last};
       });
-      const packet={type:'voiceState',multiple:displays.length>1,enabled,rooms:online.map(d=>d.number),routes,self:self?.player.id};
+      const packet={type:'voiceState',speakers:self?undefined:speakers,multiple:displays.length>1,enabled,rooms:online.map(d=>d.number),routes,self:self?.player.id};
       const state=JSON.stringify(packet);
       if(state!==this.previous.get(peer)){
         if(displays.length>1 || this.previous.has(peer)) peer.send({...packet,revision:++this.revision});

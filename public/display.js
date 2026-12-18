@@ -61,7 +61,7 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers}) {
   const invitation=portal();
   let v,t,dialog,selected,fromLarge=false,restore;
   const find=sel=>screen.querySelector(sel);
@@ -182,7 +182,11 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     const form=find('#settings');
     const fields=form && previous?.rev===v.rev?new FormData(form):null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
-    if(v.pairing) dialog='tvs';
+    if(v.pairing) {
+      dialog='tvs';
+      if(v.pairing.source && v.pairing.phrase && !previous?.pairing?.phrase) restore='approveTV';
+      if(!v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='confirmTV';
+    }
     else if(previous?.pairing) dialog=v.host?'tvs':null;
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
     syncHistory();
@@ -207,6 +211,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
+    if(dialog==='roster') markSpeakers();
     panel.hidden=!dialog;
     if(v.pairing) {
       const end=performance.now()+v.pairing.remaining;
@@ -320,7 +325,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(['Escape','GoBack','BrowserBack','Backspace'].includes(key) && e.target.tagName!=='INPUT') {
       e.preventDefault();
       if(dialog) back();
-      else if(v.game) action('games');
+      else if(v.game && v.host) action('games');
       return;
     }
     if(!key.startsWith('Arrow')) return;
@@ -333,6 +338,11 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(dialog==='settings') return;
     e.preventDefault();
     if(dialog) {
+      if(dialog==='roster' && (key==='ArrowDown'||key==='ArrowUp')) {
+        const list=find('.menu');
+        list.scrollBy(0,move*list.clientHeight/2);
+        return;
+      }
       const options=[...find('.overlay').querySelectorAll('button:enabled:not([hidden])')];
       return options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
     }

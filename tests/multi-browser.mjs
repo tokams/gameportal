@@ -21,8 +21,10 @@ async function attach(host,tv){
   await host.locator('[data-act=approveTV]').waitFor();
   await tv.locator('[data-act=cancelTV]').waitFor();
   assert.equal(await tv.locator('.televisions>h2').innerText(),await host.locator('.televisions>h2').innerText());
-  await click(host,'approveTV');
-  await click(tv,'confirmTV');
+  await host.locator('[data-act=approveTV]:focus').waitFor();
+  await host.keyboard.press('Enter');
+  await tv.locator('[data-act=confirmTV]:focus').waitFor();
+  await tv.keyboard.press('Enter');
   await tv.locator('.televisions').waitFor({state:'hidden'});
   await host.locator('[data-act=remove-2]').waitFor();
   await back(host);await back(host);
@@ -50,6 +52,16 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
     p.on('dialog',d=>d.accept());
     if(live) await p.addInitScript(force=>{
       const Native=window.RTCPeerConnection;
+      window.meters=[];
+      const connect=AudioNode.prototype.connect;
+      AudioNode.prototype.connect=function(node,...args){
+        if(this instanceof DynamicsCompressorNode && node instanceof AudioDestinationNode){
+          const meter=this.context.createAnalyser();
+          window.meters.push(meter);
+          connect.call(this,meter);
+        }
+        return connect.call(this,node,...args);
+      };
       window.calls=[];
       window.RTCPeerConnection=class extends Native {
         constructor(config){
@@ -78,6 +90,8 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
     const c=await page(),r=await page(true);
     await attach(a,c);
     await join(c,r,'Kai',3);
+    const fourth=await page();
+    await attach(a,fourth);
     const phones=[p,q,r],tvs=[a,b,c];
     for(const phone of phones) await phone.locator('.always').click();
     for(const phone of phones) await phone.getByText('Live',{exact:true}).waitFor();
@@ -86,16 +100,68 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
         const pcs=window.calls.filter(pc=>pc.connectionState!=='closed');
         return pcs.length===2 && (await Promise.all(pcs.map(async pc=>[...(await pc.getStats()).values()].some(s=>s.type==='inbound-rtp' && s.totalAudioEnergy>0)))).every(Boolean);
       },null,{timeout:20000});
+      await tv.waitForFunction(()=>window.meters.some(m=>{
+        const values=new Float32Array(m.fftSize);
+        m.getFloatTimeDomainData(values);
+        return values.some(s=>Math.abs(s)>.0001);
+      }));
+      const own=['Ada','Jan','Kai'][tvs.indexOf(tv)];
+      const labels=await tv.locator('.listeners summary').innerText();
+      assert.ok(!labels.includes(own) && labels.split(',').length===2);
       console.log(await tv.locator('.listeners summary').innerText(),await tv.evaluate(async()=>Promise.all(window.calls.filter(pc=>pc.connectionState==='connected').map(async pc=>{
         const stats=await pc.getStats();
         const pair=[...stats.values()].find(x=>x.type==='candidate-pair' && x.nominated);
-        return [stats.get(pair.localCandidateId).candidateType,pair.currentRoundTripTime];
+        return [pc.getConfiguration().iceTransportPolicy,stats.get(pair.localCandidateId).candidateType,pair.currentRoundTripTime,
+          [...stats.values()].filter(x=>x.type==='local-candidate' && x.candidateType==='relay').map(x=>x.relayProtocol)];
       }))));
     }
+    const extra=await page(true);
+    await join(a,extra,'Eve',1);
+    await extra.locator('.always').click();
+    await extra.getByText('Live',{exact:true}).waitFor();
+    await p.getByText('Mic off',{exact:true}).waitFor();
+    const hold=async phone=>{
+      const box=await phone.locator('.talk').boundingBox();
+      await phone.mouse.move(box.x+20,box.y+20);
+      await phone.mouse.down();
+      await phone.getByText('Live',{exact:true}).waitFor();
+    };
+    await hold(p);
+    await extra.getByText('Paused while Ada talks').waitFor();
+    await p.mouse.up();
+    await extra.getByText('Live',{exact:true}).waitFor();
+    await hold(p);
+    await extra.locator('.always').click();
+    await p.mouse.up();
+    await extra.getByText('Mic off',{exact:true}).waitFor();
+    await b.locator('.listeners summary').filter({hasText:/^Room 3 · Kai$/}).waitFor();
+    await click(extra,'leave');
     await menu(a);
     await click(a,'remove-3');
     await back(a);await back(a);
+    await click(fourth,'roster');
+    await fourth.getByText(/Room 4 · This TV/).waitFor();
+    await back(fourth);
+    await menu(fourth);
+    await click(fourth,'remove-4');
+    await fourth.locator('.join-link').waitFor();
   }
+  await a.locator('[data-game=draw-and-guess]').click();
+  await click(a,'start');
+  const artist=await Promise.race([p,q].map(async phone=>{await phone.locator('.offer').waitFor();return phone}));
+  await click(artist,'accept');
+  await b.locator('canvas').waitFor();
+  const box=await artist.locator('canvas').boundingBox();
+  const mic=await artist.locator('.microphone').boundingBox();
+  assert.ok(box.y+box.height<=mic.y);
+  await artist.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+  const ink=()=>{const c=document.querySelector('canvas');return c && c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[0]<100};
+  await a.waitForFunction(ink);
+  await b.waitForFunction(ink);
+  await b.reload();
+  await b.waitForFunction(ink);
+  await click(a,'requestExit');await click(a,'confirmExit');
+  await click(a,'games');
   await a.locator('[data-game=dont-press-it]').click();
   await click(a,'start');
   await b.locator('.machine').waitFor();
@@ -108,6 +174,8 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
   await menu(b);
   await click(b,'remove-2');
   await a.locator('.seat').nth(1).waitFor({state:'detached'});
+  await p.locator('.microphone').waitFor({state:'hidden'});
+  if(live) assert.ok(await p.evaluate(()=>window.calls.every(pc=>pc.connectionState==='closed')));
   await click(a,'gear');await click(a,'end');
   assert.deepEqual(errors,[]);
 });

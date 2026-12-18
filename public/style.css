@@ -524,12 +524,15 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 .televisions p,.menu h3 {margin:.65em}
 .remote {display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
 .remote button {background:#ffffff14}
-.remote button:focus,.remote button:hover {background:var(--mint);color:var(--ink)}
+.remote button:focus,.televisions button:last-child:not(.close):focus,.televisions>button:last-child:hover {background:var(--mint);color:var(--ink)}
+.televisions .remote button:last-child:not(:focus) {color:var(--cream)}
+.televisions>h2 {font-size:2em;letter-spacing:.08em;margin:.28em auto}
+.televisions>button[data-act=linkTV]:not(:focus):not(:hover) {color:var(--cream)}
 .card.following {border-color:var(--mint);box-shadow:inset 0 0 0 .2cqh var(--mint);opacity:1}
 
 .withMic main {padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .microphone,.listeners {position:fixed;z-index:4;background:#171530;border:1px solid var(--line);border-radius:1em}
-.microphone {bottom:env(safe-area-inset-bottom);left:50%;transform:translateX(-50%);width:min(100%,480px);padding:4px;font-size:14px;text-align:center}
+.microphone {bottom:calc(var(--keyboard,0px) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(100%,480px);padding:4px;font-size:14px;text-align:center}
 .microphone button {width:49%;min-height:46px;line-height:1.1;padding:.25em;vertical-align:middle;touch-action:none}
 .microphone small {display:block;margin:.25em auto;line-height:1.15}
 .listeners {left:2vw;bottom:2vh;max-width:44vw;font-size:clamp(14px,2vh,26px)}
