@@ -1,3 +1,4 @@
+import { voice } from './voice.js';
 import { display } from './display.js';
 import { controller } from './phone.js';
 import { translator } from './i18n.js';
@@ -67,6 +68,7 @@ export function mount(controllers,bundle) {
   }
   function action(type,values={}) { transport.send({type,rev:view.rev,...values}); }
   const transport=session({phone,locale:preferred,onView:render,onEvent(data) {
+    if(['voiceState','ice','answer'].includes(data.type)) return audio.event(data);
     if(data.type==='unavailable') language(data.locale);
     else if(data.type==='notice') {
       phoneUI?.unlock(data.key==='save');
@@ -74,12 +76,14 @@ export function mount(controllers,bundle) {
     } else if(data.type==='identify') tv?.identify(data.id);
     else if(data.match===view?.match) activeGame?.event?.(data);
   },onLost() {
+    audio.reset();
     activeGame?.offline?.();
     phoneUI?.unlock(false);
     tv?.offline();
     connection.hidden=false;
     screen.inert=true;
   },onEnd(reason) {
+    audio.reset();
     stopMusic?.();
     tv?.clear();
     screen.onclick=null;
@@ -120,6 +124,7 @@ export function mount(controllers,bundle) {
     if(exit) {
       exit.setAttribute('aria-label',t('exitGame'));
       exit.title=t('exitGame');
+      exit.hidden=!v.host;
       exit.onclick=()=>action('requestExit');
       exit.parentElement.hidden=v.phase==='scores';
       exit.disabled=!decision.hidden;
@@ -133,9 +138,9 @@ export function mount(controllers,bundle) {
     }
     activeGame.pause?.();
     if(decision.childElementCount) return;
-    decision.innerHTML=`<h2 class="eyebrow">${t('paused')}</h2>${phone?`<h1>${t('watch')}</h1>`:
+    decision.innerHTML=`<h2 class="eyebrow">${t('paused')}</h2>${!v.host?`<h1>${t('watch')}</h1>`:
       `<h1>${t('confirmExit')}</h1><nav>${button('cancelExit',t('keepPlaying'))}${button('confirmExit',t('exitGame'),'danger')}</nav>`}`;
-    if(phone) return;
+    if(!v.host) return;
     for(const el of decision.querySelectorAll('button')) el.onclick=()=>action(el.dataset.act);
     decision.onkeydown=e=>{
       if(e.key==='Escape') action('cancelExit');
@@ -151,6 +156,8 @@ export function mount(controllers,bundle) {
     if(previous?.phase!==v.phase || previous?.game!==v.game) message();
     view=v;
     language(v.locale);
+    audio.render();
+    if(!phone && previous?.rooms?.length<v.rooms.length) message('linkedTV');
     if(phone) {
       const me=v.players?.find(p=>p.id===v.self);
       connection.innerHTML=`<section class="center">${me?avatar(me.avatar):''}<h1>${t('reconnect')}</h1>
@@ -169,5 +176,6 @@ export function mount(controllers,bundle) {
     if(phone) phoneUI.render(v,t);
     else tv.render(v,previous,t);
   }
+  const audio=voice({phone,send:transport.send,t:(...args)=>t(...args),notify:message});
   transport.start();
 }

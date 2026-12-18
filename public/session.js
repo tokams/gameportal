@@ -65,6 +65,7 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
     if(!identity && !invite && phone) return onEnd();
     const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/socket');
     ws=socket;
+    let delivery=0,waitingForView=false;
     function arm(ms) {
       clearTimeout(watchdog);
       watchdog=setTimeout(()=>disconnect(socket),ms);
@@ -81,11 +82,22 @@ export function session({phone,locale,onView,onEvent,onLost,onEnd}) {
       const data=JSON.parse(e.data);
       if(data.type==='pulse') return;
       if(data.type==='session') {
+        version=0;
         identity={room:data.room,key:data.key,locale:data.locale};
         sessionStorage.setItem(storage,JSON.stringify(identity));
         invite=null;
         if(phone) history.replaceState(null,'','/join');
         return;
+      }
+      if(data.delivery) {
+        if(data.type==='view') waitingForView=false;
+        else if(waitingForView) return;
+        else if(data.delivery!==delivery+1){
+          waitingForView=true;
+          send({type:'sync',rev:1});
+          return;
+        }
+        delivery=data.delivery;
       }
       if(data.version && data.version<=version) return;
       if(data.version) version=data.version;

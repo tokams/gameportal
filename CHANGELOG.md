@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Added multi-TV pairing, local invitations, shared games, and isolated WebRTC room voice on dev. See ADR 0007.
+
 - Added explicit dev and production release targets with independent recovery and promotion of the tested image.
 - Implemented the Arcane shelf, shared lobby, bilingual host controls, roster, Ludek arrivals and phone character collections.
 - Added live Arcane and plain invitations from one room URL, with a reduced-motion path and an enlarged view. Full rooms and active games hide both QR and digits.

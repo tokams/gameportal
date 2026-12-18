@@ -31,7 +31,7 @@ export function board(canvas, initial, send, brush, t) {
   for (const stroke of initial.strokes) paint(stroke);
 
   if (!send) return { receive({seq, delta}) {
-    if (seq !== sequence + 1) throw Error('Missing board update');
+    if (seq !== sequence + 1) return false;
     sequence = seq;
     paint(delta);
   }};
