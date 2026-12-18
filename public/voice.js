@@ -1,129 +1,18 @@
-// Capture requires a local gesture and a live, matching server grant.
-export function voice({phone,nav,screen,send,t,notify}) {
+import {microphone} from './microphone.js';
+
+export function voice({phone,nav,screen,send,t}) {
   const bar=document.createElement('aside');
   bar.className=phone?'microphone':'listeners';
   bar.hidden=true;
   document.body.append(bar);
-  const links=new Map(), muted=new Set();
-  let held=false,state,stream,press,selected=false,consent=false,unavailable=false,epoch=0,awaiting=0;
-  let context,limiter,volume=1,silent=false,seq=0,heartbeat,lastState=0;
-  const local=()=>state?.routes[0];
-  const command=(op,extra={})=>{
-    if(!local()) return;
-    send({type:'voice',id:local().id,op,seq:++seq,...extra});
-    if(op!=='beat') awaiting=seq;
-  };
-  function stop(){
-    epoch++;
-    stream?.getTracks().forEach(track=>track.stop());
-    stream=null;
-    clearInterval(heartbeat);
-    selected=false;
-    press=null;
-  }
-  function interrupt(){
-    consent=false;
-    if(stream || press || selected) command('stop');
-    stop();
-    render();
-  }
+  const links=new Map(),muted=new Set();
+  const mic=phone?microphone(bar,send,t):null;
+  let state,context,limiter,volume=1,silent=false,unavailable=false;
   function fail(error) {
     console.error('Voice unavailable',error.name);
     unavailable=true;
-    interrupt();
-  }
-  function updateMic(){
-    const route=local();
-    if(!stream || !route) return;
-    if(route.ack>=awaiting){
-      if(press && route.press!==press) press=null;
-      if(selected && route.selected?.id!==state.self) selected=false;
-    }
-    if(!selected && !press) return stop();
-    stream.getAudioTracks()[0].enabled=route.speaker?.id===state.self &&
-      ((!!press && route.press===press) || (selected && route.selected?.id===state.self));
-  }
-  async function begin(always){
-    if(!local() || document.hidden || (!always && press)) return;
-    if(!always) held=true;
-    const other=local().selected;
-    if(always && selected) {
-      selected=false;
-      command('off');
-      updateMic();
-      return render();
-    }
-    if(always && other && other.id!==state.self && !confirm(t('switchMic',{name:other.name}))) return;
-    if(!consent && !confirm(t('audience'))) return;
-    const attempt=++epoch;
-    const id=local().id;
-    const first=!consent;
-    unavailable=false;
-    try {
-      if(!stream){
-        const acquired=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,autoGainControl:true,noiseSuppression:true},video:false});
-        const track=acquired.getAudioTracks()[0];
-        track.enabled=false;
-        consent=true;
-        if(attempt!==epoch || id!==local()?.id || document.hidden || (first && !always)){
-          track.stop();
-          if(!always) notify('againTalk');
-          return;
-        }
-        stream=acquired;
-        track.onended=track.onmute=interrupt;
-        const sender=links.get(id)?.sender;
-        if(!sender) throw Error('No uplink');
-        await sender.replaceTrack(track);
-        if(attempt!==epoch || stream!==acquired || (!always && !held)) {
-          if(stream===acquired) stop();
-          track.stop();
-          return;
-        }
-        heartbeat=setInterval(()=>{
-          if(document.hidden || performance.now()-lastState>4500) return interrupt();
-          command('beat',{press:press||undefined});
-        },950);
-      }
-      if(always){
-        selected=true;
-        command('select',{previous:other?.id});
-      }else{
-        press=crypto.randomUUID();
-        command('press',{press});
-      }
-      render();
-    } catch(error){if(attempt===epoch) fail(error)}
-  }
-  function release(){
-    held=false;
-    if(!press){
-      if(!selected && !stream) epoch++;
-      return;
-    }
-    command('release',{press});
-    press=null;
-    updateMic();
+    mic?.interrupt();
     render();
-  }
-  if(phone){
-    bar.innerHTML='<button class="talk"></button><button class="always"></button><small role="status"></small>';
-    const talk=bar.querySelector('.talk');
-    talk.onpointerdown=e=>{
-      if(!e.isPrimary || e.button!==0) return;
-      e.preventDefault();
-      talk.setPointerCapture(e.pointerId);
-      begin(false);
-    };
-    talk.onlostpointercapture=release;
-    talk.onpointerup=talk.onpointercancel=release;
-    talk.oncontextmenu=e=>e.preventDefault();
-    talk.onkeydown=e=>{if(e.key===' ' && !e.repeat) begin(false)};
-    talk.onkeyup=e=>{if(e.key===' ') release()};
-    bar.querySelector('.always').onclick=()=>begin(true);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden) interrupt()});
-    window.addEventListener('pagehide',interrupt);
-    window.addEventListener('blur',()=>{if(stream) interrupt()});
   }
   function mix(){
     let active=false;
@@ -171,21 +60,7 @@ export function voice({phone,nav,screen,send,t,notify}) {
     if(next?.type==='view') view=next;
     // The room view arrives before the new audio routes on reconnect. Keep local
     // listener controls available, but only show live routes from voiceState.
-    if(phone) bar.hidden=!state?.multiple;
-    document.body.classList.toggle('withMic',phone && !bar.hidden);
-    if(phone){
-      const route=local();
-      const talk=bar.querySelector('.talk'),always=bar.querySelector('.always');
-      talk.textContent=t('talk');
-      always.textContent=t('always');
-      talk.disabled=always.disabled=!route || !links.get(route.id)?.sender;
-      always.setAttribute('aria-pressed',String(selected));
-      const live=stream?.getAudioTracks()[0].enabled && links.get(route?.id)?.pc.connectionState==='connected';
-      talk.classList.toggle('primary',!!live);
-      bar.querySelector('small').textContent=!route || unavailable?t('noMic'):live?t('live'):
-        selected && route.speaker?t('pausedMic',{name:route.speaker.name}):t('micOff');
-      return;
-    }
+    if(mic) return mic.sync(state,links.get(state?.routes[0]?.id),unavailable);
     mix();
     const routes=state?.routes??[];
     const speakers=routes.filter(r=>r.speaker);
@@ -250,13 +125,10 @@ export function voice({phone,nav,screen,send,t,notify}) {
   }
   async function event(data){
     if(data.type==='voiceState'){
-      lastState=performance.now();
-      if(state && state.rooms.some(n=>!data.rooms.includes(n))) for(const n of [...muted]) if(!data.rooms.includes(n)) muted.delete(n);
-      if(phone && state && data.rooms.some(n=>!state.rooms.includes(n))) notify('listener');
-      if(phone && local()?.id!==data.routes[0]?.id) {stop();awaiting=0;unavailable=false}
+      for(const n of muted) if(!view?.rooms.some(d=>d.number===n)) muted.delete(n);
+      if(state?.routes[0]?.id!==data.routes[0]?.id) unavailable=false;
       state=data;
       for(const l of links.values()) if(!data.routes.some(r=>r.id===l.id)) close(l);
-      if(phone) updateMic();
       return render();
     }
     if(!state?.routes.some(r=>r.id===data.id)) return;
@@ -269,16 +141,17 @@ export function voice({phone,nav,screen,send,t,notify}) {
         links.set(id,l);
         const retry=()=>{
           if(!links.has(id)) return;
-          if(phone) interrupt();
+          mic?.interrupt();
           close(l);
           send({type:'voiceRetry',id});
         };
         l.timeout=setTimeout(retry,18000);
         pc.onconnectionstatechange=()=>{
+          if(links.get(id)!==l) return;
           if(pc.connectionState==='connected') clearTimeout(l.timeout);
           if(pc.connectionState==='failed') retry();
           if(pc.connectionState==='disconnected') {
-            if(phone) interrupt();
+            mic?.interrupt();
             clearTimeout(l.timeout);
             l.timeout=setTimeout(retry,4500);
           }
@@ -297,11 +170,10 @@ export function voice({phone,nav,screen,send,t,notify}) {
     }catch(error){if(links.has(id)) fail(error)}
   }
   return {event,render,markSpeakers,reset(){
-    stop();
     for(const l of links.values()) close(l);
     state=null;
     view=null;
-    consent=false;
+    unavailable=false;
     if(!phone) summary.hidden=true;
     render();
   }};

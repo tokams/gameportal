@@ -104,6 +104,22 @@
 .rush-mobile .answer input::placeholder {color:#bcb6d7}
 .rush-mobile .submit {padding:10px}
 .rush-mobile [role=status] {color:var(--gold);font-size:16px;min-height:1.3em;font-weight:600}
+/* Keep this row in place before and after the keyboard opens. */
+.withMic .rush-mobile.guess {gap:6px}
+.withMic .rush-prompt {padding:1px 0 4px;gap:10px}
+.withMic .rush-prompt h1 {font-size:clamp(20px,6vw,26px)}
+.withMic .rush-prompt .rush-tile {font-size:25px}
+.withMic .rush-mobile .answer {grid-template-columns:minmax(0,1fr) 5em;gap:5px 8px}
+.withMic .rush-mobile .answer input {font-size:18px;padding:.45em .5em;min-height:46px}
+.withMic .rush-mobile .submit {padding:6px;height:100%}
+.withMic .rush-mobile [role=status] {grid-column:1/-1;font-size:14px;line-height:1.2}
+.rush-mobile .submit[aria-busy=true]::after {
+  content:"";display:block;width:1em;height:1em;margin:auto;border:3px solid;
+  border-right-color:transparent;border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .rush-mobile .submit[aria-busy=true]::after {animation:rush-spin .8s linear infinite}
+}
 .rush-mobile .rush-reveal {gap:22px}
 .rush-mobile .rush-answer-word {font-size:clamp(30px,10cqw,46px)}
 .rush-mobile .rush-point {font-size:1.3em;max-width:100%;overflow-wrap:anywhere;gap:.4em}

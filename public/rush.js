@@ -106,6 +106,12 @@ export function mount({screen,t,button,avatar,action,send}) {
         <small role="status"></small>
       </form><small>${t('rush.keyboard')}</small></section>`;
   }
+  function submission(button,disabled) {
+    button.disabled=disabled || waiting;
+    button.setAttribute('aria-busy',String(waiting));
+    button.setAttribute('aria-label',t(waiting?'rush.sending':'rush.send'));
+    button.textContent=waiting?'':t('rush.send');
+  }
   function bindPhone(v) {
     // Keep the same input and keyboard when the countdown ends or another phone reconnects.
     const area=find('.rush');
@@ -115,10 +121,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     const input=find('input');
     const submit=find('.submit');
     const feedback=find('[role=status]');
-    const update=()=>{
-      submit.disabled=v.phase!=='play'||waiting||!input.value.trim();
-      submit.textContent=t(waiting?'rush.sending':'rush.send');
-    };
+    const update=()=>submission(submit,v.phase!=='play'||!input.value.trim());
     if(input.value!==draft) input.value=draft;
     input.oninput=()=>{
       draft=input.value;
@@ -171,8 +174,7 @@ export function mount({screen,t,button,avatar,action,send}) {
       waiting=false;
       const input=find('input');
       const submit=find('.submit');
-      submit.disabled=!input.value.trim();
-      submit.textContent=t('rush.send');
+      submission(submit,!input.value.trim());
       find('[role=status]').textContent=t(data.key);
       input.focus({preventScroll:true});
       input.select();

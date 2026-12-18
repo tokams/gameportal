@@ -8,7 +8,8 @@ import {catalogs} from '../server/catalog.ts';
 import {games} from '../server/registry.ts';
 import {translator} from '../public/i18n.js';
 import {prompts} from '../games/category-rush/server/bank.ts';
-import {checkKeyboard} from './keyboard.mjs';
+import {controlledMedia} from './controlled-media.mjs';
+import {checkKeyboard,checkTargets} from './keyboard.mjs';
 
 for(const locale of ['en','pl']) {
   test('Category Rush on linked TVs and two phones, '+locale,{timeout:45000},async t=>{
@@ -26,6 +27,7 @@ for(const locale of ['en','pl']) {
         ?{locale:locale==='pl'?'en':'pl',isMobile:true,hasTouch:true,viewport:{width:390,height:844}}
         :{locale,viewport:{width:1440,height:810}});
       page.setDefaultTimeout(8500);
+      if(phone && !liveOrigin) await page.addInitScript(controlledMedia);
       observePage(page,errors);
       page.on('pageerror',error=>errors.push(error.message));
       await page.goto(origin+(phone?'/join':''));
@@ -53,6 +55,7 @@ for(const locale of ['en','pl']) {
       phones.push(p);
     }
     const [a,b]=phones;
+    await b.setViewportSize({width:320,height:844});
     const all=[tv,guest,a,b];
     const phase=value=>Promise.all(all.map(p=>p.locator('.rush[data-phase='+value+']').waitFor()));
     await shot(tv,'shelf');
@@ -81,12 +84,35 @@ for(const locale of ['en','pl']) {
     const word=prompt.answers.values().next().value;
     await shot(tv,'play');
     await shot(a,'phone');
-    await checkKeyboard(a,'#rush-answer','#rush-answer,.rush .submit');
-    await input.fill(letter+'zzzzzz');
-    await input.press('Enter');
     const feedback=translate('rush.unknown');
-    await a.locator('.rush [role=status]').filter({hasText:feedback}).waitFor();
-    for(const page of [tv,guest,b]) assert.equal(await page.getByText(feedback,{exact:true}).count(),0);
+    await Promise.all(phones.map(async p=>{
+      const answer=p.locator('#rush-answer');
+      if(!liveOrigin) await p.evaluate(()=>media.start());
+      await checkKeyboard(p,'#rush-answer','#rush-answer,.rush .submit',async()=>{
+        await checkTargets(p,'#rush-answer,.rush .submit,.talk,.always');
+        await answer.tap();
+        await answer.fill(letter+'zzzzzz');
+        if(!liveOrigin){
+          await answer.evaluate(el=>{window.original=el;el.setSelectionRange(2,2)});
+          await p.locator('.always').tap();
+          await p.evaluate(()=>media.permission());
+          await p.evaluate(()=>media.grant({selected:media.me,speaker:media.me}));
+          await p.getByText(translate('turnOff'),{exact:true}).waitFor();
+          await checkTargets(p,'.talk,.always');
+          await p.locator('.always').tap();
+          await p.evaluate(()=>media.grant({selected:null,speaker:null}));
+          await p.locator('.talk').tap();
+          await p.evaluate(()=>media.permission());
+          assert.ok(await answer.evaluate(el=>el===original && document.activeElement===el && el.selectionStart===2));
+          assert.equal(await answer.inputValue(),letter+'zzzzzz');
+        }
+        await p.locator('.rush .submit').tap();
+        await p.locator('.rush [role=status]').filter({hasText:feedback}).waitFor();
+        await checkTargets(p,'#rush-answer,.rush .submit,.rush [role=status],.talk,.always');
+        await shot(p,'keyboard-'+p.viewportSize().width);
+      });
+    }));
+    for(const page of [tv,guest]) assert.equal(await page.getByText(feedback,{exact:true}).count(),0);
     await input.fill(word);
     await a.locator('.rush .submit').tap();
     await phase('result');

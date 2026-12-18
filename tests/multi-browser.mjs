@@ -1,3 +1,5 @@
+import {controlledMedia} from './controlled-media.mjs';
+import {checkTargets} from './keyboard.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -73,7 +75,7 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
     await attach(a,fourth);
     const phones=[p,q,r],tvs=[a,b,c];
     for(const phone of phones) await phone.locator('.always').click();
-    for(const phone of phones) await phone.getByText('Live',{exact:true}).waitFor();
+    for(const phone of phones) await phone.getByText('Live · other TVs',{exact:true}).waitFor();
     for(const tv of tvs) {
       await tv.waitForFunction(async()=>{
         const pcs=window.calls.filter(pc=>pc.connectionState!=='closed');
@@ -111,22 +113,22 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
     const extra=await page(true);
     await join(a,extra,'Eve',1);
     await extra.locator('.always').click();
-    await extra.getByText('Live',{exact:true}).waitFor();
-    await p.getByText('Mic off',{exact:true}).waitFor();
+    await extra.getByText('Live · other TVs',{exact:true}).waitFor();
+    await p.getByText('Eve is hands-free',{exact:true}).waitFor();
     const hold=async phone=>{
       const box=await phone.locator('.talk').boundingBox();
       await phone.mouse.move(box.x+20,box.y+20);
       await phone.mouse.down();
-      await phone.getByText('Live',{exact:true}).waitFor();
+      await phone.getByText('Live · other TVs',{exact:true}).waitFor();
     };
     await hold(p);
     await extra.getByText('Paused while Ada talks').waitFor();
     await p.mouse.up();
-    await extra.getByText('Live',{exact:true}).waitFor();
+    await extra.getByText('Live · other TVs',{exact:true}).waitFor();
     await hold(p);
     await extra.locator('.always').click();
     await p.mouse.up();
-    await extra.getByText('Mic off',{exact:true}).waitFor();
+    await extra.getByText('Other TVs will hear you',{exact:true}).waitFor();
     await b.locator('.speakers').filter({hasText:/^Room 3 · Kai$/}).waitFor();
     permitLeave.get(extra)();
     const leave=extra.waitForEvent('dialog').then(async d=>{assert.equal(d.message(),'Leave this session?');await d.accept()});
@@ -262,4 +264,177 @@ test('TV roster, invalid entry, three-screen presence and full seats without med
   await back(a);
   await count(a,2);
   await a.locator('.rush-stage').waitFor();
+});
+
+test('capture requires an uninterrupted gesture, a matching grant and a connected route',{skip:!!live,timeout:45000},async t=>{
+  const server=createPortal(origin,'mic',games).listen(18087,'127.0.0.1');
+  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  const errors=[];
+  t.after(async()=>{await browser.close();server.close();assert.deepEqual(errors,[])});
+  const a=await browser.newPage({locale:'en'}),b=await browser.newPage({locale:'en'});
+  const p=await browser.newPage({locale:'en',viewport:{width:320,height:600},hasTouch:true,isMobile:true});
+  for(const page of [a,b,p]) {
+    page.setDefaultTimeout(5000);
+    observePage(page,errors);
+    page.on('pageerror',e=>errors.push(e.message));
+  }
+  await p.addInitScript(controlledMedia);
+  await a.goto(origin);await b.goto(origin);
+  await attach(a,b);
+  await join(a,p,'Ada',1);
+  await p.evaluate(()=>media.start());
+  const status=text=>p.locator('.microphone [role=status]').filter({hasText:text}).waitFor();
+  const track=()=>p.evaluate(()=>media.tracks.at(-1));
+  const last=()=>p.evaluate(()=>media.commands.at(-1));
+  const talk=p.locator('.talk'),lock=p.locator('.always');
+  const hold=async()=>{
+    const {x,y}=await talk.boundingBox();
+    await p.mouse.move(x+15,y+15);
+    await p.mouse.down();
+  };
+  await status('Other TVs will hear you');
+  assert.equal(await p.evaluate(()=>media.requests.length),0);
+  await hold();
+  await status('Connecting');
+  await p.evaluate(()=>media.permission());
+  const press=await last();
+  assert.equal(press.op,'press');
+  assert.equal((await track()).enabled,false);
+  await p.evaluate(()=>media.grant({press:media.commands.at(-1).press,speaker:media.me}));
+  await status('Live · other TVs');
+  assert.equal((await track()).enabled,true);
+  await p.evaluate(()=>media.grant({},{rooms:[1,2,3]}));
+  await status('Another TV can now hear you');
+  await p.mouse.up();
+  assert.equal((await last()).press,press.press);
+  assert.equal((await last()).op,'release');
+  assert.equal((await track()).stopped,true);
+  await p.evaluate(()=>media.grant({press:null,speaker:null}));
+  for(const interruption of ['release','blur','pointercancel','lostpointercapture','route']) {
+    await hold();
+    if(interruption==='route') await p.evaluate(()=>media.grant({},{routes:[]}));
+    else if(interruption==='blur')
+      await p.evaluate(type=>dispatchEvent(new Event(type)),interruption);
+    else if(interruption!=='release') await talk.dispatchEvent(interruption,{pointerId:1});
+    if(interruption==='release') await p.mouse.up();
+    await p.evaluate(()=>media.permission());
+    assert.equal((await track()).stopped,true,interruption);
+    if(interruption!=='release') await p.mouse.up();
+    assert.equal((await last()).op,'release');
+    if(interruption==='route') await p.evaluate(()=>{
+      media.route.id=crypto.randomUUID();
+      media.grant({},{routes:[media.route]});
+      media.start();
+    });
+  }
+  await hold();await p.evaluate(()=>media.permission(false));await p.mouse.up();
+  await status('Mic blocked');
+  assert.equal(await p.evaluate(()=>media.requests.length),0);
+  await p.locator('.retry-mic').tap();
+  await p.evaluate(()=>media.permission(false));
+  await status('Allow mic in site settings');
+  await p.locator('.retry-mic').tap();
+  await p.evaluate(()=>media.permission());
+  assert.equal((await track()).stopped,true);
+  await status('Other TVs will hear you');
+  await talk.focus();await p.keyboard.down('Space');
+  await p.evaluate(()=>media.permission());
+  await p.evaluate(()=>media.grant({press:media.commands.at(-1).press,speaker:media.me}));
+  await status('Live · other TVs');
+  await p.keyboard.up('Space');
+  assert.equal((await last()).op,'release');
+  await p.evaluate(()=>media.grant({press:null,selected:{id:'amy',name:'Amy'},speaker:{id:'amy',name:'Amy'}}));
+  await status('Amy is hands-free');
+  assert.equal(await lock.textContent(),'Take over');
+  await lock.tap();
+  await p.evaluate(()=>media.grant({selected:{id:'eve',name:'Eve'}}));
+  await p.evaluate(()=>media.permission());
+  assert.equal((await last()).previous,'amy');
+  await p.evaluate(()=>media.grant({speaker:{id:'eve',name:'Eve'}}));
+  assert.equal((await track()).stopped,true);
+  await lock.tap();await p.evaluate(()=>media.permission());
+  assert.equal((await last()).previous,'eve');
+  await p.evaluate(()=>media.grant({selected:media.me,speaker:media.me}));
+  await status('Live · other TVs');
+  await p.evaluate(()=>media.grant({speaker:{id:'amy',name:'Amy'}}));
+  await status('Paused while Amy talks');
+  assert.equal((await track()).enabled,false);
+  assert.equal(await lock.textContent(),'Turn off');
+  await p.evaluate(()=>media.grant({speaker:media.me}));
+  await status('Live · other TVs');
+  await p.evaluate(()=>media.grant({speaker:{id:'amy',name:'Amy'}}));
+  await lock.tap();
+  assert.equal((await last()).op,'off');
+  assert.equal((await track()).stopped,true);
+  await p.evaluate(()=>media.grant({selected:null,speaker:null}));
+  await lock.tap();await p.evaluate(()=>media.permission());
+  await p.evaluate(()=>media.grant({selected:media.me,speaker:media.me}));
+  await p.evaluate(()=>media.connection('disconnected'));
+  assert.equal((await track()).stopped,true);
+  assert.equal((await last()).op,'stop');
+  await p.evaluate(()=>media.connection('connected'));
+  assert.equal(await p.evaluate(()=>media.requests.length),0);
+  await checkTargets(p,'.always,.talk');
+  await hold();
+  await p.evaluate(()=>dispatchEvent(new Event('pagehide')));
+  await p.evaluate(()=>media.permission());
+  assert.equal((await track()).stopped,true);
+  await p.mouse.up();
+});
+
+for(const locale of ['en','pl']) test('linked drawing, guess slots and repairs in short viewports '+locale,
+  {skip:!!live,timeout:50000},async t=>{
+  const server=createPortal(origin,'short',games).listen(18087,'127.0.0.1');
+  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  const errors=[];
+  t.after(async()=>{await browser.close();server.close();assert.deepEqual(errors,[])});
+  async function open(phone=false) {
+    const p=await browser.newPage({locale,...(phone?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{})});
+    p.setDefaultTimeout(6000);
+    p.on('pageerror',e=>errors.push(e.message));
+    observePage(p,errors);
+    if(!phone) await p.goto(origin);
+    return p;
+  }
+  const host=await open(),guest=await open(),p=await open(true),q=await open(true);
+  await attach(host,guest);
+  await join(host,p,'Ada',1);
+  await join(guest,q,'Tom',2);
+  await host.locator('[data-game=draw-and-guess]').click();
+  await click(host,'settings');
+  await host.locator('#hints-true').check();
+  await host.locator('#settings .primary').click();
+  await click(host,'start');
+  const artist=await Promise.race([p,q].map(async page=>{await page.locator('.offer').waitFor();return page}));
+  const guesser=p===artist?q:p;
+  await click(artist,'accept');
+  await guesser.locator('.mask i').first().waitFor();
+  const resize=async width=>Promise.all([p,q].map(async page=>{
+    await page.setViewportSize({width,height:285});
+    await page.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===285);
+    await checkTargets(page,'.talk,.always');
+  }));
+  for(const width of [320,390]) {
+    await resize(width);
+    await checkTargets(guesser,'#guess');
+    await guesser.locator('#guess').tap();
+    await guesser.locator('#guess').fill('A');
+    assert.equal(await guesser.locator('.mask i').first().textContent(),'A');
+    await checkTargets(artist,'canvas,.tools button');
+    await artist.locator('[data-color=red]').tap();
+    await artist.locator('canvas').tap();
+    await artist.locator('[data-op=undo]:enabled').tap();
+  }
+  await click(host,'requestExit');await click(host,'confirmExit');await click(host,'games');
+  await host.locator('[data-game=dont-press-it]').click();
+  await click(host,'start');
+  await p.locator('.repair').waitFor();
+  for(const width of [320,390]) {
+    await resize(width);
+    for(const page of [p,q]) await checkTargets(page,'.repair button');
+    await q.locator('[data-act=plus]').tap();
+    await q.locator('[data-act=minus]').tap();
+  }
+  await p.locator('[data-act=disconnect]').tap();
+  await q.locator('[data-act=set]').tap();
 });

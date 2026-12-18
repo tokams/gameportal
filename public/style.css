@@ -583,11 +583,60 @@ body:has(.tv-shade:not([hidden])) .gate {visibility:hidden}
 }
 .card.following {border-color:#ffda82;box-shadow:inset 0 0 0 .2cqh #ffda82;opacity:1}
 
-.withMic main {padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-.microphone {position:fixed;z-index:4;background:#171530;border:1px solid var(--line);border-radius:1em}
-.microphone {bottom:calc(var(--keyboard,0px) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(100%,480px);padding:4px;font-size:14px;text-align:center}
-.microphone button {width:49%;min-height:46px;line-height:1.1;padding:.25em;vertical-align:middle;touch-action:none}
-.microphone small {display:block;margin:.25em auto;line-height:1.15}
+.withMic main {padding-bottom:calc(var(--mic-height) + env(safe-area-inset-bottom))}
+.microphone {
+  position:fixed;z-index:4;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--keyboard,0px) + env(safe-area-inset-bottom));width:min(100%,480px);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;
+  padding:7px 12px 10px;border-radius:14px;background:#191641;box-shadow:0 -2px 14px #07062066;
+  font-size:clamp(14px,4vw,17px);
+}
+.microphone button,.microphone [role=status],.microphone [role=status]>span {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.microphone>button {min-height:52px;touch-action:none;padding:4px 8px;line-height:1.1;font-weight:700}
+.microphone svg {flex:none;width:20px;height:20px;pointer-events:none}
+.microphone .talk {background:#0b464d;color:var(--mint);border-color:var(--mint)}
+.microphone .talk.held {background:#11726e;box-shadow:inset 0 0 0 2px var(--mint)}
+.microphone .always {min-width:clamp(94px,31vw,148px);background:#392968;border-color:#9885dc;white-space:nowrap}
+.microphone [role=status] {grid-column:1/-1;font-size:14px;line-height:20px;color:#e1dcff;min-width:0}
+.microphone [role=status]>span {min-width:0}
+.microphone span span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.microphone [role=status] svg {width:16px;height:16px}
+.microphone .retry-mic {min-height:28px;padding:0 5px;color:inherit;border-color:currentColor}
+.microphone[data-status=live] [role=status] {color:var(--mint)}
+.microphone[data-status=live] .talk {background:var(--mint);color:var(--ink)}
+.microphone[data-status=paused] [role=status] {color:#ffcf74}
+.microphone[data-status=error] [role=status] {color:#ffa4a4}
+.short-phone .microphone {padding-block:4px 6px;row-gap:3px}
+.short-phone .microphone>button {min-height:44px}
+@media (max-width:355px) {
+  .microphone>button {gap:4px;padding-inline:5px;font-size:13px}
+  .microphone [role=status] {font-size:13px}
+  .microphone svg {width:17px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .microphone>button {transition:background-color .1s,box-shadow .1s}
+}
+.withMic .guess:not(.rush) {gap:8px;padding-top:4px}
+.withMic .guess:not(.rush) h1 {font-size:22px;margin:0}
+.withMic .guess:not(.rush) .answer {width:100%;gap:6px;grid-template-columns:minmax(0,1fr) auto}
+.withMic .guess:not(.rush) .answer input {font-size:18px;padding:.5em}
+.withMic .guess:not(.rush) .submit {padding:6px}
+@container (height < 300px) {
+  .repair {font-size:14px;gap:6px;padding:0;justify-content:safe center}
+  .repair>strong,.repair small {display:none}
+  .repair h1,.repair h2 {font-size:16px}
+  .repair div,.repair div+div {gap:5px;padding:0;border:0}
+  .repair button,.repair .primary {min-height:44px;padding:5px 14px}
+  .artist {display:grid;align-content:center;grid-template-columns:minmax(0,1fr) minmax(185px,1.35fr);gap:4px 8px}
+  .artist canvas {width:100%;grid-column:1;grid-row:1/3}
+  .artist .identity {display:none}
+  .artist h1 {font-size:14px}
+  .artist .tools {gap:4px}
+  .artist .tools>div {gap:3px;flex-wrap:wrap}
+  .artist .tools button {padding:2px;font-size:11px}
+}
 .speakers {
   position:fixed;bottom:2vh;left:2vw;max-width:25vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:#171530ed;padding:.45em .8em;border-radius:1em;color:var(--mint);pointer-events:none;

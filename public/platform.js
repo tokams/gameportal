@@ -24,7 +24,11 @@ function viewport() {
   const v=window.visualViewport;
   screen.style.height=(v?.height ?? innerHeight)+'px';
   screen.style.top=(v?.offsetTop ?? 0)+'px';
-  if(phone) document.body.style.setProperty('--keyboard',Math.max(0,innerHeight-(v?.height??innerHeight)-(v?.offsetTop??0))+'px');
+  if(phone) {
+    const height=v?.height??innerHeight;
+    document.body.classList.toggle('short-phone',height<=430);
+    document.body.style.setProperty('--keyboard',Math.max(0,innerHeight-height-(v?.offsetTop??0))+'px');
+  }
 }
 window.visualViewport?.addEventListener('resize',viewport);
 window.visualViewport?.addEventListener('scroll',viewport);
@@ -200,6 +204,6 @@ export function mount(controllers,bundle) {
       tvs.update(v,previous);
     }
   }
-  const audio=voice({phone,nav,screen,send:transport.send,t:(...args)=>t(...args),notify:message});
+  const audio=voice({phone,nav,screen,send:transport.send,t:(...args)=>t(...args)});
   transport.start();
 }
