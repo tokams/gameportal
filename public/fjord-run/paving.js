@@ -49,7 +49,7 @@ export function straightScenery(m) {
     }
     for(let i=0;i<4;i++){
       const z=-50*(i+1);
-      m.box(d*7.6,1,z,.15,2,.15,'#805670');
+      m.box(d*7.6,.5,z,.15,1,.15,'#805670');
       m.billboard([d*7.6,1,z],3.4,1.65,'metres'+i);
     }
     m.box(d*7,3.5,-200,.38,7,.4,'#57ebcc');

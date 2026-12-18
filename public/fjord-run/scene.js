@@ -309,15 +309,15 @@ export function createScene(screen3D,t,road) {
   function draw(mesh){
    bind(mesh.buf);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
   }
-  function camera(car,bottom,{racers,panes,clock}){
+  function camera(car,bottom,{racers,panes,clock,preview}){
    const w=screen3D.width,h=screen3D.height/panes, split=panes===2;
-   gl.viewport(0,bottom?0:screen3D.height-h,w,h);
-   const p=car.pos, dist=split?7.1:5.08;
+   gl.viewport(preview?-Math.round(w*.26):0,bottom?0:screen3D.height-h,w,h);
+   const p=car.pos, dist=preview?4.2:split?7.1:5.08;
    const heading=car.heading??line(car.s+2.3).rot;
    const slope=car.q?clamp(2*(car.q.x*car.q.w-car.q.y*car.q.z)*cos(heading-car.yaw),-.09,.09):p.slope;
-   const pitch=Math.atan(slope)-(split?.146:.104);
+   const pitch=Math.atan(slope)-(preview?.415:split?.146:.104);
    const z=cos(heading),x=sin(heading),ct=cos(pitch),st=sin(pitch);
-   const focal=(split?2.48:1.78)-(car.boost>0?.09*Math.min(1,car.boost*4):0);
+   const focal=(preview?1.98:split?2.48:1.78)-(car.boost>0?.09*Math.min(1,car.boost*4):0);
    const ex=p.x-x*dist,ey=p.y+(split?2.84:2.36)-slope*dist,ez=p.z+z*dist;
    gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP.p);
    gl.bindTexture(gl.TEXTURE_2D,skyTex);
@@ -334,6 +334,7 @@ export function createScene(screen3D,t,road) {
    gl.uniform3f(worldP.rightV,z,0,x);
    transform(0,0,0,0,0);draw(courseMesh);
    for(const a of racers){
+    if(a.active===false)continue;
     const b=a.pos, depth=(b.x-ex)*x-(b.z-ez)*z;
     if(depth<1||depth>160)continue;
     if(a!==car&&depth<dist-1.18&&Math.abs((b.x-p.x)*z+(b.z-p.z)*x)<2.08)continue;
@@ -354,8 +355,14 @@ export function createScene(screen3D,t,road) {
     screen3D.height=height;
    }
    gl.clear(gl.DEPTH_BUFFER_BIT);
-   camera(racers[0],false,state);
-   if(panes===2)camera(racers[1],true,state);
+   if(state.phase==='garage'){
+    const id=state.editor,pos=road.straight?{x:-3,y:0,z:0,slope:0,rot:0}:line(12);
+    const car={id,pos,build:state.seats[id].build,yaw:pos.rot,heading:pos.rot+.65};
+    return camera(car,false,{racers:[car],panes:1,preview:true});
+   }
+   const views=state.views??racers;
+   camera(views[0],false,state);
+   if(panes===2)camera(views[1],true,state);
   }
   return {webgl, render};
 }

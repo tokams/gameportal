@@ -153,7 +153,11 @@ export function createVehicles(R,road,tune,grid) {
       const cornering=clamp(-slip*tune.mass*4,-1.55*load,1.55*load)*tire*grip;
       const resistance=v*Math.abs(v)*drag+v*6;
       const limit=load*grip*1.5;
-      const traction=input.brake?clamp((along.y*tune.gravity-v*25)*tune.mass,-tune.brake,tune.brake):power;
+      let traction=power;
+      if(input.brake){
+        const maximum=tune.brake*Number(input.brake);
+        traction=clamp((along.y*tune.gravity-v*25)*tune.mass,-maximum,maximum);
+      }
       const driveForce=clamp((traction-resistance)/4,-limit,limit);
       roll(wheel,radius,v+(first?driveForce*4*dt/tune.mass:0),powered?power/4:0,limit,first);
       const force=add(scale(normal,load),add(scale(side,cornering),scale(along,driveForce)));

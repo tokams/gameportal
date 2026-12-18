@@ -266,6 +266,54 @@ test('blocked WebAssembly leaves a remote route to the reference',{skip:!!liveOr
   assert.equal(await page.title(),'Wyścigi · Gameportal');
 });
 
+test('local race entry, two confirmations, held sprint, swap and return keep locale and width',
+  {timeout:50000,skip:!!liveOrigin},async t=>{
+  const page=await open(t);
+  const wait=(label,timeout=10000)=>page.locator('#hud[aria-label*="'+label+'"]').waitFor({timeout});
+  const press=async (...keys)=>{for(const key of keys)await page.keyboard.press(key);};
+  const down='ArrowDown',right='ArrowRight',ok='Enter';
+  await wait('Driving');
+  await press(ok,...Array(6).fill(down),ok);
+  await wait('Quick race');
+  assert.equal(new URL(page.url()).searchParams.get('mode'),'quick');
+  await press(right,down,right,down,right);
+  await wait('Arrow. Speed. 103 km/h');
+  await capture(page,'equipment');
+  await press(down,down,ok);
+  await wait('P2. Classic. Standard. 100 km/h. Manual');
+  await press(down,down,down,ok);
+  await wait('SPLIT. 3');
+  await wait('SPLIT. Go!');
+  await press('ArrowUp','w');
+  await wait('SPLIT. OK pause');
+  const split=await capture(page,'quick');
+  assert.ok(colors(split,60,230)>80 && colors(split,320,490)>80);
+  await press(ok);
+  await wait('Paused. RESUME');
+  await press('ArrowUp',ok);
+  await wait('Menu. RUN BOTH VIEWS');
+  await page.goto(origin+'/fjord-run/playground?lang=pl&width=640');
+  await wait('Test fizyki');
+  await press(ok,...Array(13).fill(down),ok);
+  await wait('Sprint 200 m');
+  assert.match(page.url(),/playground\?mode=sprint&lang=pl&width=640/);
+  await press(right,down,'ArrowLeft',down,down,down,ok,right,down,right,down,down,ok);
+  await page.keyboard.down('w');
+  await wait('PODZIAŁ. 3');
+  await capture(page,'lights');
+  await wait('Wyniki',25000);
+  await page.keyboard.up('w');
+  const results=await page.locator('#hud').getAttribute('aria-label');
+  assert.match(results,/P1\. 10\.\d+ s\. P2\. 10\.\d+ s/);
+  await capture(page,'sprint-pl');
+  await press(right,ok);
+  await wait('PODZIAŁ. 3');
+  await press(ok,down,down,ok);
+  await wait('P1. Strzała. Szybkie. 103 km/h. Auto');
+  await press('Escape');
+  await wait('640X360. Menu');
+});
+
 test('paired eight-body physics comparison on desktop',{timeout:110000,skip:!!liveOrigin},async t=>{
   const page=await open(t);
   await page.goto(origin+'/fjord-run/physics?lang=pl');

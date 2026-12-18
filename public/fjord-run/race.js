@@ -17,27 +17,51 @@ function summarize(intervals,steps,dropped) {
   };
 }
 
-// A benchmark owns both passes. Neither input nor the free-drive camera setting
-// can change the grid, driver decisions or resolution during a comparison.
-export class Race {
-  phase = 'drive';
+export class Session {
   selection = 0;
-  cameras = 1;
   quality = 1;
   keys = new Set();
-  report = [];
 
-  constructor(simulation,width=480) {
-    this.sim=simulation;
+  constructor(width) {
     if(widths.includes(width)) this.quality=widths.indexOf(width);
-    this.reset();
   }
 
-  get panes() { return this.phase==='benchmark' ? this.report.length+1 : this.cameras; }
   get width() { return widths[this.quality]; }
   get height() { return this.width*9/16; }
   get resolution() { return this.width+'X'+this.height; }
   get view() { return this.panes===1 ? 'single' : 'split'; }
+
+  release(key) {
+    if (key===undefined) this.keys.clear();
+    else this.keys.delete(key);
+  }
+
+  integrate(ms,tick) {
+    this.frameSeconds=ms/1000;
+    this.debt += Math.min(ms,250)/1000;
+    // A callback on a tick boundary can arrive a fraction of a nanosecond short.
+    while (this.debt+1e-10>=step) {
+      tick();
+      this.debt=Math.max(0,this.debt-step);
+    }
+    if(this.sim) this.racers=this.sim.frame(this.debt/step);
+  }
+}
+
+// A benchmark owns both passes. Neither input nor the free-drive camera setting
+// can change the grid, driver decisions or resolution during a comparison.
+export class Race extends Session {
+  phase = 'drive';
+  cameras = 1;
+  report = [];
+
+  constructor(simulation,width) {
+    super(width);
+    this.sim=simulation;
+    this.reset();
+  }
+
+  get panes() { return this.phase==='benchmark' ? this.report.length+1 : this.cameras; }
   get mode() { return !this.sim?'reference':this.sim.practice?'playground':'physics'; }
   get rows() {
     return [
@@ -47,6 +71,7 @@ export class Race {
       ...(this.sim ? [] : [['drive', {key:this.racers[0].auto ? 'auto' : 'manual'}]]),
       ['playground','>'],
       [this.sim?'reference':'physics','>'],
+      ['quick','>'],['sprint','>'],
       ['resume', '>'],
     ];
   }
@@ -70,11 +95,6 @@ export class Race {
     this.phase = 'menu';
     this.selection = 0;
     this.last = undefined;
-  }
-
-  release(key) {
-    if (key===undefined) this.keys.clear();
-    else this.keys.delete(key);
   }
 
   interrupt() {
@@ -124,8 +144,6 @@ export class Race {
     const ms = now-(this.last ?? now);
     this.last = now;
     if (ms<=0) return;
-    this.frameSeconds=ms/1000;
-
     this.frames++;
     this.windowMs += ms;
     if (this.windowMs>=650) {
@@ -135,17 +153,14 @@ export class Race {
     // Bound physics work after a stall, but measure the full callback interval.
     const measuring=this.phase==='benchmark' && this.warmupMs>=warmup*1000;
     if (measuring) this.dropped+=Math.max(0,ms-250);
-    this.debt += Math.min(ms,250)/1000;
-    while (this.debt>=step) {
+    this.integrate(ms,()=>{
       const start=measuring?performance.now():0;
       this.clock += step;
       if(this.sim) this.sim.step(this.keys,this.panes);
       else drive(this,step);
       if(measuring) this.steps.push(performance.now()-start);
-      this.debt -= step;
-    }
-    if(this.sim) this.racers=this.sim.frame(this.debt/step);
-    else locate(this.racers);
+    });
+    if(!this.sim) locate(this.racers);
     if (this.phase==='drive') {
       if (!this.sim && this.racers[0].s>=total*3) this.reset();
       return;

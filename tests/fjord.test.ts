@@ -30,6 +30,7 @@ for (const [origin,enabled] of [
     for (const [path,mime] of [
       ['catalog.json','application/json'],['rapier.js','text/javascript'],['rapier-license.txt','text/plain'],
       ['playground','text/html'],['physics','text/html'],
+      ['playground?mode=quick','text/html'],['playground?mode=sprint','text/html'],
     ]) {
       const response=await fetch(base+'/fjord-run/'+path);
       assert.equal(response.status,enabled ? 200 : 404,path);

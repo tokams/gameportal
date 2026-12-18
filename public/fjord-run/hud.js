@@ -2,14 +2,18 @@ import {kartColors} from './art.js';
 import {path, total, clamp} from './track.js';
 import {warmup, sample, pass} from './race.js';
 import {menuRows} from './language.js';
+import {createEventHud,eventHit} from './event-hud.js';
 
-const rowTop=90, rowPitch=26;
-const firstRow=state=>clamp(state.selection-3,0,Math.max(0,state.rows.length-7));
+const rowTop=90;
+const rowPitch=state=>state.mode==='playground'?26:23;
+const visible=state=>state.mode==='playground'?7:9;
+const firstRow=state=>clamp(state.selection-3,0,Math.max(0,state.rows.length-visible(state)));
 
 export function menuHit(state,x,y) {
-  const offset=Math.floor((y-rowTop+6)/rowPitch);
+  if(state.localEvent)return eventHit(state,x,y);
+  const offset=Math.floor((y-rowTop+6)/rowPitch(state));
   const row=firstRow(state)+offset;
-  if(x<108 || x>532 || offset<0 || offset>=7 || row>=state.rows.length)return;
+  if(x<108 || x>532 || offset<0 || offset>=visible(state) || row>=state.rows.length)return;
   const dir=state.mode==='playground'?(x<175?-1:x>460?1:0):(x<320?-1:1);
   return {row,dir};
 }
@@ -82,7 +86,7 @@ export function createHud(hud,webgl,{t,title}) {
    ink.drawImage(map,x,y);
    for(let n=racers.length;n>=0;n--){
     const b=racers[n===racers.length?0:n===0?a.id:n];
-    if(n&&b===a)continue;
+    if(b.active===false || n&&b===a)continue;
     const bx=x+3+mx(b.pos),by=y+my(b.pos),w=n?2:4;
     rect(bx-w,by-w,2*w+1,2*w+1,dark);rect(bx-w+1,by-w+1,w*2-1,w*2-1,kartColors[b.id]);
     if(!n)rect(bx-1,by-1,3,3,cream);
@@ -132,9 +136,9 @@ export function createHud(hud,webgl,{t,title}) {
    const rows=menuRows(state,t),{selection}=state;
    const tuning=state.mode==='playground',first=firstRow(state);
    backPanel(t(state.mode));
-   for(let i=first;i<Math.min(first+7,rows.length);i++){
-    const y=rowTop+(i-first)*rowPitch,active=i===selection,c=active?dark:cream;
-    tile(108,y-6,424,24,active?mint:'#242d55',2);
+   for(let i=first;i<Math.min(first+visible(state),rows.length);i++){
+    const y=rowTop+(i-first)*rowPitch(state),active=i===selection,c=active?dark:cream;
+    tile(108,y-6,424,rowPitch(state)-2,active?mint:'#242d55',2);
     text(rows[i][0],119,y,2,c);
     const label=rows[i][1];
     const editable=label!=='>' && (i>0 || tuning);
@@ -154,10 +158,9 @@ export function createHud(hud,webgl,{t,title}) {
     text(t(detail?'edit':selection===0?'cycle':'choose'),320,315,1,mint,'center');
     return;
    }
-   text(t('choose'),320,274,1,ice,'center');
-   text(t(state.sim?'drivingTest':'steer'),320,287,1,cream,'center');
-   if(!state.sim)text(t('second'),320,301,1,ice,'center');
-   text(webgl+'    /    '+t('karts')+'    /    '+t('local'),320,317,1,mint,'center');
+   text(t('choose'),320,296,1,ice,'center');
+   text(t(state.sim?'drivingTest':'steer'),320,309,1,cream,'center');
+   text(state.sim?webgl+'    /    '+t('karts')+'    /    '+t('local'):t('second'),320,322,1,mint,'center');
   }
   function resultsPanel({resolution,report,mode,sim}){
    backPanel(t(mode));
@@ -177,9 +180,11 @@ export function createHud(hud,webgl,{t,title}) {
    text(t('slow'),320,258,1,ice,'center');
    tile(108,275,424,32,mint);text(t('back'),320,284,2,dark,'center');
   }
+  const eventHud=createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,mapPanel});
   function hudFrame(state){
    const {racers,panes,phase,elapsed,clock,fps,resolution}=state;
    ink.clearRect(0,0,640,360);
+   if(state.localEvent)return eventHud(state);
    overlay(racers[0],state);
    if(panes===2){
     ink.save();ink.translate(0,180);overlay(racers[1],state);ink.restore();rect(0,179,640,2,dark);

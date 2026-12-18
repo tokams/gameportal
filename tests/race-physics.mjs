@@ -9,6 +9,8 @@ import {presets} from '../public/fjord-run/tune.js';
 import {Simulation} from '../public/fjord-run/simulation.js';
 import {Playground} from '../public/fjord-run/playground.js';
 import {Race} from '../public/fjord-run/race.js';
+import {LocalRace} from '../public/fjord-run/local-race.js';
+import {Circuit} from '../public/fjord-run/events.js';
 
 await R.init();
 const coast={steer:0,throttle:0},gas={steer:0,throttle:1};
@@ -300,4 +302,237 @@ test('the benchmark records a full stall separately from discarded simulation ti
   assert.equal(race.phase,'menu');
   assert.equal(race.dropped,0);
   assert.deepEqual(race.intervals,[]);
+});
+
+test('a centred side impact and sustained dry wall contact do not spin the tread',t=>{
+  const side=world(t,[{x:0,y:0,z:0,rot:0},{x:-3.4,y:0,z:0,rot:Math.PI/2,speed:11}],flat);
+  const wall=world(t,[{x:0,y:0,z:0,rot:0}],{surfaces:{...flat.surfaces,
+    wall:[[[-10,0,-3],[10,0,-3],[10,4,-3],[-10,4,-3]]]}});
+  let car;
+  for(let i=0;i<12;i++) [car]=side.step([coast,coast]);
+  assert.ok(car.sideSpeed>5 && Math.abs(car.speed)<.01);
+  assert.ok(car.angles.every(n=>n===0));
+  for(let i=0;i<240;i++) [car]=wall.step([gas]);
+  assert.ok(Math.abs(car.speed)<.01 && car.rates.every(n=>Math.abs(n)<.01));
+});
+
+function local(t,mode,count=2){
+  const race=new LocalRace(R,mode);
+  t.after(()=>race.sim.dispose());
+  if(count===2)race.press('ArrowRight');
+  for(let id=0;id<count;id++){
+    assert.equal(race.editor,id);
+    race.choose(race.rows.findIndex(([name])=>name==='ready'));
+  }
+  return race;
+}
+function ticks(race,n) {
+  for(let i=0;i<n;i++)race.tick();
+}
+
+test('sprint locks the grid, measures each launch from its own input, brakes and swaps only builds',t=>{
+  const race=local(t,'sprint');
+  race.seats[0].build=equipment('sprintBody','grip');
+  race.seats[1].build=equipment('arrow','speedTyres');
+  race.start();
+  const {sim}=race,grid=structuredClone(sim.current);
+  const [a,b]=race.event.rows;
+  race.press('ArrowUp');
+  ticks(race,180);
+  assert.equal(race.lights,'go');
+  assert.equal(race.clock,0);
+  assert.deepEqual(structuredClone(sim.current),grid);
+  ticks(race,30);
+  assert.ok(sim.current[0].speed>2);
+  assert.equal(a.reaction,0);
+  assert.equal(b.reaction,null);
+  assert.ok(Math.abs(sim.current[1].speed)<.001 && sim.current[1].angles.every(a=>a===0));
+  race.press('KeyW');
+  ticks(race,600);
+  assert.equal(b.reaction,.5);
+  assert.ok(a.time>10 && a.time<10.3 && b.time===null);
+  assert.ok(a.speed>96 && a.speed<97 && sim.current[0].speed*3.6<a.speed);
+  const first=structuredClone(a);
+  ticks(race,280);
+  assert.deepEqual(a,first);
+  assert.equal(race.phase,'results');
+  assert.ok(b.time>10.7 && b.time<11 && b.speed>102);
+  assert.ok(a.sixty<b.sixty && b.sixty<3.8 && a.ninety<b.ninety);
+  for(const car of sim.current)assert.ok(Math.abs(car.speed)<.05 && car.s>220 && car.s<260);
+  race.press('ArrowRight');
+  race.press('Enter');
+  assert.deepEqual(race.seats.map(s=>[s.build.kmh,s.auto]),[[103,true],[97,false]]);
+  assert.equal(race.lights,3);
+  assert.ok(sim.current.every((c,i)=>c.build===race.seats[i].build && c.angles.every(x=>x===0)));
+  assert.equal(race.keys.size,0);
+  assert.ok(race.event.rows.every(r=>r.time===null && r.reaction===null));
+});
+
+test('an off-road sprint is DNF without invented splits and retries from rest',t=>{
+  const race=local(t,'sprint',1);
+  race.press('ArrowLeft');
+  ticks(race,400);
+  assert.equal(race.phase,'results');
+  const [row]=race.event.rows;
+  assert.ok(row.dnf && row.time===null && row.sixty===null && row.ninety===null);
+  race.press('Enter');
+  race.press('ArrowRight');
+  ticks(race,201);
+  race.press('KeyR');
+  assert.equal(race.lights,3);
+  assert.equal(race.event.rows[0].dnf,false);
+  assert.equal(race.sim.current[0].s,0);
+});
+
+test('two control owners share one clock and pausing clears held input without catching up',t=>{
+  const race=local(t,'quick');
+  const {sim}=race;
+  race.press('ArrowRight');
+  race.press('KeyA');
+  race.press('KeyW');
+  ticks(race,186);
+  assert.ok(sim.current[0].steer>0 && sim.current[1].steer<0);
+  assert.equal(race.clock,.1);
+  const pose=sim.frame(.5);
+  assert.deepEqual(sim.frame(.5),pose);
+  race.interrupt();
+  assert.equal(race.keys.size,0);
+  race.advance(10000);
+  race.press('Enter');
+  race.advance(30000);
+  assert.equal(race.clock,.1);
+  assert.equal(race.sim.input(1,race.keys,false).throttle,0);
+  race.press('ArrowUp');
+  ticks(race,1);
+  assert.ok(race.clock>.1);
+});
+
+test('30 and 60 Hz frames and a second view leave wheel motion and countdown identical',t=>{
+  const solo=local(t,'sprint',1),split=local(t,'sprint',2);
+  for(const [race,hz] of [[solo,30],[split,60]]){
+    for(let i=0;i<=hz*5;i++)race.advance(i*1000/hz);
+    assert.equal(race.clock,2);
+    assert.equal(race.views.length,race.count);
+  }
+  assert.deepEqual(solo.sim.current[0].angles,split.sim.current[0].angles);
+  assert.deepEqual(solo.sim.current[0].pos,split.sim.current[0].pos);
+});
+
+test('a fall into traffic resets only that driver on a clear lane and keeps the clock running',t=>{
+  const race=local(t,'quick');
+  ticks(race,180);
+  const {sim}=race;
+  const {pose}=sim.progress[0].safe;
+  sim.world.recover(1,pose);
+  sim.world.recover(0,{...pose,y:pose.y-6});
+  race.press('ArrowRight');
+  race.press('KeyW');
+  race.tick();
+  const [a,b]=sim.current;
+  assert.ok(a.recovery>0 && !b.recovery && race.clock===dt);
+  assert.ok(Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>3);
+  assert.ok(!race.keys.has('ArrowRight') && race.keys.has('KeyW'));
+  assert.deepEqual(sim.previous[0],a);
+  assert.ok(a.angles.every(v=>!v) && !a.steer && a.heading===a.yaw);
+  assert.equal(sim.progress[0].next,-1);
+});
+
+test('a grid start, bounded gates and three forward crossings are required',()=>{
+  const p=new Progress(-3,0,true);
+  p.update(line(-.5));
+  p.update(line(.5,8.5));
+  p.update(line(-.5));
+  assert.equal(p.next,-1);
+  assert.equal(p.update(line(.5)).crossing.start,true);
+  assert.equal(p.laps,0);
+  p.update(line(-.5));
+  assert.equal(p.next,0);
+  p.update(line(course.gates[1]));
+  assert.ok(p.distance<=course.gates[0]);
+  for(let lap=1;lap<=3;lap++){
+    for(const s of [...course.gates,0]){
+      p.update(line(s-.4));
+      p.update(line(s+.4));
+    }
+    assert.equal(p.laps,lap);
+  }
+});
+
+test('finishes in the same step sort by crossing fraction then grid ID and stay frozen',t=>{
+  const {event,sim}=local(t,'quick');
+  for(const [id,fraction] of [.8,.2,.2].entries()){
+    const car=sim.current[id];
+    const p=sim.progress[id];
+    for(let i=0;i<3;i++)for(const s of [0,...course.gates]){
+      p.update(line(s-.5));p.update(line(s+.5));
+    }
+    p.update(line(-fraction));
+    car.crossing=p.update(line(1-fraction)).crossing;
+    car.laps=p.laps;
+    event.rows[id].lapStart=60;
+  }
+  event.score(95);
+  assert.deepEqual(event.finished,[1,2,0]);
+  const rows=structuredClone(event.rows.slice(0,3));
+  assert.equal(rows[0].rank,3);
+  assert.ok(rows[0].time>rows[1].time && rows[0].time<95+dt);
+  assert.ok(rows[1].best>35 && rows[1].best<35+dt);
+  assert.ok(!event.score(120));
+  assert.deepEqual(event.rows.slice(0,3),rows);
+  assert.ok(event.score(125));
+});
+
+test('only the finished seat spectates, grace waits for P2 and rematch rebuilds the grid',t=>{
+  const race=local(t,'quick');
+  const {sim,event}=race;
+  ticks(race,180);
+  function approach(id) {
+    const p=sim.progress[id];
+    for(let i=0;i<3;i++)for(const s of [0,...course.gates]){
+      p.update(line(s-.5));p.update(line(s+.5));
+    }
+    const pose=line(-.08,id?2:-2);
+    sim.world.recover(id,pose);
+    p.update(pose);
+    event.rows[id].lapStart=0;
+  }
+  approach(0);
+  ticks(race,18);
+  assert.equal(sim.current[0].active,false);
+  assert.equal(race.remaining,null);
+  const target=race.follow[0];
+  race.press('ArrowRight');
+  assert.ok(race.follow[0]!==target && sim.current[race.follow[0]].active);
+  assert.equal(race.follow[1],1);
+  race.press('KeyW');
+  approach(1);
+  ticks(race,18);
+  assert.ok(event.rows[1].time>event.rows[0].time);
+  assert.equal(race.remaining,30);
+  race.press('Enter');
+  assert.equal(race.phase,'results');
+  assert.equal(event.order.length,8);
+  assert.equal(event.rows.filter(r=>r.time===null).length,6);
+  race.press('Enter');
+  assert.equal(race.lights,3);
+  assert.deepEqual(race.follow,[0,1]);
+  assert.equal(race.remaining,null);
+  assert.equal(race.event.finished.length,0);
+  assert.ok(sim.current.every(c=>c.active && !c.laps && !c.speed && !c.steer && c.s<0 && c.angles.every(a=>!a)));
+  assert.deepEqual(sim.previous,sim.current);
+});
+
+test('all eight race drivers complete three laps without a reset',t=>{
+  const sim=new Simulation(R,false);
+  t.after(()=>sim.dispose());
+  const event=new Circuit(sim,[]),keys=new Set();
+  let done=false;
+  for(let i=0;!done && i<60*150;i++){
+    done=event.step(keys,i*dt);
+    assert.ok(sim.current.every(c=>!c.recovery));
+  }
+  assert.ok(done && new Set(event.finished).size===8);
+  assert.ok(sim.current.every(c=>c.laps===3 && !c.active));
+  const order=event.order.map(id=>event.rows[id]);
+  assert.ok(order.every((row,i)=>row.rank===i+1 && row.best>0 && (!i || row.time>=order[i-1].time)));
 });

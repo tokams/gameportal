@@ -54,7 +54,21 @@ function fail(error,reason=error.message) {
 function describe(race,webgl) {
   const info = [title,t(race.mode),webgl,race.resolution];
   if(race.mode==='playground') info.push(t('preset'+race.baseline));
-  if (race.phase==='report') {
+  if (race.localEvent) {
+    info.push(t(race.view).toUpperCase());
+    if(race.phase==='drive')info.push(race.lights==='go'?t('go'):race.lights||t('eventHint'));
+    else {
+      if(race.phase==='garage'){
+        const {build,auto}=race.seats[race.editor];
+        info.push('P'+(race.editor+1),t(build.body),t(build.tyre),build.kmh+' km/h',t(auto?'auto':'manual'));
+      }else if(race.phase==='results'){
+        info.push(t('results'));
+        for(const row of race.event.rows.slice(0,race.count))
+          info.push('P'+(row.id+1),row.time===null?t('dnf'):row.time.toFixed(3)+' s');
+      }else info.push(t('paused'));
+      info.push(menuRows(race,t)[race.selection].join(' ').toUpperCase());
+    }
+  } else if (race.phase==='report') {
     info.push(t('results'));
     race.report.forEach(({fps,p95,slow,step,dropped},i)=>info.push(
       t(i?'split':'single').toUpperCase()+' '+fps.toFixed(1)+' FPS, p95 '+p95.toFixed(1)+' ms, '+slow.toFixed(1)+'% over 40 ms, '+
@@ -92,16 +106,26 @@ async function start() {
       return fail(error,t('engineFail'));
     }
     if(controls.signal.aborted)return;
-    simulation=new Simulation(engine,mode==='playground');
-    if(simulation.practice) {
+    const event=query.get('mode');
+    if(mode==='playground' && ['quick','sprint'].includes(event)){
+      const {LocalRace}=await import('./local-race.js');
+      if(controls.signal.aborted)return;
+      race=new LocalRace(engine,event,width);
+      simulation=race.sim;
+    } else if(mode==='playground') {
+      simulation=new Simulation(engine,true);
       const {Playground}=await import('./playground.js');
       if(controls.signal.aborted)return;
       race=new Playground(simulation,undefined,width);
     } else {
+      simulation=new Simulation(engine,false);
       race=new Race(simulation,width);
       if(query.has('run')) {race.openMenu();race.choose(0);}
     }
-  } else race=new Race(undefined,width);
+  } else {
+    race=new Race(undefined,width);
+    if(query.has('menu'))race.openMenu();
+  }
   if(controls.signal.aborted)return;
   const {render,webgl} = createScene(scene,t,simulation?.road);
   const drawHud = createHud(hud,webgl,labels);
@@ -116,12 +140,12 @@ async function start() {
   function paint(now) {
     frame = undefined;
     try {
-      const phase = race.phase, panes = race.panes;
+      const phase = race.phase, panes = race.panes,lights=race.lights;
       race.advance(now);
       render(race);
       drawHud(race);
-      if (phase!==race.phase || panes!==race.panes) describe(race,webgl);
-      if (race.phase==='drive' || race.phase==='benchmark') schedule();
+      if (phase!==race.phase || panes!==race.panes || lights!==race.lights) describe(race,webgl);
+      if (race.phase==='drive' || race.phase==='benchmark' || race.runoff) schedule();
     } catch (error) {
       fail(error);
     }
@@ -134,7 +158,10 @@ async function start() {
     try {
       const next=action();
       if(next) {
-        const target=new URL(next==='reference'?'./':next,location.href);
+        const isEvent=next==='quick' || next==='sprint';
+        const target=new URL(next==='reference'?'./':isEvent?'playground':next,location.href);
+        if(isEvent)target.searchParams.set('mode',next);
+        if(next==='reference' && race.localEvent)target.searchParams.set('menu','1');
         target.searchParams.set('lang',labels.locale);
         target.searchParams.set('width',race.width);
         if(next==='physics')target.searchParams.set('run','1');
@@ -156,7 +183,7 @@ async function start() {
     if (key) race.release(key);
   },options);
   hud.addEventListener('pointerdown',event=>{
-    if (race.phase==='menu') {
+    if (['menu','garage','results'].includes(race.phase)) {
       const box = hud.getBoundingClientRect();
       const hit = menuHit(race,hud.width*(event.clientX-box.left)/box.width,
         hud.height*(event.clientY-box.top)/box.height);
