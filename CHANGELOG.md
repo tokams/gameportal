@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Connect TVs on the eighth digit with a five-minute single-use code. See online rooms and manage departures directly from the shelf, lobby, match or scores. Linking preserves the host session and checks the joining roster before disconnecting its players.
+- Added local headphones controls and a compact speaker summary. Phone microphones now support first-hold permission, one-tap hands-free takeover, temporary overrides and inline Retry. Interrupted capture requires a fresh gesture.
+- Kept Category Rush answers and Send on one row above the measured voice bar. Added English and Polish short-viewport checks for all three games. Release the web client and server together as described in ADR 0007.
+
 ## 2026-12-18
 
 - Added Category Rush (Państwa Miasta) for 2–8 players, with English and Polish answer lists, timed category and letter draws, private retries and one point for the fastest accepted answer.

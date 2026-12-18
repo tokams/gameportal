@@ -51,8 +51,8 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 
 1. Cold start without a pointer. Check the mint ring before pressing a key. Hold a direction, then hold Select. Confirm movement repeats and activation happens once. Switch language and follow the [display controls](../../README.md#display-controls) in English and Polish.
 2. Open the enlarged QR and then plain QR. Back twice must return to Join. The gear shortcut returns directly to the gear. Scroll a long roster. Join and leave with phones, fill the last seat and check focus after an action disappears. Disconnect and reconnect the display, then use Home and reopen the app.
-3. Link two displays using the keypad. Check Back at each layer, approval, host removal and guest departure. The guest keeps its own focus while following the host. Try music, voice activation, volume and individual room mute during play. Return to match controls.
-4. Change Draw & Guess settings. Complete and replay both games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
+3. From the shelf press Up for TVs. Check the order Voice (when linked), TVs, Players, Settings. Open TVs and press Right for 1. Link by D-pad alone, then by number keys. Hold a number and Select. Check one submission on digit eight and focus returning to TVs on both displays. Back from a visible invitation must cancel it. Try host removal and guest departure with confirmation. Verify both panels remain reachable in play and scores, with Back returning to their own buttons.
+4. Change Draw & Guess settings. Complete and replay all three games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
 5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
 
 ## Diagnosis and recovery
@@ -63,7 +63,15 @@ The relay registers both origins. The web containers use gameportal_ingress and 
 
 ## Multi-room and voice on both sites
 
-Use Settings → Connected TVs on the host and a fresh display on the same site. Compare the phrases, approve and confirm. Check both QR destinations, the issuing room label and manual digits. Leave and rejoin for a seat move. On a remote use the arrows and OK on the keypad. Check guest recovery within 60 seconds, host expiry and cleanup.
+Deploy the browser scripts, ICU catalogs and room server from one web image. Older pairing payloads are rejected. Allow for session loss on restart and reload all clients, including the TV WebView. Roll back the same set together. The pairing change needs no new media image.
+
+On the same site choose **TVs → Show TV code**. Check that phone digits and QR disappear, only the host shows the code, and the invitation expires after five minutes. Check stale cancellation, replay, self-code, wrong site, competing joiners and the per-source limit on loopback. Verify the joining player warning, then replace a seat during entry. Confirm failed attempts disconnect nobody. Check both local phone QR destinations and six-digit codes after success. Do not record active codes.
+
+Use three TVs and five phones. Check the host selection, language, roster, scores and guest permissions. Take one guest offline and restore it within 60 seconds. Expect 3 → 2 → 3, including empty rooms. With only the host online check 1 and the reconnect indicator until expiry. Check host expiry and cleanup. Repeat with voice unavailable and invite another TV at full seat capacity. Leave and remove guests during play.
+
+Record results of `npm.cmd run check`, `npm.cmd test`, `npm.cmd run test:browser` and `npm.cmd run test:docker` separately from live transport and physical checks. Loopback tests control permission and grant timing and simulate 390 × 285 and 320 × 285 CSS pixels. On iPhone Safari with the native keyboard open, repeat in EN and PL. Tap the Category Rush input, Send and both mic controls. Check feedback, caret, draft, drawing tools, guess slots and repairs. Verify first hold, release before permission, denial and Retry, takeover, pause and Turn off, interruption and a new listener during speech. Check the inline audience notice and absence of application prompts. Record the model, OS, browser, keyboard and build.
+
+On Chromecast use the physical checklist above. Confirm that playback can be enabled, local speech never loops back, music ducks and recovers, and speaker changes preserve volume, mute, focus and scroll. Record physical results separately from synthetic Chrome audio.
 
 | Environment | Signaling host | ICE UDP | TURN TCP |
 | --- | --- | --- | --- |

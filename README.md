@@ -22,16 +22,22 @@ The shared screen shuffles the nine M4A tracks at 25% volume. Every song plays o
 
 There is no idle timeout while the display stays connected. If the display disconnects it has 60 seconds to return. A server restart ends sessions. Draw & Guess pauses if the artist disconnects or fewer than two players are online. Reopen the original phone tab to recover the same seat. A missing guesser can rejoin throughout an active match. After 60 seconds waiting for a required player the group returns to the lobby.
 
-Choose **Settings → Connected TVs** to link displays on the same site. Join a room using its own TV invitation. With another TV connected, players can allow microphone access and talk to the other rooms. Dev and production have separate sessions and audio.
+## Connect TVs and talk
+
+On the shelf or in a lobby, open **TVs → Show TV code** on the display you want to keep. Open **TVs** on a standalone display on the same site. Enter all eight digits with the remote keypad or number keys. **The eighth digit connects immediately.** Anyone with the visible code can join. Close it to cancel. It expires in five minutes and works once. Use a new code for each additional TV, even when the player seats are full.
+
+The host keeps its game, language and players. Players on the joining display must rejoin using that TV’s own phone QR or six-digit code once seats are available. A failed attempt leaves both sessions intact. If the local roster changes, start entering the code again. Dev and production have separate sessions and audio.
+
+On a linked phone, **Hold to talk** lets other rooms hear you. Allow microphone access in the browser and keep holding. If the prompt interrupts the press, hold again. **Hands-free** keeps one phone selected per room. **Take over** transfers that selection immediately. The latest hold in that room takes priority until release. **Turn off** also works while paused. After interruption, start again with a fresh gesture. If blocked, allow the microphone in site settings and tap **Retry**. You can keep playing without voice.
 
 ## Display controls
 
-The mint ring marks the current action. The host starts on the first available game. Guests start on their own gear menu button. A gold border on a guest TV follows the host’s game choice. Only the host can change the language, choose games, start or end a match.
+The mint ring marks the current action. The host starts on the first available game. Guests start on **TVs**. A gold border on a guest TV follows the host’s game choice. Only the host can change the language, choose games, start or end a match.
 
-- Use **Left / Right** across the shelf, language buttons or a row of options. **Up** from a game reaches the gear, then Left reaches the roster and languages. **Down** reaches Join. Press **OK / Enter** once to activate. Hold a direction to move repeatedly.
+- Use **Left / Right** across the shelf, language buttons or a row of options. **Up** from a game reaches **TVs**. Move right for **Players** and **Settings**, or left for **Voice** when linked. **Down** reaches Join. Press **OK / Enter** once to activate. Hold a direction to move repeatedly.
 - In game settings, use **− / +** for rounds. Move vertically between rows and horizontally to change a choice. Choose **Apply** to save. On a keyboard, Tab and Shift+Tab also reach the editable round count.
-- In the roster, use **Up / Down** to scroll. In **Connected TVs**, follow the keypad rows, compare the phrases on both screens and approve on the host before connecting on the other TV.
-- In a match, move left from **×** to music. On linked displays move down to the voice menu and press **OK** to open it and allow sound. Use Up and Down between mute and volume controls. Left and Right adjust volume. Back closes the menu and Up returns to game controls.
+- In the roster, use **Up / Down** to scroll. **TVs** counts online displays, including empty rooms. The list shows reconnecting rooms for up to 60 seconds. Hosts can remove guests and guests can leave, including during play and scores. Confirming disconnects that room’s players.
+- In a match, move left from **×** to music, then **TVs** and the **Voice** headphones when linked. Select **Enable sound** if needed. Mute all voices or individual remote rooms on this TV. Use **Left / Right** on the volume slider. Back returns to the headphones.
 - **Back / Escape** closes one layer. In play it asks the host whether to leave. Back again keeps playing. Only choosing **Exit game** ends the match. Back from the lobby returns to the shelf. At the root the Android TV app handles Back.
 
 ## Local development
