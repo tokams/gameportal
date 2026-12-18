@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createPortal} from '../server/main.ts';
 import {games} from '../server/registry.ts';
+import {liveOrigin as live} from './live.mjs';
 
-const live=process.env.GAMEPORTAL_LIVE==='dev';
-const origin=live?'https://dev-gameportal.hereme.no':'http://127.0.0.1:18087';
+const origin=live ?? 'http://127.0.0.1:18087';
 const click=(page,id)=>page.locator('[data-act="'+id+'"]').click();
 const menu=async p=>{await click(p,'gear');await click(p,'tvs')};
 const back=async p=>{await p.keyboard.press('Escape')};
@@ -108,12 +108,18 @@ test('TV approval, local invitations, remote play and recovery', {timeout:110000
       const own=['Ada','Jan','Kai'][tvs.indexOf(tv)];
       const labels=await tv.locator('.listeners summary').innerText();
       assert.ok(!labels.includes(own) && labels.split(',').length===2);
-      console.log(await tv.locator('.listeners summary').innerText(),await tv.evaluate(async()=>Promise.all(window.calls.filter(pc=>pc.connectionState==='connected').map(async pc=>{
+      const paths=await tv.evaluate(async()=>Promise.all(window.calls.filter(pc=>pc.connectionState==='connected').map(async pc=>{
         const stats=await pc.getStats();
         const pair=[...stats.values()].find(x=>x.type==='candidate-pair' && x.nominated);
         return [pc.getConfiguration().iceTransportPolicy,stats.get(pair.localCandidateId).candidateType,pair.currentRoundTripTime,
           [...stats.values()].filter(x=>x.type==='local-candidate' && x.candidateType==='relay').map(x=>x.relayProtocol)];
-      }))));
+      })));
+      assert.equal(paths.length,2);
+      if(process.env.FORCE_TURN==='1') for(const [policy,type] of paths){
+        assert.equal(policy,'relay');
+        assert.equal(type,'relay');
+      }
+      console.log(origin,await tv.locator('.listeners summary').innerText(),paths);
     }
     const extra=await page(true);
     await join(a,extra,'Eve',1);

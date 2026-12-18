@@ -2,7 +2,7 @@
 
 ## 2026-12-18
 
-- Added multi-TV pairing, local invitations, shared games, and isolated WebRTC room voice on dev. See ADR 0007.
+- Enabled the same multi-TV pairing, local invitations, shared games and WebRTC voice on dev and production. Each site uses its own authenticated forwarder and restricted TURN endpoint. See ADR 0007.
 
 - Added explicit dev and production release targets with independent recovery and promotion of the tested image.
 - Added a standalone [Android TV wrapper](wrapper/README.md) with a fullscreen WebView, remote navigation, same-origin checks, a focused Retry screen and a local signed APK build.

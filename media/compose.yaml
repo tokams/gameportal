@@ -1,7 +1,12 @@
-name: gameportal-voice-dev
+name: ${VOICE_PROJECT:?select a voice environment}
 services:
   forwarder:
+    image: gameportal-voice:${REVISION:?set the reviewed Git revision}
     build: .
+    environment:
+      VOICE_HOST: ${VOICE_HOST:?}
+      ICE_PORT: ${ICE_PORT:?}
+      TURN_PORT: ${TURN_PORT:?}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -12,8 +17,8 @@ services:
     volumes:
       - ../identity.pem:/identity.pem:ro
     ports:
-      - "46.251.249.110:49160:49160/udp"
-      - "46.251.249.110:3479:3479/tcp"
+      - "46.251.249.110:${ICE_PORT}:${ICE_PORT}/udp"
+      - "46.251.249.110:${TURN_PORT}:${TURN_PORT}/tcp"
     logging:
       options:
         max-size: "5m"

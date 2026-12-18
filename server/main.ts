@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
-import { Bridge } from './voice.ts';
+import { Bridge, mediaIdentity } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
 import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
@@ -31,6 +31,7 @@ const files = new Map(readdirSync(root).filter(name => mime[extname(name)]).map(
 export function createPortal(origin: string, revision: string, modules:Game[]) {
   const bundle = JSON.stringify(catalogs(modules));
   const bridge=new Bridge();
+  const mediaKey=mediaIdentity(origin);
   const devices = new Map<string,number[]>();
   const rooms = new Map<string, Room>();
   const pairs:NonNullable<ConstructorParameters<typeof Room>[6]>=new Map();
@@ -61,9 +62,9 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   const sockets = new WebSocketServer({ noServer:true, maxPayload:16384, perMessageDeflate:false });
   const budgets = new Map<string, Budget>();
   server.on('upgrade', (request, socket, head) => {
-    if(request.url==='/media' && origin==='https://dev-gameportal.hereme.no' && request.headers.origin===origin &&
+    if(request.url==='/media' && mediaKey && request.headers.origin===origin &&
        !bridge.online && bridge.sockets.clients.size<4) {
-      return bridge.sockets.handleUpgrade(request,socket,head,ws=>bridge.connect(ws));
+      return bridge.sockets.handleUpgrade(request,socket,head,ws=>bridge.connect(ws,mediaKey));
     }
     if (request.url !== '/socket' || request.headers.origin !== origin || sockets.clients.size >= 240) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');

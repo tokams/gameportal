@@ -18,6 +18,8 @@ The shared screen shuffles the nine M4A tracks at 25% volume. Every song plays o
 
 There is no idle timeout while the display stays connected. If the display disconnects it has 60 seconds to return. A server restart ends sessions. Draw & Guess pauses if the artist disconnects or fewer than two players are online. Reopen the original phone tab to recover the same seat. A missing guesser can rejoin throughout an active match. After 60 seconds waiting for a required player the group returns to the lobby.
 
+Choose **Settings → Connected TVs** to link displays on the same site. Join a room using its own TV invitation. With another TV connected, players can allow microphone access and talk to the other rooms. Dev and production have separate sessions and audio.
+
 ## Local development
 
 Use Node.js 24, npm and Git. Chrome is used by the touch browser test. The release rehearsal also needs a local Linux Docker Engine with Compose.
@@ -37,13 +39,14 @@ $env:PORTAL_ORIGIN = "http://127.0.0.1:8080"
 npm.cmd start
 ```
 
-To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production only for `node --test tests/browser.mjs`. The live test creates temporary sessions on the public site. The default suite uses loopback.
+To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production when running `node --test tests/browser.mjs tests/multi-browser.mjs`. These tests create temporary public sessions. Repeat the multi-TV test with `FORCE_TURN=1` to verify relayed audio. The default suite uses loopback.
 
 ## Layout
 
 - `wrapper/` builds the [standalone Android TV app](wrapper/README.md) for the hosted display. Its signed APK is released separately.
 - `server/main.ts` serves the public files, validated catalogs, readiness and the origin-checked WebSocket endpoint.
 - `server/room.ts` owns display sessions, invitations, seats, locale, settings, consent and game transitions.
+- `server/voice.ts` authenticates the site's forwarder and grants the microphone. `media/` runs the isolated Opus and TURN service for each site.
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
 - `public/session.js` handles reconnection, `platform.js` manages game transitions, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `arcane.js` and `arcane-worker.js` draw the invitation. `draw.js` and `reactor.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.

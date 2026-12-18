@@ -1,6 +1,6 @@
 # 0007 Shared sessions and isolated room voice
 
-Accepted for dev on 2026-12-18. Extends ADR 0004 and the relay deployment contract.
+Accepted for dev and production on 2026-12-18. Extends ADR 0004 and the relay deployment contract.
 
 One in-memory Room owns a match and a monotonically numbered set of displays. Room 1 holds the original host credential. Only authenticated display peers can request pairing. Approval and acceptance identify the same random request, expire after five minutes and consume the invitation. A switch closes the old session only on confirmation. Player admission uses each display's separate six-digit code or URL token. Seat recovery keeps its display binding. To move, leave and rejoin. The shared player limit is eight or the selected game's maximum.
 
@@ -8,4 +8,6 @@ The match receives the host presence and individual phone presence independently
 
 The browser obtains audio permission locally. WSS binds each WebRTC leg to one authenticated peer. A phone has only an Opus uplink. Each TV has an independent receive leg per populated remote room. Voice.sync removes obsolete legs and selections on membership or readiness changes. The newest valid press temporarily replaces a confirmed hands-free selection. A 950 ms heartbeat keeps a 3.5 second lease. The Go forwarder switches a single grant per room under its forwarding lock and expires it independently after four seconds without renewal. It rewrites RTP sequence numbers and timestamps on a continuous outgoing track. No camera, recording, transcription or media storage.
 
-The isolated dev container connects outward over WSS and signs a fresh challenge with Ed25519. Gameportal pins the public key. DTLS-SRTP terminates at the trusted forwarder. TURN credentials last 30 minutes. TURN relay sockets are private and only reach the ICE mux. The private ingress bridge and public gateway are unchanged. Failed signaling leaves games available and requires new mic consent. Browser echo cancellation, compression and local music attenuation require physical validation across devices.
+Both environments use the same web image and the same forwarder image. Each isolated forwarder connects outward over WSS to its own origin and signs a fresh challenge with its own Ed25519 key. The web server selects the pinned public key by its configured origin and rejects other origins. Each instance has separate ICE and TURN ports, credentials, grants and media sessions. The two sites can run and recover independently.
+
+DTLS-SRTP terminates at the trusted forwarder. TURN credentials last 30 minutes. TURN relay sockets are private and only reach that instance's ICE mux. The private ingress bridge and public gateway are unchanged. Failed signaling leaves games available and requires new mic consent. Browser echo cancellation, compression and local music attenuation require physical validation across devices.

@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,23 +27,40 @@ import (
 )
 
 const ip = "46.251.249.110"
-const origin = "https://dev-gameportal.hereme.no"
-const port = 49160
 
-var public = &net.UDPAddr{IP: net.ParseIP(ip), Port: port}
+type config struct {
+	host   string
+	public *net.UDPAddr
+	turn   string
+}
+
+func configure(host, icePort, turnPort string) (config, error) {
+	if host != "dev-gameportal.hereme.no" && host != "gameportal.hereme.no" {
+		return config{}, fmt.Errorf("unknown signaling host %q", host)
+	}
+	ice, err := strconv.ParseUint(icePort, 10, 16)
+	if err != nil || ice < 1024 || (ice >= 50000 && ice <= 50999) {
+		return config{}, fmt.Errorf("invalid ICE port %q", icePort)
+	}
+	tcp, err := strconv.ParseUint(turnPort, 10, 16)
+	if err != nil || tcp < 1024 {
+		return config{}, fmt.Errorf("invalid TURN port %q", turnPort)
+	}
+	return config{host, &net.UDPAddr{IP: net.ParseIP(ip), Port: int(ice)}, turnPort}, nil
+}
 
 // TURN allocations are private sockets in this container. Only the ICE mux is reachable.
 type localRelay struct {
 	*turn.RelayAddressGeneratorPortRange
-	dest *net.UDPAddr
+	dest, public *net.UDPAddr
 }
 type localSocket struct {
 	net.PacketConn
-	dest *net.UDPAddr
+	dest, public *net.UDPAddr
 }
 
 func (s localSocket) WriteTo(buf []byte, addr net.Addr) (int, error) {
-	if addr.String() != public.String() {
+	if addr.String() != s.public.String() {
 		return 0, errors.New("not the media endpoint")
 	}
 	return s.PacketConn.WriteTo(buf, s.dest)
@@ -54,7 +72,7 @@ func (s localSocket) ReadFrom(buf []byte) (int, net.Addr, error) {
 			return 0, nil, err
 		}
 		if a.String() == s.dest.String() {
-			return n, public, nil
+			return n, s.public, nil
 		}
 	}
 }
@@ -63,7 +81,7 @@ func (r localRelay) AllocatePacketConn(c turn.AllocateListenerConfig) (net.Packe
 	if err != nil {
 		return nil, nil, err
 	}
-	return localSocket{socket, r.dest}, addr, nil
+	return localSocket{socket, r.dest, r.public}, addr, nil
 }
 func (r localRelay) AllocateListener(turn.AllocateListenerConfig) (net.Listener, net.Addr, error) {
 	return nil, nil, errors.New("TCP relay disabled")
@@ -215,9 +233,9 @@ func (h *hub) offer(m message) (string, error) {
 	ok = true
 	return pc.LocalDescription().SDP, nil
 }
-func serve(api *webrtc.API, key ed25519.PrivateKey, secret string) error {
+func serve(cfg config, api *webrtc.API, key ed25519.PrivateKey, secret string) error {
 	ctx := context.Background()
-	c, _, err := websocket.Dial(ctx, "wss://dev-gameportal.hereme.no/media", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {origin}}})
+	c, _, err := websocket.Dial(ctx, "wss://"+cfg.host+"/media", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {"https://" + cfg.host}}})
 	if err != nil {
 		return err
 	}
@@ -236,7 +254,7 @@ func serve(api *webrtc.API, key ed25519.PrivateKey, secret string) error {
 	if err = wsjson.Write(ctx, c, map[string]string{"signature": base64.StdEncoding.EncodeToString(sig)}); err != nil {
 		return err
 	}
-	log.Print("connected to dev signaling")
+	log.Printf("sent identity proof to %s", cfg.host)
 	for {
 		var m message
 		read, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -269,7 +287,7 @@ func serve(api *webrtc.API, key ed25519.PrivateKey, secret string) error {
 			if e != nil {
 				return e
 			}
-			if err = wsjson.Write(ctx, c, map[string]string{"type": "ice", "id": m.ID, "username": user, "credential": password, "urls": "turn:" + ip + ":3479?transport=tcp"}); err != nil {
+			if err = wsjson.Write(ctx, c, map[string]string{"type": "ice", "id": m.ID, "username": user, "credential": password, "urls": "turn:" + ip + ":" + cfg.turn + "?transport=tcp"}); err != nil {
 				return err
 			}
 		case "pulse":
@@ -282,6 +300,11 @@ func serve(api *webrtc.API, key ed25519.PrivateKey, secret string) error {
 	}
 }
 func main() {
+	cfg, err := configure(os.Getenv("VOICE_HOST"), os.Getenv("ICE_PORT"), os.Getenv("TURN_PORT"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	public := cfg.public
 	data, err := os.ReadFile("/identity.pem")
 	if err != nil {
 		log.Fatal(err)
@@ -302,7 +325,7 @@ func main() {
 	if err = route.Close(); err != nil {
 		log.Fatal(err)
 	}
-	addr := &net.UDPAddr{IP: local, Port: port}
+	addr := &net.UDPAddr{IP: local, Port: public.Port}
 	socket, err := net.ListenUDP("udp4", addr)
 	if err != nil {
 		log.Fatal(err)
@@ -319,12 +342,12 @@ func main() {
 	}
 	api := webrtc.NewAPI(webrtc.WithSettingEngine(settings), webrtc.WithMediaEngine(engine))
 	secret := rand.Text()
-	tcp, err := net.Listen("tcp4", ":3479")
+	tcp, err := net.Listen("tcp4", ":"+cfg.turn)
 	if err != nil {
 		log.Fatal(err)
 	}
-	relay := localRelay{&turn.RelayAddressGeneratorPortRange{RelayAddress: public.IP, Address: local.String(), MinPort: 50000, MaxPort: 50999}, addr}
-	server, err := turn.NewServer(turn.ServerConfig{LoggerFactory: logger, Realm: "dev-gameportal.hereme.no",
+	relay := localRelay{&turn.RelayAddressGeneratorPortRange{RelayAddress: public.IP, Address: local.String(), MinPort: 50000, MaxPort: 50999}, addr, public}
+	server, err := turn.NewServer(turn.ServerConfig{LoggerFactory: logger, Realm: cfg.host,
 		AuthHandler:     turn.LongTermTURNRESTAuthHandler(secret, logger.NewLogger("turn")),
 		ListenerConfigs: []turn.ListenerConfig{{Listener: tcp, RelayAddressGenerator: relay, PermissionHandler: func(_ net.Addr, peer net.IP) bool { return peer.Equal(public.IP) }}}})
 	if err != nil {
@@ -332,7 +355,7 @@ func main() {
 	}
 	defer server.Close()
 	for {
-		log.Print(serve(api, key.(ed25519.PrivateKey), secret))
+		log.Print(serve(cfg, api, key.(ed25519.PrivateKey), secret))
 		time.Sleep(4 * time.Second)
 	}
 }

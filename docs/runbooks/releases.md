@@ -1,6 +1,6 @@
 # Gameportal releases
 
-Install relay-platform beside this checkout. The Windows adapter invokes its PowerShell 5.1 operator over OpenSSH. Review the committed tree first. Only the named local branch is bundled. Uncommitted files are excluded. Run the Docker release rehearsal in relay-platform with `tests/rehearse.ps1`.
+Install relay-platform beside this checkout. The Windows adapter invokes its PowerShell 5.1 operator over OpenSSH. Review the committed tree first. Only the named local branch is bundled. Uncommitted files are excluded. Run the Docker release rehearsal in relay-platform with `tests/rehearse.ps1`. To release an existing main merge to both sites, fast-forward local dev to main before the dev build. The relay requires the exact same commit for promotion, including any merge commit.
 
 ~~~powershell
 git switch dev
@@ -47,12 +47,31 @@ Use the same adapter with `-Environment Dev` or `-Environment Production`. Inspe
 
 The relay registers both origins. The web containers use gameportal_ingress and dev-gameportal_ingress with the matching project name and -web alias on port 8080. Only relay_edge/edge may share those bridges. For a probe change, update the trusted probe installed in relay-platform before deploying code that needs the new contract.
 
-## Multi-room dev
+## Multi-room and voice on both sites
 
-Use Settings → Connected TVs on the host and a fresh dev display. Compare the phrases, approve and confirm. Check both QR destinations, the issuing room label and manual digits. Leave and rejoin for a seat move. On a remote use the arrows and OK on the keypad. Check guest recovery within 60 seconds, host expiry and cleanup. Use only the dev origin for this rollout.
+Use Settings → Connected TVs on the host and a fresh display on the same site. Compare the phrases, approve and confirm. Check both QR destinations, the issuing room label and manual digits. Leave and rejoin for a seat move. On a remote use the arrows and OK on the keypad. Check guest recovery within 60 seconds, host expiry and cleanup.
 
-The media service lives at ~/services/gameportal-voice-dev/media on relay. Keep its parent identity.pem mode 0600 owned by uid 1000. For a fresh installation generate it there with openssl genpkey -algorithm ED25519 under umask 077, and pin only the public key in server/voice.ts before releasing. Never copy the private key to the checkout. Copy the reviewed media directory to that path, run docker compose build and docker compose up -d, then inspect docker compose ps and docker compose logs --tail 20. The forwarder uses outbound wss://dev-gameportal.hereme.no/media, inbound UDP 49160 for ICE lite, TCP 3479 for TURN and private relay sockets 50000–50999. TURN secrets rotate on restart. Keep the relay gateway and web network isolated.
+| Environment | Signaling host | ICE UDP | TURN TCP |
+| --- | --- | --- | --- |
+| dev | dev-gameportal.hereme.no | 49160 | 3479 |
+| production | gameportal.hereme.no | 49161 | 3480 |
 
-Run node --test tests/multi-browser.mjs with GAMEPORTAL_LIVE=dev and repeat with FORCE_TURN=1. The test uses Chrome synthetic microphones and measures inbound energy and ICE round trip times. On separate networks repeat with four real displays, test removal, forced TURN, permission denial, calls, lock and overlapping voices with music. Record device delay, echo, clipping, load and end-to-end speech latency separately. Check both locales, shared drawing and private controls. The Android wrapper needs an explicit dev start URL.
+Each relay directory `~/services/gameportal-voice-<environment>` owns a distinct `identity.pem` with mode 0600 and uid 1000. For a fresh installation generate it there with `openssl genpkey -algorithm ED25519 -out identity.pem` under umask 077 and pin only the public key against the corresponding origin in `server/voice.ts`. Never copy the private key to the checkout or the other environment. Signaling goes out over WSS to the site's `/media`. Keep relay sockets 50000–50999 private. TURN secrets rotate on restart. Leave the gateway and web networks isolated.
 
-If audio fails, inspect the media logs and WSS reachability. Stop the isolated service with docker compose down in its directory to disable voice without restarting games. To recover, redeploy the last reviewed media directory with the same key and confirm fresh mic activation. For web rollback follow the Dev Rollback and Verify procedure above. Compare both release records. The original pre-feature dev revision is 33a343f38a9aacf71212f4a22c15f3505eded922.
+For a media release, archive the committed `media/` contents with `git archive --format=tar --output=voice.tar HEAD:media`. Verify its SHA-256 on the relay and extract the contents into a new directory named for the full revision under each environment directory. From the dev revision directory run the following. Use `site=production` from the matching production directory only after dev acceptance and web promotion. Reuse the tested image ID and retain the prior revision and image for recovery.
+
+~~~sh
+site=dev
+export REVISION="$(basename "$PWD")"
+test "$PWD" = "$HOME/services/gameportal-voice-$site/$REVISION" || exit 1
+docker compose --env-file "$site.env" config --quiet || exit 1
+if [ "$site" = dev ]; then docker compose --env-file "$site.env" build || exit 1; fi
+docker image inspect "gameportal-voice:$REVISION" --format '{{.Id}}'
+docker compose --env-file "$site.env" up -d --no-build --pull never
+docker compose --env-file "$site.env" ps
+docker compose --env-file "$site.env" logs --tail 20
+~~~
+
+Run `node --test tests/multi-browser.mjs` with `GAMEPORTAL_LIVE=dev` before promotion and `GAMEPORTAL_LIVE=yes` after promotion. Repeat on each site with `FORCE_TURN=1`. Clear both variables afterward. The test uses Chrome synthetic microphones and measures inbound energy and ICE round trip times. On separate networks repeat with four real displays, test removal, forced TURN, permission denial, calls, lock and overlapping voices with music. Record device delay, echo, clipping, load and end-to-end speech latency separately. Check both locales, shared drawing and private controls. The Android wrapper needs an explicit dev start URL.
+
+If audio fails, inspect the media logs and WSS reachability. Use `docker compose --env-file "$site.env" stop forwarder` with the current revision exported to disable voice without restarting games. To recover, switch to the last verified directory, export its revision, check the retained image ID and run the same activation and live tests with the site's key. For web rollback follow the target's Rollback and Verify procedure above. Compare both release records.

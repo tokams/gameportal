@@ -1,10 +1,35 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {once} from 'node:events';
+import WebSocket from 'ws';
+import {createPortal} from '../server/main.ts';
 import {Room,action} from '../server/room.ts';
 import {games} from '../server/registry.ts';
 import {inbox} from './fixtures.ts';
-import {Voice} from '../server/voice.ts';
+import {Voice,mediaIdentity} from '../server/voice.ts';
+
+test('each site challenges its own media forwarder and rejects foreign origins and invalid proofs', {timeout:5000},async t=>{
+  const dev='https://dev-gameportal.hereme.no',prod='https://gameportal.hereme.no';
+  const devKey=mediaIdentity(dev),prodKey=mediaIdentity(prod);
+  assert.ok(devKey && prodKey && !devKey.equals(prodKey));
+  assert.equal(mediaIdentity('https://example.org'),undefined);
+  for(const [origin,foreign] of [[dev,prod],[prod,dev]]){
+    const server=createPortal(origin,'test',games).listen(0,'127.0.0.1');
+    t.after(()=>{server.close()});
+    await once(server,'listening');
+    const address=server.address();
+    assert.ok(address && typeof address!=='string');
+    const url='ws://127.0.0.1:'+address.port+'/media';
+    await assert.rejects(once(new WebSocket(url,{origin:foreign}),'open'),/403/);
+    const socket=new WebSocket(url,{origin});
+    t.after(()=>socket.terminate());
+    const [packet]=await once(socket,'message');
+    assert.match(JSON.parse(packet.toString()).challenge,/^[a-f0-9-]{36}$/);
+    socket.send(JSON.stringify({signature:Buffer.alloc(64).toString('base64')}));
+    assert.equal((await once(socket,'close'))[0],1008);
+  }
+});
 
 type Client=ReturnType<typeof inbox>;
 function network(){

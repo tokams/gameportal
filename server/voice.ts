@@ -1,11 +1,17 @@
-import {randomUUID,verify} from 'node:crypto';
+import {createPublicKey,randomUUID,verify,type KeyObject} from 'node:crypto';
 import {WebSocket, WebSocketServer} from 'ws';
 import {z} from 'zod';
 import type {Peer} from './room.ts';
 
-const publicKey=`-----BEGIN PUBLIC KEY-----
+const identities=new Map([
+  ['https://dev-gameportal.hereme.no',createPublicKey(`-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAYmd3eQg8sfiu5MBjnxcdJRT4aL3cuuENxxv+AJVQ9b0=
------END PUBLIC KEY-----`;
+-----END PUBLIC KEY-----`)],
+  ['https://gameportal.hereme.no',createPublicKey(`-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAECcdgGVG9W1v25x2dW1KeQVaxVzlJN1JNygfPuyIfew=
+-----END PUBLIC KEY-----`)],
+]);
+export function mediaIdentity(origin:string){return identities.get(origin)}
 export const voiceAction=z.discriminatedUnion('type',[
   z.strictObject({type:z.literal('voiceOffer'),id:z.uuid(),sdp:z.string().max(12000)}),
   z.strictObject({type:z.literal('voiceRetry'),id:z.uuid()}),
@@ -23,7 +29,7 @@ export interface Media {
   send(packet:object):void;
 }
 
-// The isolated forwarder connects out to the public dev origin. Only this authenticated
+// The isolated forwarder connects out to its own public origin. Only this authenticated
 // socket receives routing decisions. Participant frames never specify a media room.
 export class Bridge implements Media {
   sockets=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false});
@@ -41,7 +47,7 @@ export class Bridge implements Media {
     this.links.delete(id);
     this.send({type:'close',id});
   }
-  connect(ws:WebSocket){
+  connect(ws:WebSocket,publicKey:KeyObject){
     const challenge=randomUUID();
     ws.send(JSON.stringify({challenge}));
     let last=performance.now();
