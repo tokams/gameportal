@@ -85,7 +85,8 @@
 .rush-scores ol {width:min(94%,26em);font-size:min(2.5cqh,1.12rem);gap:.3em}
 .rush-scores li {justify-content:start}
 .rush-scores h1 {line-height:1.05}
-.rush-scores nav button:active,.rush .submit:active {transform:scale(.96)}
+.rush-scores nav button:active {transform:scale(.96)}
+.rush .submit:active {box-shadow:inset 0 0 0 3px #12685d}
 
 /* Touch controls stay anchored to the top of the visual viewport. */
 .rush-mobile {width:min(100%,510px);margin:auto;height:100%;font-size:18px}
