@@ -28,7 +28,7 @@ async function openBrowser(t) {
   return browser;
 }
 
-test('Water moves during loading, blends into the intro and bursts again on reload', {timeout:45000}, async t=>{
+test('Water loops through catalog and worker delays and fades directly to a formed code', {timeout:45000}, async t=>{
   const origin='http://127.0.0.1:18126';
   const server=createPortal(origin,'orbit-opening',games).listen(18126,'127.0.0.1');
   t.after(()=>server.close());
@@ -42,17 +42,23 @@ test('Water moves during loading, blends into the intro and bursts again on relo
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   const water=page.locator('.portal-current');
   const original=await water.elementHandle();
-  const opening=await water.boundingBox();
-  // Compare the water pixels themselves. A rotating still has identical pixels.
-  async function moving(canvas) {
-    const previous=await canvas.evaluate(c=>c.toDataURL());
-    await page.waitForFunction(({c,previous})=>c.toDataURL()!==previous,{c:canvas,previous});
+  const pool=page.locator('.portal-pool');
+  const opening=await pool.boundingBox();
+  async function moving(layer) {
+    const initial=await layer.evaluate(el=>getComputedStyle(el).transform);
+    await page.waitForFunction(({el,initial})=>getComputedStyle(el).transform!==initial,{el:layer,initial});
   }
   await moving(original);
+  const waterLayer=await page.locator('.portal-water').elementHandle();
+  await moving(waterLayer);
+  const before=await pool.screenshot();
+  await moving(original);
+  assert.ok(!before.equals(await pool.screenshot()),'Loading water froze');
   catalog.resolve();
   await page.locator('.game-code').waitFor();
   assert.ok(await original.evaluate(el=>el.isConnected));
-  assert.deepEqual(await water.boundingBox(),opening);
+  assert.deepEqual(await pool.boundingBox(),opening);
+  assert.equal(await page.locator('.pattern').count(),0);
   await moving(original);
   await page.locator('[data-act=enlarge]').click();
   await page.locator('[data-act=plain]').click();
@@ -62,35 +68,33 @@ test('Water moves during loading, blends into the intro and bursts again on relo
   await page.keyboard.press('Escape');
   assert.ok(await original.evaluate(el=>el.isConnected));
   await page.evaluate(()=>{
-    function sample(){
-      const water=document.querySelector('.portal-current');
-      if(!water) return;
-      const opacity=Number(getComputedStyle(water).opacity);
-      if(document.querySelector('.pattern') && opacity>0 && opacity<1) window.blended=true;
-      requestAnimationFrame(sample);
-    }
-    requestAnimationFrame(sample);
+    const foam=document.querySelector('.portal-current');
+    window.handoff=new Promise(resolve=>{
+      const observer=new MutationObserver(()=>{
+        const qr=document.querySelector('.pattern');
+        if(!qr)return;
+        observer.disconnect();
+        const fade=foam.getAnimations().find(a=>a.effect.getKeyframes().some(f=>f.opacity!==undefined));
+        resolve({ready:qr.dataset.settled,fade:fade?.effect.getTiming().duration});
+      });
+      observer.observe(document.querySelector('.arcane'),{childList:true});
+    });
   });
   renderer.resolve();
   await water.waitFor({state:'detached'});
-  assert.ok(await page.evaluate(()=>window.blended),'Opening was replaced without a blend');
-  await page.locator('.pattern[data-settled=true]').waitFor();
+  const handoff=await page.evaluate(()=>window.handoff);
+  assert.equal(handoff.ready,'true','An unformed frame appeared');
+  assert.ok(handoff.fade>0 && handoff.fade<=250,'Expected a short fade');
+  assert.ok(await waterLayer.evaluate(el=>el.isConnected),'Underlying water was replaced');
+  await moving(waterLayer);
   const spray=await page.locator('.portal-spray').elementHandle();
   await moving(spray);
-  assert.ok(await spray.evaluate(c=>{
-    const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
-    const aperture=c.closest('.aperture').getBoundingClientRect();
-    const scale=c.width/c.getBoundingClientRect().width;
-    const outside=aperture.width*.4*scale;
-    let lit=0;
-    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-      if(pixels[(y*c.width+x)*4+3]>120 && Math.hypot(x-c.width/2,y-c.height/2)>outside)lit++;
-    }
-    return lit>100;
-  }),'No visible sparks beyond the portal');
+  assert.ok(await spray.evaluate(el=>el.offsetWidth>el.closest('.aperture').offsetWidth),
+    'Spray does not reach beyond the portal');
   const digits=await page.locator('.game-code').textContent();
   await page.reload();
-  await page.locator('.pattern:not([data-settled])').waitFor();
+  await page.locator('.pattern').waitFor();
+  assert.equal(await page.locator('.pattern').getAttribute('data-settled'),'true');
   assert.ok(await page.locator('.game-code').textContent()===digits,'Reload replaced the invitation');
   await page.locator('.pattern[data-settled=true]').waitFor();
   await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
@@ -121,12 +125,17 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
     const name = '/portal-'+id+'.js';
     return [name,readFileSync(new URL('../public'+name,import.meta.url))];
   }));
+  for(const name of ['water','stream']){
+    const path='/portal-'+name+'.webp';
+    modules.set(path,readFileSync(new URL('../public'+path,import.meta.url)));
+  }
   const server = createServer((request,response) => {
     response.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'");
     if(request.url==='/') return response.writeHead(200,{'Content-Type':'text/html'}).end(
       '<!doctype html><main><div class="aperture"></div></main><aside class="expanded"><div class="aperture"></div></aside><nav><img class="plain-qr"></nav>');
     if(!modules.has(request.url)) return response.writeHead(404).end();
-    response.writeHead(200,{'Content-Type':'text/javascript'}).end(modules.get(request.url));
+    const type=request.url.endsWith('.webp')?'image/webp':'text/javascript';
+    response.writeHead(200,{'Content-Type':type}).end(modules.get(request.url));
   });
   server.listen(0,'127.0.0.1');
   t.after(()=>server.close());
@@ -146,49 +155,47 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
 
   for (const {link,qr} of fixtures.slice(0,2)) {
     const sizes = [276,416,640,896];
-    const {frames,opening,leadIn,flash,wave} = await page.evaluate(async ({matrix,sizes})=>{
+    const frames=await page.evaluate(async ({matrix,sizes})=>{
       const {default:style}=await import('/portal-orbit.js');
+      const layers=await Promise.all(['water','stream'].map(async name=>{
+        const img=new Image();
+        img.src='/portal-'+name+'.webp';
+        await img.decode();
+        return img;
+      }));
       const canvas=document.createElement('canvas');
-      canvas.width=canvas.height=896;
+      canvas.width=canvas.height=640;
       const renderer=style.create(canvas,matrix);
+      const shots=[];
       try {
-        // The spiral must keep filling the outer band before and during
-        // the flash. The front of the burst moves from the core to midway out.
-        function brightness(seconds) {
+        // Vary the positions of both currents under the actual QR pixels.
+        // The first call must already show the code, including on a cold start.
+        for(const seconds of [0,.18,1,3.8,7.9,15.5,26]){
           renderer.draw(seconds);
-          const ctx=canvas.getContext('2d');
-          const pixels=ctx.getImageData(0,0,896,896).data;
-          let core=0,middle=0,outer=0;
-          for(let y=0;y<896;y+=4)for(let x=0;x<896;x+=4){
-            const r=Math.hypot(x-448,y-448)/448;
-            const green=pixels[(y*896+x)*4+1];
-            if(r<.16) core+=green;
-            if(r>.32 && r<.48) middle+=green;
-            if(r>.62 && r<.76) outer+=green;
-          }
-          return {core,middle,outer};
-        }
-        const opening=brightness(0);
-        const leadIn=[.5,.75,.9,1].map(f=>brightness(f*style.burstAt));
-        const flash=brightness(style.burstAt+.1),wave=brightness(style.burstAt+.33);
-        const frames=[style.settledAt,3.8,5.2,7.9,11.6,15.5,26].flatMap(seconds=>{
-          renderer.draw(seconds);
-          return sizes.map(side=>{
-            const output = document.createElement('canvas');
-            output.width = output.height = side;
-            output.getContext('2d').drawImage(canvas,0,0,side,side);
+          const grid=canvas.toDataURL();
+          const images=sizes.map(side=>{
+            const output=document.createElement('canvas');
+            output.width=output.height=side;
+            const c=output.getContext('2d');
+            for(const [i,layer] of layers.entries()){
+              c.save();
+              c.translate(side/2,side/2);
+              c.rotate(-seconds*(i+1)*.43);
+              c.drawImage(layer,-side/2,-side/2,side,side);
+              c.restore();
+            }
+            c.drawImage(canvas,0,0,side,side);
             return output.toDataURL();
           });
-        });
-        return {frames,opening,leadIn,flash,wave};
+          shots.push({grid,images});
+        }
+        return shots;
       } finally { renderer.dispose(); }
     },{matrix:qr,sizes});
-    assert.ok([...leadIn,flash,wave].every(f=>f.outer>opening.outer*.8),'Spiral shrank or dimmed');
-    assert.ok(leadIn.every(f=>f.core<opening.core*1.6),'Particles gathered before launch');
-    assert.ok(flash.core>opening.core*3 && wave.core<flash.core*.6 && wave.middle>flash.middle*1.3,
-      'QR burst did not travel outward');
+    assert.equal(new Set(frames.map(f=>f.grid)).size,frames.length,'QR motion froze');
+    assert.ok(frames[0].images.some(image=>decode(image)===link),'First frame had no readable QR');
     for (const [k,side] of sizes.entries()) {
-      const sample = frames.filter((_,i)=>i%sizes.length===k);
+      const sample=frames.map(f=>f.images[k]);
       assert.equal(new Set(sample).size,sample.length);
       const results = sample.map(decode);
       const count = results.filter(result=>result===link).length;

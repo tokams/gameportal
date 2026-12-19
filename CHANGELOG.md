@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Replace the spinning loading image with streams of foam. The spiral keeps turning at full size as the QR bursts outward from the center. Sparks continue beyond the stone ring.
+- Loop pre-rendered water and sparks while the TV prepares the QR. Fade directly to the complete invitation as soon as it is ready. Limit QR drawing to 30 fps and generate the plain image on demand.
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 

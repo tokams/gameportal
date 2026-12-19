@@ -38,8 +38,8 @@ export function portal(screen) {
   const layout = new ResizeObserver(refresh);
 
   let link, matrix, plain, worker, canvas, socket, plainTarget;
-  let frame, watchdog, last, time, intro, scale, paused, failed, busy, still;
-  let opening, current, burstAt, settled;
+  let frame, watchdog, last, time, scale, paused, failed, busy, still;
+  let opening, current;
 
   if (screen && !reduced.matches) {
     opening = document.createElement('section');
@@ -96,7 +96,6 @@ export function portal(screen) {
   function hide() {
     detach();
     release();
-    intro = false;
   }
   function stop() {
     hide();
@@ -106,17 +105,26 @@ export function portal(screen) {
     fallback.removeAttribute('src');
     art.replaceChildren();
     link = matrix = plain = undefined;
-    intro = failed = false;
+    failed = false;
   }
   function fit() {
     const large = !!socket?.closest('.expanded');
     if (canvas && scale) canvas.style.transform = 'scale('+(large ? 1 : scale)+')';
   }
+  // Avoid initializing a second drawing surface on the display's first paint.
+  function fillPlain(img) {
+    try {
+      plain ??= plainCode(matrix);
+      img.src = plain;
+    } catch (error) {
+      console.error('Plain invitation unavailable:', error.name);
+      img.onerror?.();
+    }
+  }
   function usePlain() {
     release();
-    intro = false;
-    if (plain && socket && fallback.parentElement !== art) {
-      fallback.src = plain;
+    if (socket && fallback.parentElement !== art) {
+      fillPlain(fallback);
       art.replaceChildren(fallback);
     }
   }
@@ -132,10 +140,11 @@ export function portal(screen) {
   function tick(now) {
     frame = undefined;
     if (!worker || paused || busy) return;
-    // A slow frame during startup must not skip the flash or the launch.
+    // The water runs independently. Limit QR drawing to 30 fps and
+    // advance by elapsed time without queuing catch-up draws.
     if (last !== undefined) {
-      const delta = Math.max(0,now-last)/1000;
-      time += settled ? delta : Math.min(.08,delta);
+      if (now-last < 1000/30-1) return schedule();
+      time += (now-last)/1000;
     }
     last = now;
     busy = true;
@@ -146,7 +155,7 @@ export function portal(screen) {
     try {
       current ??= startCurrent(art);
       canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 896;
+      canvas.width = canvas.height = innerHeight*devicePixelRatio>1080 ? 896 : 640;
       const offscreen = canvas.transferControlToOffscreen();
       const active = worker = new Worker(new URL('./portal-worker.js',import.meta.url), {type:'module'});
       active.onerror = active.onmessageerror = event => {
@@ -159,27 +168,22 @@ export function portal(screen) {
         busy = false;
         if (data.type === 'started') {
           time = data.time;
-          burstAt = data.burstAt;
           scale = data.scale;
           still = data.still;
           canvas.className = 'pattern';
           canvas.dataset.renderer = data.id;
           fit();
           fallback.remove();
-          art.prepend(canvas);
-          if (still) endCurrent();
+          canvas.dataset.settled = 'true';
+          art.append(canvas);
+          current.reveal(canvas,data.transparent);
         } else if (data.type === 'unsupported') return fault('unsupported matrix size');
         else if (data.type !== 'drawn') return fault('unexpected worker response');
-        // Let the worker present a moving frame underneath before blending.
-        else if (!paused) current?.present(time,burstAt);
-        settled = data.settled;
-        if (settled && !canvas.dataset.settled) canvas.dataset.settled = 'true';
         schedule();
       };
       busy = true;
       watchdog = setTimeout(fault, 10000, 'startup timeout');
-      active.postMessage({type:'start', canvas:offscreen, matrix, intro}, [offscreen]);
-      intro = false;
+      active.postMessage({type:'start', canvas:offscreen, matrix}, [offscreen]);
     } catch (error) { fault('startup ' + error.name); }
   }
   function refresh() {
@@ -203,9 +207,6 @@ export function portal(screen) {
         if (link) stop();
         link = v.link;
         matrix = v.qr;
-        // A newly loaded display may be resuming an existing room. Only
-        // its first view and explicit activations play the full sequence.
-        intro = (!!opening || !!v.activate) && !reduced.matches;
         layout.observe(art);
         document.addEventListener('visibilitychange',refresh);
         reduced.addEventListener?.('change',refresh);
@@ -215,7 +216,6 @@ export function portal(screen) {
       if (img) {
         detach();
         plainTarget = img;
-        intro = false;
         retry.textContent = t('retry');
         img.onerror = () => {
           if (plainTarget !== img) return;
@@ -226,17 +226,7 @@ export function portal(screen) {
             this.show(v,t,root,_rim);
           };
         };
-      }
-      if (!plain) {
-        try { plain = plainCode(matrix); }
-        catch (error) {
-          console.error('Plain invitation unavailable:', error.name);
-          if (img) return img.onerror();
-        }
-      }
-      if (img) {
-        img.src = plain;
-        return;
+        return fillPlain(img);
       }
       const next = root.querySelector('.aperture');
       if (!next) return hide();

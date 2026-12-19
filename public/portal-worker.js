@@ -7,15 +7,15 @@ self.onmessage = ({data}) => {
     if (scene) throw new Error('Invitation already started');
     if (!style.supports(data.matrix.length)) return self.postMessage({type:'unsupported'});
     scene = style.create(data.canvas, data.matrix);
-    const time = data.intro ? 0 : style.settledAt;
+    const time = style.settledAt;
     scene.draw(time);
     self.postMessage({
-      type:'started', time, id:style.id, scale:style.lobbyScale, still:!!style.static, burstAt:style.burstAt,
-      settled:time >= style.settledAt
+      type:'started', time, id:style.id, scale:style.lobbyScale, still:!!style.static,
+      transparent:!!style.transparent
     });
   } else if (data.type === 'draw') {
     scene.draw(data.time);
-    self.postMessage({type:'drawn', settled:data.time >= style.settledAt});
+    self.postMessage({type:'drawn'});
   } else if (data.type === 'dispose') {
     scene?.dispose();
     scene = null;

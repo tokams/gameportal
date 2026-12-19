@@ -173,12 +173,16 @@ ol li:first-child {background:#453382}
 .portal-art {position:absolute;inset:0;pointer-events:none}
 .arcane,.arcane canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
 .arcane {clip-path:circle(37.56%);overflow:hidden;background:#03102c}
-.arcane .portal-current {transform:scale(.835)}
+.portal-pool {position:absolute;inset:8.25%;overflow:hidden}
+.portal-pool>span {position:absolute;inset:0;background-size:100% 100%}
+.portal-water {background-image:url("/portal-water.webp")}
+.portal-stream {background-image:url("/portal-stream.webp")}
+.portal-current {background-image:url("/portal-foam.webp")}
 /* Only the face is masked by the stone opening. The spray crosses its edge. */
-.portal-spray {position:absolute;inset:-16.75%;width:133.5%;height:133.5%;border-radius:0}
+.portal-spray {position:absolute;inset:-16.75%;background:url("/portal-spray.webp") center/contain no-repeat}
 .expanded .arcane {clip-path:none;border-radius:3cqh}
-.expanded .portal-current {transform:none}
-.expanded .portal-spray {inset:-30%;width:160%;height:160%}
+.expanded .portal-pool {inset:0}
+.expanded .portal-spray {inset:-30%}
 .arcane>img {
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:52%;height:52%;image-rendering:pixelated;forced-color-adjust:none

@@ -90,8 +90,9 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.ok(css.length > 0);
   for (const [, path] of (html + css).matchAll(/(?:src=|url\()"([^"]+)"/g)) {
     if (path.endsWith('.js')) continue;
-    assert.match(path, /^\/[\w.-]+\.(png|svg)$/);
-    const image = await get(path, 200, path.endsWith('.svg') ? 'image/svg+xml' : 'image/png');
+    assert.match(path, /^\/[\w.-]+\.(png|svg|webp)$/);
+    const type = path.endsWith('.svg') ? 'image/svg+xml' : 'image/'+path.split('.').at(-1);
+    const image = await get(path, 200, type);
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(new URL('../public' + path, import.meta.url)));
   }
   await get('/missing.css', 404);
