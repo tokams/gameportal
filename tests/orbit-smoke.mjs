@@ -146,29 +146,32 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
 
   for (const {link,qr} of fixtures.slice(0,2)) {
     const sizes = [276,416,640,896];
-    const {frames,opening,charged,blast} = await page.evaluate(async ({matrix,sizes})=>{
+    const {frames,opening,leadIn,flash,wave} = await page.evaluate(async ({matrix,sizes})=>{
       const {default:style}=await import('/portal-orbit.js');
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=896;
       const renderer=style.create(canvas,matrix);
       try {
-        // Sample the core and a band inside the lip. A rigid spin cannot
-        // move light between those regions.
+        // The spiral must keep filling the outer band before and during
+        // the flash. The front of the burst moves from the core to midway out.
         function brightness(seconds) {
           renderer.draw(seconds);
           const ctx=canvas.getContext('2d');
           const pixels=ctx.getImageData(0,0,896,896).data;
-          let core=0,band=0;
+          let core=0,middle=0,outer=0;
           for(let y=0;y<896;y+=4)for(let x=0;x<896;x+=4){
             const r=Math.hypot(x-448,y-448)/448;
             const green=pixels[(y*896+x)*4+1];
             if(r<.16) core+=green;
-            if(r>.44 && r<.74) band+=green;
+            if(r>.32 && r<.48) middle+=green;
+            if(r>.62 && r<.76) outer+=green;
           }
-          return {core,band};
+          return {core,middle,outer};
         }
-        const opening=brightness(0),charged=brightness(style.burstAt),blast=brightness(style.burstAt+.29);
-        const frames=[3.8,5.2,7.9,11.6,15.5,26].flatMap(seconds=>{
+        const opening=brightness(0);
+        const leadIn=[.5,.75,.9,1].map(f=>brightness(f*style.burstAt));
+        const flash=brightness(style.burstAt+.1),wave=brightness(style.burstAt+.33);
+        const frames=[style.settledAt,3.8,5.2,7.9,11.6,15.5,26].flatMap(seconds=>{
           renderer.draw(seconds);
           return sizes.map(side=>{
             const output = document.createElement('canvas');
@@ -177,11 +180,13 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
             return output.toDataURL();
           });
         });
-        return {frames,opening,charged,blast};
+        return {frames,opening,leadIn,flash,wave};
       } finally { renderer.dispose(); }
     },{matrix:qr,sizes});
-    assert.ok(charged.core>opening.core*2 && charged.band<opening.band*.5,'Vortex did not contract');
-    assert.ok(blast.band>charged.band*2 && blast.core<charged.core*.7,'Light did not burst outward');
+    assert.ok([...leadIn,flash,wave].every(f=>f.outer>opening.outer*.8),'Spiral shrank or dimmed');
+    assert.ok(leadIn.every(f=>f.core<opening.core*1.6),'Particles gathered before launch');
+    assert.ok(flash.core>opening.core*3 && wave.core<flash.core*.6 && wave.middle>flash.middle*1.3,
+      'QR burst did not travel outward');
     for (const [k,side] of sizes.entries()) {
       const sample = frames.filter((_,i)=>i%sizes.length===k);
       assert.equal(new Set(sample).size,sample.length);

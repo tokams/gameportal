@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Replace the spinning loading image with streams of foam. On opening, reloading or resetting the TV the vortex contracts and bursts into the QR, with sparks continuing beyond the stone ring.
+- Replace the spinning loading image with streams of foam. The spiral keeps turning at full size as the QR bursts outward from the center. Sparks continue beyond the stone ring.
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 

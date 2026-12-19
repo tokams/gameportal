@@ -1,10 +1,11 @@
 // Orbit | Gameportal invitation renderer. One instance per active invitation.
 // Both supported versions have three finders and one small alignment target.
 const burstAt = 1.56;
+const settledAt = burstAt+1.24;
 export default {
   id: 'orbit',
   burstAt,
-  settledAt: 3.8,
+  settledAt,
   lobbyScale: 0.835,
   supports(n) { return n === 37 || n === 41; },
   create(canvas, matrix) {
@@ -263,13 +264,16 @@ function makeSwarm(canvas,qr) {
   // Keep the opening trajectories independent of the stars.
   seed=-1852583677;
   const particles=[],tiles=[];
-  // Each member gets a different approach, duration, orbit, and final phase.
+  // The data, finder rings and circular fringe all ride one outward wave.
+  function timing(r,delay,scatter){
+    return {t0:burstAt+.075*delay,t1:burstAt+.22+.59*r/R+.11*scatter};
+  }
   function mote(x,y,sign,type=0){
     const r=hypot(x,y),a=atan2(y,x),ph=tau*rand(),j=rand();
-    const t1=2.70+.34*(r/R)+.27*rand()+.13*sin(4*a-8*r/R)+.14*(type===1);
-    const t0=t1-1.03-.4*rand(),z=rand();
-    const rc=(.085+sqrt(rand())*.96)*R, initial=tau*floor(4*rand())/4+(rand()-.5)*(.3+.9*rand());
-    const q={x,y,sign,r,a,ph,j,t0,t1,z,rc,initial,type,speed:.76+rand()*.61};
+    const travel=timing(r,rand(),rand());
+    const z=rand(),rc=(.085+sqrt(rand())*.96)*R;
+    const initial=tau*floor(4*rand())/4+(rand()-.5)*(.3+.9*rand());
+    const q={x,y,sign,r,a,ph,j,...travel,z,rc,initial,type,speed:.76+rand()*.61};
     particles.push(q);return q;
   }
   // The three targets and the small alignment target are occupied by orbiting arc segments.
@@ -311,35 +315,6 @@ function makeSwarm(canvas,qr) {
     const travel=v1*(t-dk)+(v0-v1)*brake*(u-u*u*u+.5*u*u*u*u);
     return -.925*dk-.35*dk*dk-travel;
   }
-  const wrap=a=>a-tau*floor((a+PI)/tau);
-  // Match the original opening to nearby slots in spiral coordinates.
-  // Distances in the direction of travel are weighted by radius.
-  const sources=particles.map(q=>({rc:q.rc,ph:q.ph,j:q.j,z:q.z,init:q.initial}));
-  const order=[...particles].sort((a,b)=>b.r-a.r);
-  for(const q of order){
-    q.t0=burstAt+.12*q.j;
-    q.t1=2.45+1.06*q.r/R+.078*sin(q.a*4-7*q.r/R)+.047*q.j;
-    q.end=q.a-bend(q.r)-flow(q.t1)+.22;
-  }
-  const projected=s=>s.init+.23*(.5-s.z)*dk;
-  function price(q,s){
-    const delta=wrap(projected(s)-q.end);
-    return ((q.r-.72*s.rc)**2)*1.7+((q.r+5)*delta*.61)**2;
-  }
-  for(const q of order){
-    let id=0,val=1e9;
-    for(let k=0;k<sources.length;k++){const d=price(q,sources[k]);if(d<val){val=d;id=k}}
-    q.src=sources[id];sources[id]=sources[sources.length-1];sources.pop();
-  }
-  for(let pass=0;pass<3;pass++)for(let i=1;i<order.length;i++){
-    const q=order[i];
-    for(let j=max(0,i-180);j<i;j++){
-      const p=order[j];if(price(q,p.src)+price(p,q.src)+.001 < price(q,q.src)+price(p,p.src)){
-        const m=q.src;q.src=p.src;p.src=m;
-      }
-    }
-  }
-  for(const q of particles)q.correct=wrap(q.end-projected(q.src))-.22;
   // A handful of seeds outside the lip, the rest of the current is painted.
   const lanes=[];
   for(let arm=0;arm<4;arm++)for(let j=0;j<15+(arm%2);j++)lanes.push({
@@ -369,42 +344,45 @@ function makeSwarm(canvas,qr) {
     c.bezierCurveTo(x+a*arc-u,y+b*arc-v,x+a-u*arc,y+b-v*arc,x+a,y+b);
     c.closePath();c.fillStyle=col;c.fill();
   }
-  function flight(q,t,x,y,angle,major,minor,L,H,k){
-    const u=cap(k),ease=step(.05,1,u**.84),f=step(.23,.93,k);
-    const s=q.src;
-    const base=s.rc+.85*sin(s.ph+2*t)+(.5-s.j)*.6*t;
-    // Pull each drop into the eye, then launch it along its own spoke.
-    // Keep the angular bend at the source radius during launch so the
-    // motion reads as an outward blast before the streams curl into cells.
-    const charge=step(.49+.24*s.j,burstAt-.08,t);
-    const age=t-q.t0;
-    const launch=cap(age/(.44+.26*(1-s.z)));
-    const travel=1-(1-launch)**3;
-    const jet=step(-.06,.05,age)*(1-step(.08,.53,age));
-    const reach=.48*base+.48*q.r+R*(.07+.19*s.z);
-    const radius=mix(base,mix(.14*base,reach,travel),charge);
-    const ra=mix(radius,hypot(x,y),ease);
-    const ph=s.init+.23*(.5-s.z)*min(t,dk)+.07*sin(s.ph+3*t)*(1-ease);
-    const da=atan2(y*q.x-x*q.y,x*q.x+y*q.y);
-    const ang=bend(mix(ra,base,charge*(1-ease)))+ph+stream+.97*charge*(travel-1)
-      +ease*(q.correct+da+flow(q.t1)-stream+min(0,t-q.t1)*(-.52));
-    const land=step(.946,1,k);
-    const px=mix(ra*cos(ang),x,land),py=mix(ra*sin(ang),y,land);
-    const spark=.5+.5*sin(s.ph+t*5.4);
-    const a=ang-1.73+.94*charge*(travel-1)+1.73*jet;
-    const bank=sin(PI*step(.34,.92,u))**2;
-    const dir=a+.5*atan2(sin(2*(angle-a)),cos(2*(angle-a)))*f-.46*bank;
-    const front=s.z>.86;
-    const lu=mix(97+90*s.z+27*spark+25*front,L,f)+25*bank+65*jet;
-    const hue=mix(.5+.47*cos(4*ang-8*ra/R+2*t+s.j*2),H,f);
-    const tail=(1-f)*(.48+1.2*s.z)*(.46+.49*step(.55,1.6,t));
-    const size=(.11+.23*s.z)*(.97+.18*spark);
-    const cl=k<.35?color(lu,hue):ocean(lu,hue,f);
-    if(front&&f<.98)light(s.j>.5?ice:lilac,px,py,1.75,.36*(1-f));
-    const stretch=step(1,.915,k);
-    const wide=mix(size*1.42+.18*tail,major,f)+jet*(.23+1.06*s.z);
-    const high=mix(size*.77,minor,f)*(1-.22*bank);
-    drop(px,py,dir,wide,high*(1-.34*f*stretch),stretch,cl,-.27);
+  // Foam keeps circling at its original radius. The passing wave clears
+  // it locally while the water continues to run underneath the new cells.
+  function foam(t){
+    for(const q of particles){
+      const r=q.rc+.85*sin(q.ph+2*t)+(.5-q.j)*.6*t;
+      const age=t-burstAt-.36*r/R;
+      if(age>=.21)continue;
+      const a=bend(r)+q.initial+stream+.23*(.5-q.z)*min(t,dk)+.07*sin(q.ph+3*t);
+      const spark=.5+.5*sin(q.ph+t*5.4);
+      const size=(.11+.23*q.z)*(.97+.18*spark);
+      const lum=97+90*q.z+27*spark+25*(q.z>.86);
+      const hue=.5+.47*cos(4*a-8*r/R+2*t+q.j*2);
+      const length=size*1.42+.18*(.48+1.2*q.z)*(.46+.49*step(.55,1.6,t));
+      const x=r*cos(a),y=r*sin(a),alpha=step(.21,0,age);
+      if(q.z>.86)light(q.j>.5?ice:lilac,x,y,1.75,.36*alpha);
+      c.globalAlpha=alpha;
+      drop(x,y,a-1.73,length,size*.77,.96,color(lum,hue),-.27);
+    }
+    c.globalAlpha=1;
+  }
+
+  // Each spark travels directly from the centre to its own cell. A slight
+  // turn follows the current, with no overshoot or inward return.
+  function flight(q,t,x,y,angle,major,minor,L,H,alpha=1){
+    const u=(t-q.t0)/(q.t1-q.t0);
+    const travel=1-(1-u)**2;
+    const turn=(.22+.19*q.speed)*(1-travel);
+    const co=cos(turn),si=sin(turn);
+    const px=travel*(x*co-y*si),py=travel*(y*co+x*si);
+    const dir=atan2(y,x)+turn-.57*travel;
+    const settle=step(.42,.97,u);
+    const heading=dir+.5*atan2(sin(2*(angle-dir)),cos(2*(angle-dir)))*settle;
+    const lum=mix(180+67*q.z,L,settle);
+    const hue=mix(.5+.46*cos(4*dir+q.ph),H,settle);
+    const tail=(1-settle)*(.32+1.6*q.r/R)*(.6+.54*q.z);
+    const width=mix(.08+.14*q.z,minor,settle);
+    if(q.z>.84)light(q.j>.5?ice:lilac,px,py,1.55,.44*(1-settle));
+    c.globalAlpha=alpha;
+    drop(px,py,heading,major+tail,width,1-settle,ocean(lum,hue,settle),-.11);
   }
 
   function ocean(L,hue,f=1){
@@ -492,24 +470,22 @@ function makeSwarm(canvas,qr) {
     const x=xx*cos(da)-yy*sin(da),y=xx*sin(da)+yy*cos(da);
     const scale=rand(), ph=rand()*tau;
     const w=.391+.048*scale**.83,b=.355+.043*(.39*scale+.61*rand());
-    fringe.push({x,y,a,r,ph,freq:6+2*floor(rand()*3),dir:a+1.16+.36*taper+.035*cos(ph),
+    fringe.push({x,y,a,r,ph,...timing(r,scale,ph/tau),z:scale,j:ph/tau,speed:.76+.61*scale,
+      freq:6+2*floor(rand()*3),dir:a+1.16+.36*taper+.035*cos(ph),
       w:w*(1+.10*bendOut-.07*taper), h:b*(1-.08*bendOut-.24*taper),
       k:(1-.38*taper),bright:rand()>.49});
   }
-  function border(g,phase,amount=1){
+  function border(g,phase,t=settledAt){
     for(const q of fringe){
+      if(t<q.t0)continue;
       const z=tintAt(q.a-bend(q.r)-phase,q.r/R);
-      const open=amount<1?step(.09+.08*cos(q.ph),.92+.08*sin(q.ph),amount):1;
-      g.globalAlpha=q.k*step(0,.85,open);
+      const L=q.bright?z.L:16,H=q.bright?z.H:.5;
       const shape=contour(q,phase);
-      g.fillStyle=q.bright?ocean(z.L,z.H):ocean(16,.5);
-      if(open<1){
-        const flight=1-open,da=flight*(.26+.028*cos(q.ph));
-        const r=q.r+(R-.36-q.r)*.62*flight;
-        const x=r*cos(q.a+da)+open*(q.x-q.r*cos(q.a));
-        const y=r*sin(q.a+da)+open*(q.y-q.r*sin(q.a));
-        drop(x,y,shape.dir-PI+da,shape.w,shape.h*(1-.52*flight),step(0,.44,flight),g.fillStyle,-.13);
+      if(t<q.t1){
+        flight(q,t,q.x,q.y,shape.dir,shape.w,shape.h,L,H,q.k);
       }else{
+        g.globalAlpha=q.k;
+        g.fillStyle=ocean(L,H);
         g.beginPath();g.ellipse(q.x,q.y,shape.w,shape.h,shape.dir,0,tau);g.fill();
       }
     }
@@ -533,8 +509,8 @@ function makeSwarm(canvas,qr) {
     q.bw=round(res/2+(q.x+.5)*unit)-q.l;q.bh=round(res/2+(q.y+.5)*unit)-q.t;
   }
   function drawRest(t){
-    if(t<3.64){
-      border(c,stream,step(2.72,3.58,t));
+    if(t<settledAt){
+      border(c,stream,t);
       for(const q of cuts)q.free=true;
       for(const q of active){
         if(q.free)continue;
@@ -583,7 +559,7 @@ function makeSwarm(canvas,qr) {
   }
   const largeEye=medallion(false),smallEye=medallion(true);
   function drawWells(t){
-    const progress=step(3.11,3.50,t);
+    const progress=step(.54,.85,t-burstAt);
     if(progress>0){
       c.globalAlpha=progress;
       for(let j=0;j<4;j++){
@@ -593,6 +569,7 @@ function makeSwarm(canvas,qr) {
       c.globalAlpha=1;
     }
     for(const q of tiles){
+      if(t<q.t0)continue;
       const {ax,ay,wi,b,aa,small,ph,sign}=q;
       const a=aa-.36*(t-3.1)/(1+b*.24)+.017*sin(1.7*t+wi+.39*b);
       const co=cos(a),si=sin(a);
@@ -604,7 +581,7 @@ function makeSwarm(canvas,qr) {
       const ell=.051*sin(ph+2.5*t)+.016*cos(1.34*t+wi+b*.8);
       const w=(.396+.031*cos(ph))*(1+ell),minor=(.371+.019*sin(ph))/(1+ell);
       const angle=a+1.45+.24*sin(q.ph+1.74*t);
-      if(t<q.t1) flight(q,t,x,y,angle,w,minor,lum,hue,(t-q.t0)/(q.t1-q.t0));
+      if(t<q.t1) flight(q,t,x,y,angle,w,minor,lum,hue);
       else oval(x,y,angle,w,minor,ocean(lum,hue));
     }
   }
@@ -761,7 +738,7 @@ function makeSwarm(canvas,qr) {
     far.length=near.length=held.length=cuts.length=0;
     for(const q of active){
       const assembling=t<q.t1;
-      if(assembling){q.initialLook=surface(q,t);cuts.push(q)}
+      if(assembling)cuts.push(q);
       const latest=floor((t-q.first)/cycle);
       const hit=latest>=0?start(q,latest):-1;
       const next=start(q,latest+1);
@@ -863,15 +840,15 @@ function makeSwarm(canvas,qr) {
     }
     c.globalCompositeOperation='source-over';c.globalAlpha=1;
   }
-  function pulse(t,charge){
+  function pulse(t){
     const age=t-burstAt;
+    if(age<0 || age>=.52)return;
     const wave=cap(age/.52);
     const r=R*(.08+1.02*(1-(1-wave)**2));
     c.globalCompositeOperation='lighter';
-    light(lilac,0,0,R*.84,charge*.85);
-    light(ice,0,0,R*(.18+.58*charge),charge);
-    const flash=step(-.22,.035,age)*step(.34,.035,age);
+    const flash=step(0,.045,age)*step(.34,.045,age);
     if(flash>0){
+      light(lilac,0,0,R*.84,flash*.85);
       light(ice,0,0,R*.66,flash);
       c.save();
       c.scale(1,.067);
@@ -898,45 +875,33 @@ function makeSwarm(canvas,qr) {
     c.setTransform(px,0,0,px,canvas.width*.5,canvas.height*.5);
     atmosphere(t);
     face=cos(yaw);c.scale(face,1);
-    // A fast current while gathering settles into one shared, slowly turning stream.
+    // The spiral runs at full size through the entire transition.
     stream=flow(t);rot=mix(-.245*(t-3.33)+(t<3.33?.188*(3.33-t)**2:0),stream+PI,step(1.15,1.98,t));
 
-    queue(t,yaw);
-    const lighting=step(1.81,3.23,t);
-    const charge=step(.56,burstAt,t)*step(burstAt+.52,burstAt,t);
-    const water=1-.58*step(burstAt,burstAt+.43,t)*step(3.58,2.41,t);
     c.save();c.rotate(rot);
-    // Leave the stone rim in place as the water drains into the core.
-    const swell=1-.74*charge;
-    c.scale(swell,swell);
-    c.globalAlpha=water;
     c.drawImage(deep,-R,-R,R*2,R*2);
     c.globalCompositeOperation='lighter';
     c.rotate(-.271*t+.13*sin(.41*t));
-    c.globalAlpha=.76*water;c.drawImage(veil,-R,-R,R*2,R*2);
+    c.globalAlpha=.76;c.drawImage(veil,-R,-R,R*2,R*2);
     c.rotate(-.26*t+.53);
-    const glintRadius=R*(.974+.026*sin(t*.91));
-    c.globalAlpha=.47*water;c.drawImage(strands,-glintRadius,-glintRadius,glintRadius*2,glintRadius*2);
+    c.globalAlpha=.47;c.drawImage(strands,-R,-R,R*2,R*2);
     c.restore();
-    if(lighting<1){
-      c.globalCompositeOperation='lighter';
-      light(lilac,0,0,7.5,.6*step(.5,1.74,t)*(1-lighting));
-      light(ice,0,0,2.65,.78*step(1.22,1.88,t)*(1-lighting));
-      c.globalCompositeOperation='source-over';
-    }
     shoals(t);
+    if(t<burstAt+.62)foam(t);
 
-    school(far);
-    for(const q of active)if(t<q.t1){
-      const m=q.initialLook;
-      flight(q,t,q.x,q.y,m.dir,m.w,m.h,m.lum,m.hue,(t-q.t0)/(q.t1-q.t0));
+    if(t>=burstAt){
+      queue(t,yaw);
+      school(far);
+      for(const q of active)if(t>=q.t0 && t<q.t1){
+        const m=surface(q,t);
+        flight(q,t,q.x,q.y,m.dir,m.w,m.h,m.lum,m.hue);
+      }
+      drawRest(t);
+      school(held);
+      drawWells(t);
+      school(near);
+      pulse(t);
     }
-    if(t>2.36)drawRest(t);
-    school(held);
-
-    drawWells(t);
-    school(near);
-    if(charge>0)pulse(t,charge);
     rim(t);
 
     c.setTransform(1,0,0,1,0,0);
