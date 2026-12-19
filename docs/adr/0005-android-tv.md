@@ -10,6 +10,12 @@ A main-document network or HTTP failure, a renderer exit or a 30-second wait for
 
 The app uses platform Java APIs and Android SDK tools directly. A Windows PowerShell entry point runs the build in a pinned Linux JDK container. Generated installers and SDK downloads stay out of Git. Android upgrades require the original application ID, the same private signing key and an increased version code.
 
+## Android TV release artwork and Google Play (2026-12-19)
+
+Build the direct APK and Google Play AAB together from a single manifest, version, linked resource set and DEX. Use pinned bundletool in the same offline JDK container. Sign the local artifacts with the existing key, validate the bundle and verify a universal APK generated from it. Preserve the signing identity when configuring Play App Signing for upgrades. Publishing and Play Console declarations stay with the owner.
+
+The launcher and banner use a fixed frame of the hosted opening without room or invitation data. Generate it offline from the shared web artwork. The Android project can build independently using its checked-in PNG resources. Store listing text and the release checklist live in [wrapper/play](../../wrapper/play/README.md).
+
 ## Dev rendering experiment (2026-12-18)
 
 [ADR 0009](0009-race-rooms.md) supersedes the shelf and asset restrictions below for the shared game. Both wrappers can launch Race from the root in an existing room. The standalone documents and browser physics engine remain limited to Dev and loopback.

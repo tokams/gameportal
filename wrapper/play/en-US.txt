@@ -1,0 +1,24 @@
+App name
+Gameportal
+
+Short description
+Turn your phones into controllers for four party games on Android TV.
+
+Full description
+One TV shows the action. Each player uses their own phone to draw, guess, race or solve a puzzle with a partner.
+
+Open Gameportal on Android TV. Scan the QR code with your phone or enter the six digits at gameportal.hereme.no/join. Pick a nickname and character. The controller opens in your phone’s browser, so everyone can join without installing another app.
+
+Pick a game with the TV remote
+
+• Race — Choose your kart and race around Solvik. Two drivers can share one TV in split screen. Link more TVs to play with up to eight drivers.
+• Draw & Guess — Draw the secret word on your phone while the other players watch the picture take shape on TV. Play with 2–8 people and choose whether to show letter hints.
+• Category Rush — Think of a word that fits the category and starts with the letter on screen. The first accepted answer wins the round. Play with 2–8 people.
+• Don’t Press It! — Two people, two controls and a machine to fix. Read your instructions aloud and listen to your partner to make both repairs.
+
+Switch games without making everyone join again. Play in English or Polish, and link TVs in different rooms for a shared game with optional voice chat.
+
+You’ll need an internet connection, an Android TV remote and a phone with a web browser for each player. The number of players depends on the game.
+
+Release notes
+Play four games on Android TV using your phones as controllers. The new launcher icon and banner feature the circular portal from the game.

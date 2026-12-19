@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Updated the Android TV launcher icon and banner to match the circular portal. The wrapper now builds and verifies a signed Google Play bundle alongside the direct APK. Added English and Polish listing copy and a manual submission checklist.
+
 - Enabled Race / Wyścigi on the production shelf with the same shared lobby, phone garages, Solvik courses and live racing as Dev. The standalone playground and benchmarks stay on Dev and loopback.
 
 - Reduced peak memory on both sites by preparing the physics engine before loading portal assets and keeping TV meshes out of the simulation. Each site can run one shared race at a time. Other hosts can retry with their setup intact.

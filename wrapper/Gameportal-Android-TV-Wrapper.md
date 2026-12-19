@@ -17,11 +17,11 @@ Use one Android activity containing a fullscreen WebView. The website owns every
 - **Navigation.** Keep top-level navigation within the configured HTTPS origin. Compare parsed scheme, host and effective port. Block external app launches and pop-ups. Leave normal asset, API and WebSocket requests to WebView. Never bypass certificate errors.
 - **Recovery.** If the main page fails to load, show a short error with a focused **Retry** button that reopens the start URL. A failed image or API request must leave the page visible.
 
-Do not inspect the DOM, inject scripts, expose a native JavaScript bridge, bundle web assets or implement game-specific controls. Exclude Play Store publishing and automatic APK updates.
+Do not inspect the DOM, inject scripts, expose a native JavaScript bridge, bundle the website or implement game-specific controls. Keep Google Play submission manual. The build prepares the signed bundle and never uploads files or implements its own updater.
 
 ## Delivery and installation
 
-Produce one signed release APK, `Gameportal.apk`. Document the build command, URL setting, signing procedure and output path. Keep the signing key and credentials outside version control.
+Produce a signed release APK, `Gameportal.apk`, and a signed Android App Bundle, `Gameportal.aab`, with the same application ID, version, URL, artwork and compiled code. Document the build command, URL setting, signing procedure and output path. Keep the signing key and credentials outside version control. Use the [Google Play checklist](play/README.md) for a store release.
 
 1. Make the APK available at a short, direct HTTPS download link. This link serves the installer. `TV_START_URL` serves the live webpage.
 2. On the Chromecast, enter the download link in Downloader by AFTVnews and open the APK.

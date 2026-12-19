@@ -1,0 +1,24 @@
+Nazwa aplikacji
+Gameportal
+
+Krótki opis
+Zamień telefony w kontrolery i zagraj w cztery gry imprezowe na Android TV.
+
+Pełny opis
+Na telewizorze widać całą rozgrywkę. Na swoim telefonie każdy może rysować, zgadywać, prowadzić gokart lub naprawiać maszynę w duecie.
+
+Uruchom Gameportal na Android TV. Zeskanuj kod QR telefonem albo wpisz sześć cyfr na stronie gameportal.hereme.no/join. Wybierz pseudonim i postać. Kontroler działa w przeglądarce telefonu, więc nie trzeba instalować kolejnej aplikacji.
+
+Wybierz grę pilotem
+
+• Wyścigi — Wybierz gokart i ruszaj na trasy Solviku. Dwie osoby mogą ścigać się na podzielonym ekranie. Połącz więcej telewizorów, żeby wystartować w gronie nawet ośmiu kierowców.
+• Rysuj i zgaduj — Narysuj na telefonie wylosowane hasło. Pozostali gracze śledzą rysunek na telewizorze i zgadują. Gra dla 2–8 osób, z podpowiedziami literowymi lub bez nich.
+• Państwa Miasta — Wymyśl słowo z podanej kategorii na literę widoczną na ekranie. Punkt zdobywa osoba, której odpowiedź gra zaakceptuje jako pierwszą. Gra dla 2–8 osób.
+• Nie naciskaj! — Dwie osoby, dwa panele sterowania i jedna maszyna do naprawy. Czytajcie wskazówki na głos i słuchajcie siebie nawzajem, żeby usunąć obie usterki.
+
+Zmieniaj gry bez ponownego dołączania do pokoju. Graj po polsku lub angielsku. Możesz połączyć telewizory w różnych pokojach i włączyć czat głosowy.
+
+Potrzebujesz połączenia z internetem, pilota do Android TV i telefonu z przeglądarką dla każdego gracza. Liczba graczy zależy od wybranej gry.
+
+Informacje o wersji
+Cztery gry na Android TV z telefonami w roli kontrolerów. Nowa ikona i baner przedstawiają okrągły portal z gry.

@@ -1,19 +1,19 @@
 # Gameportal for Android TV
 
-The TV tile opens the hosted display in a fullscreen landscape WebView. This folder builds on its own. The APK contains launcher artwork and a native Retry screen. Games, controllers and room state stay on the website.
+The TV tile opens the hosted display in a fullscreen landscape WebView. This folder builds on its own. Both the direct APK and Google Play Android App Bundle (AAB) contain launcher artwork and a native Retry screen. Games, controllers and room state stay on the website.
 
 ## Build on Windows
 
-Use Windows PowerShell 5.1, curl.exe and Docker Desktop running Linux containers on x64. The first build downloads the pinned Temurin JDK image and Google's Android 36 platform and build tools. Review the [Android SDK terms](https://developer.android.com/studio/terms) before use. The script checks the SDK archives against SHA-256 digests and caches them in `build\sdk`. Compilation and signing run with container networking disabled.
+Use Windows PowerShell 5.1, curl.exe and Docker Desktop running Linux containers on x64. The first build downloads the pinned Temurin JDK image and Google's Android 36 platform and build tools, and [bundletool](https://developer.android.com/tools/bundletool). Review the [Android SDK terms](https://developer.android.com/studio/terms) before use. The script checks the SDK archives and bundletool JAR against SHA-256 digests and caches them in `build\sdk`. Compilation and signing run with container networking disabled.
 
 Run these commands from this folder. Set `TV_START_URL` to the live display page. Use a single-quoted value to preserve special characters in PowerShell. The build requires an absolute HTTPS URL without credentials and keeps its path, query and fragment. The address is embedded in the APK, so keep secrets out of it.
 
 ```powershell
 $env:TV_START_URL = 'https://gameportal.hereme.no/'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Action Test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Action Test -VersionCode 2
 ```
 
-Test runs the URL and origin cases, compiles the app, packages it and checks the TV launcher, permission and touchscreen declarations. It needs no signing key and leaves the last release untouched.
+Test runs the URL and origin cases, compiles the app, validates the bundle and checks the TV launcher, artwork references, permission and touchscreen declarations. It needs no signing key and leaves the last release untouched.
 
 ### Sign a release
 
@@ -26,12 +26,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Action NewK
 Build using the existing key and the URL set above.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Action Release -VersionCode 1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Action Release -VersionCode 2
 ```
 
-On success, the script checks the APK signature and alignment, replaces `dist\Gameportal.apk` and prints its SHA-256 and signing certificate fingerprint. Only distribute the APK after a successful build. A failed build can leave the previous release in place.
+On success, the script verifies APK alignment, both signatures and the bundle, then builds and checks a universal APK from the signed bundle. It writes `dist\Gameportal.apk` and `dist\Gameportal.aab` and prints the certificate fingerprint and both SHA-256 hashes. Only distribute files after a successful build. A failed build can leave a previous release in place.
 
 For an upgrade, use the same key and application ID `no.hereme.gameportal.tv` with a higher `-VersionCode`. Compare the signing certificate SHA-256 with the previous release. Website changes need no new installer. Rebuild to change the start address or native behavior.
+
+### Google Play and artwork
+
+See the [submission checklist and listing copy](play/README.md) before uploading an AAB. Check the version code against every track. Choose the app signing key carefully if Play needs to update directly installed copies.
+
+The launcher and banner are checked in. To refresh them after a web artwork change, install the root npm dependencies and run `node tools/artwork.mjs` from this folder with local Chrome. It freezes the opening portal at 400 ms before a room exists. It also exports the icon, TV banner and feature graphic to `dist/play/`. Review the icon crop and title on the banner, rebuild both packages, and capture current gameplay in each listing language without active invitations.
 
 ### Back up the key
 
@@ -60,6 +66,7 @@ Read-Host 'Original keystore password' -AsSecureString | ConvertFrom-SecureStrin
 
 ## Device checks
 
+- Verify the Games row shows the Gameportal banner and Settings shows the circular stone portal. Check a Play test-track installation separately from a direct APK installation.
 - From a cold start, verify fullscreen display, focus on a site control, directional input and Select. Press Home and reopen the tile while the activity survives. The same page should remain. Navigate within the site and verify Back follows web history, then exits.
 - Start offline, reconnect and press Select on **Retry**. On a controlled HTTPS test page, also try a main-document 404, an invalid certificate, a failed image and a failed API request. Only the document failures should replace the page.
 - Test a same-origin link, a different port, an external link, a form POST to another origin, an app intent and a popup. Only the same-origin navigation should open in the TV window.
