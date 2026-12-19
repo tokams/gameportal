@@ -1,0 +1,78 @@
+@font-face {font-family:Titan;src:url('/titanone.ttf');font-display:swap}
+@font-face {font-family:Nunito;src:url('/nunito.ttf');font-weight:200 1000;font-display:swap}
+
+/* Keep the native buttons aligned with the painter's logical 480 × 270 grid. */
+.building,.display:has(.tower-tv),main:has(.tower-phone) {
+  background:#080e33 url('/tower/night-valley.png') center/cover;
+}
+.building::before,.building .brand:not(.expanded .brand),.building .rim {display:none}
+.building .room,.tower-tv {
+  width:min(100cqw,177.77778cqh);aspect-ratio:16/9;
+  position:relative;place-self:center;container-type:size;
+}
+.building {display:grid}
+.building .stage,.tower-lobby {position:absolute;inset:0;height:100%}
+.building .top {
+  z-index:1;inset:2.8% 2.5% auto auto;height:auto;
+  font:900 2.3cqh Nunito;flex-direction:column;align-items:end;gap:1.7cqh;
+}
+.building #language,.building .top nav button,
+.display:has(.tower-tv) .matchbar button {
+  height:6.3cqh;min-height:0;min-width:6.3cqh;gap:.3em;
+  border:.28cqh solid #414e82;border-radius:.85cqh;background:#0b1337f2;
+}
+.building #language button {width:7.3cqh;font-size:2.6cqh}
+.building #language [aria-pressed=true] {background:none;color:#60ffd3}
+.building .top nav {gap:1cqh}
+.building .top nav button {padding:0 .48em;width:auto}
+.building .top nav button svg {width:3.7cqh;height:3.7cqh}
+.building .gate {left:90%;top:56%;width:15.8%;height:auto;aspect-ratio:1}
+.building .steps {min-height:0}
+.building .gate .plain-qr {width:100%;display:block;border-radius:4%}
+.building .gate .plaque {
+  top:117%;gap:.25em;font:900 2.5cqh Nunito;padding:0 .65em;
+  min-width:0;height:6.3cqh;border-color:#414e82;
+}
+.building .gate .plaque strong {margin:0}
+.building .gate .game-code {font:900 2.6cqh Nunito}
+.building .gate:not(:has(.steps)) {display:none}
+
+main:has(.tower-tv,.tower-phone) {padding:0}
+main.display:has(.tower-tv) .playfield,main:has(.tower-phone) .playfield {
+  place-items:center;border-radius:0;background:#080e33b0;
+}
+.display:has(.tower-tv) .matchbar {
+  top:4.07cqh;right:3.4cqw;gap:1.5cqh;font-size:2.55cqh;
+}
+.display:has(.tower-tv) .matchbar button {height:6.67cqh;min-width:6.67cqh}
+.display:has(.tower-tv) .matchbar button svg {width:3.45cqh;height:3.45cqh}
+.display:has(.tower-tv) .matchbar .danger {color:#ff807f;font:bold 6cqh/.8 Nunito}
+.display:has(.tower-tv) .matchbar nav {gap:1.5cqh}
+.display:has(.tower-tv.scores) .matchbar {top:4.8cqh;right:4.6cqw}
+.display:has(.tower-tv.scores) .matchbar button {height:5.5cqh;min-width:5.5cqh;font-size:2cqh}
+.tower-phone {
+  position:relative;height:100%;width:min(100%,56cqh);overflow:hidden;
+  padding:0;
+}
+:is(.tower-phone,.tower-tv,.tower-lobby) canvas {display:block;width:100%;height:100%}
+:is(.tower-phone,.tower-tv,.tower-lobby) button {
+  position:absolute;min-height:0;border:none;padding:0;border-radius:1cqh;
+  background:transparent;touch-action:none;
+}
+:is(.tower-tv,.tower-lobby) button:hover:enabled {background:#cdfbff18}
+.tower-phone button {top:50%;left:8%;width:84%;height:28%;border-radius:12%}
+.tower-phone button:disabled {pointer-events:none}
+.tower-phone button:focus-visible {outline:3px solid #60ffd3;outline-offset:3px}
+:is(.tower-phone,.tower-tv,.tower-lobby)>span[role=status] {
+  position:absolute;top:44%;left:50%;transform:translateX(-50%);text-align:center;
+}
+.tower-status {clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+main:has(.tower-phone) {padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.withMic main:has(.tower-phone) {padding-bottom:calc(var(--mic-height) + env(safe-area-inset-bottom))}
+.withMic .tower-phone {width:min(100%,60cqh)}
+.withMic .tower-phone canvas {height:114%}
+.withMic .tower-phone button {top:57%;height:32%}
+body:has(.tower-phone) .microphone {background:#0b1337f5;font-family:Nunito}
+@media (orientation:landscape) {
+  .tower-phone {width:min(100%,76cqh)}
+}

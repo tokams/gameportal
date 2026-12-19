@@ -3,7 +3,7 @@ WORKDIR /test
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
-COPY tests/*.ts tests/race-physics.mjs tests/world.mjs tests/
+COPY tests/*.ts tests/race-physics.mjs tests/world.mjs tests/tower-*.test.mjs tests/
 COPY worlds/ worlds/
 COPY server/ server/
 COPY games/ games/
@@ -28,4 +28,4 @@ RUN test "${#REVISION}" = 40 && echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
 ENV REVISION=$REVISION
 LABEL org.opencontainers.image.revision=$REVISION no.hereme.gameportal.storage=dictionary-v1
 EXPOSE 8080
-CMD ["node","--no-wasm-tier-up","--no-wasm-dynamic-tiering","--max-semi-space-size=1","--import","./games/race/prepare.mjs","server/main.ts"]
+CMD ["node","--no-wasm-tier-up","--no-wasm-dynamic-tiering","--max-semi-space-size=1","--import","./server/physics.mjs","server/main.ts"]

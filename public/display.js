@@ -64,8 +64,8 @@ function placePlayers(container,v,previous,t,avatar) {
 }
 
 export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,invitation}) {
-  let raceLobby;
-  function closeRace(){raceLobby?.destroy();raceLobby=null;}
+  let gameLobby;
+  function closeLobby(){gameLobby?.destroy();gameLobby=null;}
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
   const readingPane=()=>find('.roster,.privacy-reader .scroll');
@@ -129,7 +129,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function roomRows(items) {
     const group=selector=>items.filter(el=>el.matches(selector));
     const rows=[group('.top button')];
-    if(raceLobby)return [...rows,...raceLobby.rows(group)].filter(row=>row.length);
+    if(gameLobby)return [...rows,...gameLobby.rows(group)].filter(row=>row.length);
     if(v.game) {
       const [first,second]=group('.actions button');
       rows.push([...group('[data-act=games],.description button'),first].filter(Boolean));
@@ -160,7 +160,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
     let initial='[data-act=tvs]';
-    if(v.host && raceLobby) initial='#race-'+v.setup.focus;
+    if(v.host && gameLobby) initial=gameLobby.initial?.(v)??'#race-'+v.setup.focus;
     else if(v.host && v.game) {
       const action=find('.actions button:enabled') || act('games');
       initial='[data-act="'+action.dataset.act+'"]';
@@ -170,7 +170,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     nav.show({
       root:find('.room'),name:!v.host?'guest':v.game?'lobby':'shelf',depth:base,prefer,initial,
-      rows:roomRows,shortcut:key=>raceLobby?.shortcut(key),wrap:el=>el.matches('.card'),
+      rows:roomRows,shortcut:key=>gameLobby?.shortcut?.(key),wrap:el=>el.matches('.card'),
       vertical(row) {
         return card(row) || row.find(el=>el.matches('[data-act=tvs],.actions button'));
       },
@@ -204,15 +204,18 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
     const stage=find('.stage'),racing=v.game==='race';
     find('.home').classList.toggle('racing',racing);
-    if(racing) {
-      if(!raceLobby){
-        if(v.host)restore='race-'+v.setup.focus;
-        stage.innerHTML=header()+'<div class="race-lobby"></div>';
-        raceLobby=controllers.race.lobby({root:find('.race-lobby'),action,button});
+    find('.home').classList.toggle('building',v.game==='tower-drop');
+    if(previous?.game!==v.game)closeLobby();
+    const createLobby=controllers[v.game]?.lobby;
+    if(createLobby) {
+      if(!gameLobby){
+        if(v.host && racing)restore='race-'+v.setup.focus;
+        stage.innerHTML=header()+'<div class="'+v.namespace+'-lobby"></div>';
+        gameLobby=createLobby({root:find('.'+v.namespace+'-lobby'),action,button});
       }else find('.top').outerHTML=header();
-      raceLobby.render(v,t);
+      gameLobby.render(v,t);
     } else {
-      closeRace();
+      closeLobby();
       stage.innerHTML=header()+(v.game?lobby():shelf());
     }
     if(!v.host) {
@@ -230,9 +233,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     act('roster').setAttribute('aria-label',t('players')+' '+v.players.length+' / '+v.capacity);
     const gate=find('.gate');
     gate.innerHTML=racing?'':canScan()?`<button class="steps" data-act="enlarge">
-      <span class="aperture"></span><span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
+      ${v.game==='tower-drop'?'<img class="plain-qr" alt="'+t('scan')+'">':'<span class="aperture"></span>'}<span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
       `<span class="plaque">${t('full')}</span>`;
-    if(!racing)placePlayers(find('.seats'),v,previous,t,avatar);
+    if(!gameLobby)placePlayers(find('.seats'),v,previous,t,avatar);
+    else find('.seats').replaceChildren();
     const panel=find('.overlay');
     panel.innerHTML=overlay();
     if(dialog==='roster') markSpeakers();
@@ -306,10 +310,11 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   return {render,
     identify(id) {
+      gameLobby?.identify?.(id);
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){closeRace();dialog=null;invitation.hide()},
+    hide(){closeLobby();dialog=null;invitation.hide()},
     offline() {
       invitation.hide();
       const form=find('#settings');
@@ -317,6 +322,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){closeRace();dialog=null;invitation.stop()}
+    clear(){closeLobby();dialog=null;invitation.stop()}
   };
 }

@@ -8,6 +8,7 @@ export type Effect = { audience:'display'|'sender'; packet:object } | 'changed' 
 export type Member = Player & {room:number};
 export type Screen = {number:number;online:boolean};
 export interface GameLobby {
+  readonly matchSettings?:Record<string,unknown>;
   sync(members:Member[],screens:Screen[]):void;
   readonly ready:boolean;
   view():object;
@@ -18,7 +19,7 @@ export interface GameLobby {
 export interface Match {
   displayAction?(number:number,input:unknown,now:number,host:boolean):Result;
   readonly navigationLocked?:boolean;
-  presence?(members:Member[],screens:Screen[]):void;
+  presence?(members:Member[],screens:Screen[],now:number):void;
   canSpeak?(id:string):boolean;
   takeFrame?(now:number):object|undefined;
   pause?():void;
@@ -26,7 +27,7 @@ export interface Match {
   advance(now:number, display:boolean):Result;
   publicView(now:number):object;
   playerView(id:string, now:number):object;
-  handleAction(id:string, action:unknown, now:number):Effect;
+  handleAction(id:string, action:unknown, now:number, latency?:number):Effect;
   // Return true only when the remaining players can continue this match.
   depart?(ids:Set<string>):boolean;
   dispose():void;
@@ -41,6 +42,8 @@ export interface Studio {
 export interface Game {
   /** Allow host-managed seat recovery and permanent departures during a match. */
   playerControls?:boolean;
+  expireSeats?:boolean;
+  engineError?:string;
   openStudio?(path:string):{game:Game;studio:Studio};
   id:string;
   namespace:string;

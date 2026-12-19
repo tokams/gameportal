@@ -68,16 +68,21 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.race[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.race[lang].title && catalog.tower[lang].title && catalog.shared[lang].join);
   await get('/fjord-run/portal.js',200,'text/javascript');
   await get('/fjord-run/playground',404);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   for(const script of ['app','display','covers','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
     'portal-host','portal-current',
-    'draw','reactor','rush','rush-review','rush-finale','rush-icons','match-players'])
+    'draw','reactor','rush','rush-review','rush-finale','rush-icons','match-players','tower','tower/geometry','tower/hud','tower/scene','tower/sprites'])
     await get('/'+script+'.js',200,'text/javascript');
   for (const path of ['/invitation.gif','/invitation-intro.gif','/orbit-41-loop.orbit','/portal-worker.js','/portal-orbit.js','/invitation.mp4'])
     await get(path,404);
+  await get('/tower.png',200,'image/png');
+  await get('/tower/night-valley.png',200,'image/png');
+  await get('/tower/style.css',200,'text/css');
+  for(const sound of ['release','crack','land','miss','placed','perfect','collapse'])
+    await get('/tower/'+sound+'.wav',200,'audio/wav');
   await get('/rush.png',200,'image/png');
   await get('/rush.css',200,'text/css');
   await get('/rush-finale.css',200,'text/css');
@@ -189,6 +194,16 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
     return tv;
   }
   const a=await setup(),b=await setup();
+  const tower=await open({type:'create',locale:'en'});
+  const phones=[];
+  for(let i=0;i<2;i++){
+    const p=await open({type:'code',device:randomUUID().replaceAll('-',''),code:tower.view.code});
+    p.send({type:'join',rev:p.view.rev,avatar:i,name:'Builder'+i});
+    await waitFor(()=>p.view.self,'tower join');
+    phones.push(p);
+  }
+  tower.send({type:'select',game:'tower-drop',rev:tower.view.rev});
+  await waitFor(()=>tower.view.canStart,'tower lobby');
   const start=tv=>tv.send({type:'start',rev:tv.view.rev});
   start(a);
   await waitFor(()=>a.view.match,'load');
@@ -196,6 +211,12 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
   await waitFor(()=>a.frame?.tick>120,'moving field');
   assert.equal(a.frame.cars.length,8);
   assert.ok(a.frame.cars.some(car=>car.speed>1));
+  start(tower);
+  await waitFor(()=>tower.view.phase==='aim','tower aim during race');
+  await sleep(1050);
+  phones[tower.view.p].send({type:'game',match:tower.view.match,input:{op:'drop',turnId:tower.view.turnId,inputId:randomUUID()}});
+  await waitFor(()=>tower.view.phase==='feedback','tower settlement during race');
+  assert.equal(tower.view.result.kind,'placement');
   const tick=a.frame.tick;
   for(const path of ['/invitation-intro.gif','/invitation.gif']) {
     const gif=await fetch('http://'+host+path,{

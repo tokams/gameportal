@@ -47,6 +47,8 @@ The room language selects the published dictionary. Accents and capitalization a
 
 See [Admin Studio and dictionary setup](docs/runbooks/dictionary.md) for operator access, offline sources, release management and backups. The first launch seeds seven categories per language. The other thirteen show **Awaiting data**.
 
+Choose **Tower Drop** (PL **Wieża**) for 2–8 builders. Watch the crane on the TV and tap **Drop** on your phone just before the block crosses the center stripe. Classic keeps blocks whole. Breakaway trims unsupported edges and sizes the next load to the roof. Choose Identical or Mixed blocks, 3–8 rounds and an optional height limit. See [rules and local playtests](docs/tower-drop.md).
+
 Choose **Race** (PL **Wyścigi**) for up to eight people, with two drivers per TV. Press **Left** from the first game to find it. Pick a kart and tap **Ready** on each phone, then select **Start race** on the host TV. See [shared racing](docs/race.md#shared-racing) for controls and spectators.
 
 The red **×** on the shared screen pauses everyone until the host chooses **Keep playing** or confirms the return to the same lobby. **Games** returns to the catalog. Both keep the group and code. Open the gear menu for session actions. **Reset code** replaces just the invitation. **End session** disconnects everyone.

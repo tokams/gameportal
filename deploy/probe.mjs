@@ -56,8 +56,14 @@ export async function verifyPublic({ verify, files }, options) {
     if (files['/platform.js']) {
       const catalog = await request('/catalog.json', options);
       assert.equal(catalog.status, 200);
-      const {shared,draw} = JSON.parse(catalog.body);
+      const {shared,draw,tower} = JSON.parse(catalog.body);
       for (const locale of ['en','pl']) assert.ok(shared[locale].join && draw[locale].title);
+      if(files['/tower.js']){
+        for(const locale of ['en','pl'])assert.ok(tower[locale].title && tower[locale].breakaway);
+        for(const name of ['scene.js','sprites.js','hud.js','geometry.js','style.css','night-valley.png','crack.wav']){
+          assert.equal((await request('/tower/'+name,options)).status,200,name);
+        }
+      }
       await Promise.all(Object.keys(files).filter(path => path.endsWith('.js') && path !== '/app.js')
         .map(async path => {
           const response = await request(path,options);

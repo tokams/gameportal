@@ -12,6 +12,7 @@
 !tests/*.ts
 !tests/race-physics.mjs
 !tests/world.mjs
+!tests/tower-*.test.mjs
 !worlds/
 !worlds/**
 public/fjord-run/island-*.gz

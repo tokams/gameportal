@@ -9,11 +9,15 @@ for(const directory of ['./admin/','../games/category-rush/server/studio/']){
 const bundle=catalogs(games);
 bundle.race=catalog('race');
 const root=new URL('../public/',import.meta.url);
-for(const file of readdirSync(root).filter(f=>f.endsWith('.js')||f==='index.html')){
+const sources=[...readdirSync(root),...readdirSync(new URL('tower/',root)).map(file=>'tower/'+file)];
+for(const file of sources.filter(f=>f.endsWith('.js')||f==='index.html')){
   const source=readFileSync(new URL(file,root),'utf8');
   for(const [,id] of source.matchAll(/\bt\('([\w.]+)'(?=[,)])/g)){
     const [ns,key]=id.includes('.')?id.split('.'):['shared',id];
     if(!bundle[ns]?.en[key]) throw Error('Missing UI key '+id+' in '+file);
+  }
+  if(file.startsWith('tower/'))for(const [,key] of source.matchAll(/\btr\('([\w]+)'(?=[,)])/g)){
+    if(!bundle.tower.en[key])throw Error('Missing tower message '+key+' in '+file);
   }
   const literal=source.match(/(?:aria-label|placeholder|title)="[\p{L}][^"]*"|<[a-z][^<>]*>(?!Gameportal<)\s*\p{L}[^<$\n]*</u);
   if(literal) throw Error('Untranslated UI literal in '+file+': '+literal[0]);

@@ -42,8 +42,11 @@ test('operator sign-in, cards, isolated studio navigation, preview, matching, re
     if(process.env.PREVIEW) await page.screenshot({path:join(process.env.PREVIEW,'studio-'+label+'.png')});
   };
   await preview('games');
-  assert.equal(await page.locator('article').count(),4);
-  assert.equal(await page.locator('article button:disabled').count(),3);
+  for(const game of games.filter(g=>!g.openStudio)){
+    const tile=page.locator('article').filter({has:page.locator('img[src="/'+game.namespace+'.png"]')});
+    assert.equal(await tile.locator('button:disabled').count(),1,game.id);
+  }
+  assert.equal(await page.locator('article:has(svg) button:disabled').count(),1);
   assert.equal(await page.locator('article a').count(),1);
   const cookie=(await page.context().cookies())[0];
   assert.ok(cookie.httpOnly && cookie.secure && cookie.sameSite==='Strict');

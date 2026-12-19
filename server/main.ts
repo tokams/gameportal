@@ -38,6 +38,7 @@ function readAssets(directory: URL, prefix: string) {
     .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
 }
 const files = readAssets(root, '/');
+const towerAssets = readAssets(new URL('tower/',root),'/tower/');
 // The shared game renders server frames. Only the standalone tools run Rapier in the browser.
 const raceAssets = new Set([
   'portal.js','portal.css','garage.js','portrait.js','television.js','miniature.js',
@@ -98,7 +99,7 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
       .end(JSON.stringify({ service:'gameportal', revision }));
     let file = path === '/' || path === '/join' ? '/index.html' : path;
-    let assets = files;
+    let assets = path.startsWith('/tower/')?towerAssets:files;
     if (allowRace && path.startsWith('/fjord-run/')) {
       if (!allowTools && !raceAssets.has(path)) return res.writeHead(404).end();
       if (path==='/fjord-run/catalog.json')
@@ -149,7 +150,9 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     budget.active++;
     let room: Room | undefined;
     let windowStart = 0, messages = 0, delivery = 0;
+    const samples:number[]=[];
     const peer: Peer = {
+      get latency(){return samples.length?Math.min(120,Math.min(...samples)/2):0;},
       attach(session) { room=session; },
       attempt(now) {
         budget.tv=budget.tv.filter(at=>now-at<60000);
@@ -165,12 +168,20 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     };
     const unauthenticated = setTimeout(() => ws.terminate(), 8000);
     let lastPong = performance.now();
+    let pingAt=lastPong;
+    ws.ping(String(pingAt));
     const heartbeat = setInterval(() => {
       if (performance.now() - lastPong > 15000) return ws.terminate();
-      ws.ping();
+      pingAt=performance.now();
+      ws.ping(String(pingAt));
       peer.send({ type:'pulse' });
     }, 5000);
-    ws.on('pong', () => lastPong = performance.now());
+    ws.on('pong', payload=>{
+      if(payload.toString()!==String(pingAt))return;
+      lastPong=performance.now();
+      samples.push(lastPong-pingAt);
+      if(samples.length>5)samples.shift();
+    });
     ws.on('close', () => {
       budget.active--;
       clearTimeout(unauthenticated);
@@ -242,7 +253,7 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     }
   }, 200);
   const cleanup=apk && setInterval(apk.expire,60000);
-  const frames=allowRace && setInterval(()=>{
+  const frames=setInterval(()=>{
     const now=performance.now();
     for(const room of rooms.values())room.stream(now);
   },50);
@@ -250,7 +261,7 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     clearInterval(sweep);
     portal.close();
     if(cleanup)clearInterval(cleanup);
-    if(frames)clearInterval(frames);
+    clearInterval(frames);
     for(const room of rooms.values())room.shutdown();
   });
   return server;

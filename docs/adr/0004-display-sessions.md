@@ -14,7 +14,7 @@ Any linked display can inspect the roster. Only the host may remove an individua
 
 Display and player credentials live in tab session storage. Display reloads request restoration. A live display cannot be replaced by a second socket. On a phone, a new QR fragment in an existing tab starts a new resolution. A matching seat credential gets the first chance to resume, even during play. If it has expired, resolve the scanned invitation again. A different room always uses its own invitation. An expired seat alone gives no evidence the whole session ended.
 
-Connected displays have no idle deadline. Host absence for 60 seconds, explicit session end or server restart ends the session. Outside an active match disconnected seats expire after 60 seconds. During play the roster stays intact so a sleeping guesser can recover their seat even after a long absence.
+Connected displays have no idle deadline. Host absence for 60 seconds, explicit session end or server restart ends the session. Outside an active match disconnected seats expire after 60 seconds. [Tower Drop](0011-tower-drop.md) also expires missing seats after 60 seconds during play. By default the active roster stays intact so a sleeping guesser can recover their seat even after a long absence.
 
 ## Orbit invitations and phones
 

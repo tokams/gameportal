@@ -30,7 +30,7 @@ export const action = z.discriminatedUnion('type', [
   ...(['sync','reset','games','lobby','nextTrack','start','end','leave','identify','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
 ]);
 export type Action = z.infer<typeof action>;
-export type Peer = { attach:(session:Room)=>void; attempt:(now:number)=>boolean; send:(packet:object)=>void; end:(reason:string)=>void };
+export type Peer = { readonly latency?:number; attach:(session:Room)=>void; attempt:(now:number)=>boolean; send:(packet:object)=>void; end:(reason:string)=>void };
 type Display = {number:number;key:string;peer?:Peer;left:number;player?:never;
   invitation:ReturnType<typeof invite>;digits:string;activate:boolean};
 type Pairing = {source:Room;code:string;expires:number;request:string};
@@ -148,7 +148,7 @@ export class Room {
     this.rosterChanged();
   }
   private get capacity() { return this.selected?.max ?? 8; }
-  private get settings() { return this.selected && (this.prefs.get(this.selected.id) ?? this.selected.defaults); }
+  private get settings() { return this.selected && (this.lobby?.matchSettings ?? this.prefs.get(this.selected.id) ?? this.selected.defaults); }
   private get adult() { return this.settings?.adult === true; }
   private get available() { return !!this.selected?.available(this.settings!,this.language); }
   private get hasSpace() { return !this.closed && !!this.host.peer && this.seats.length < this.capacity; }
@@ -312,12 +312,18 @@ export class Room {
       id=>this.match?.canSpeak?.(id)??true);
   }
 
+  private expireMatch(){
+    const error=this.selected?.engineError;
+    this.select(this.selected);
+    return error;
+  }
   // Pose updates never rebuild the lobby, phone controls or voice routes.
   stream(now:number) {
     if(!this.match?.takeFrame || this.exitRequestedAt!==undefined || this.closed)return;
     const change=this.advance(now);
-    if(change==='expired')this.select(this.selected);
+    const error=change==='expired'?this.expireMatch():undefined;
     if(change)this.broadcast(now);
+    if(error && this.host.peer)this.notify(this.host.peer,error);
     const frame=this.match?.takeFrame?.(now-this.pausedMs);
     if(frame)for(const d of this.displays.values())d.peer?.send({...frame,match:this.matchId});
   }
@@ -339,13 +345,18 @@ export class Room {
       this.remove(d);
       changed=true;
     }
+    if(this.match && !this.match.finished && this.selected?.expireSeats){
+      const expired=this.seats.filter(s=>!s.peer && now-s.left>=60000);
+      if(expired.length){this.removeSeats(expired,'lost');changed=true;}
+    }
     const change=this.advance(now);
-    if(change==='expired') this.select(this.selected);
+    const error=change==='expired'?this.expireMatch():undefined;
     const before=this.seats.length;
     if(!this.match || this.match.finished) this.seats=this.seats.filter(s=>s.peer || now-s.left<60000);
     if(before!==this.seats.length) this.rosterChanged();
     else if(!change && !changed) return this.syncVoice(now);
     this.broadcast(now);
+    if(error && this.host.peer)this.notify(this.host.peer,error);
   }
 
   private snapshot(peer:Peer, now:number, player?:Player) {
@@ -374,7 +385,7 @@ export class Room {
       canStart:host && this.ready, consent:player && this.agreed.has(player.id),
       pending:this.adult && this.seats.some(s=>!this.agreed.has(s.player.id)),
       ...(display && this.canJoin ? {qr:local.invitation.qr,link:local.invitation.url,code:local.digits,activate:local.activate}:{}),
-      ...(this.match && {match:this.matchId,...this.matchView(now,player)}),
+      ...(this.match && {match:this.matchId,latency:peer.latency??0,...this.matchView(now,player)}),
     });
   }
   private broadcast(now:number) {
@@ -384,8 +395,8 @@ export class Room {
     if(this.lobby || this.match?.presence) {
       const members=this.seats.map(s=>({...s.player,room:s.room.number}));
       const screens=[...this.displays.values()].map(d=>({number:d.number,online:!!d.peer}));
-      if(this.match)this.match.presence?.(members,screens);
-      else this.lobby!.sync(members,screens);
+      this.match?.presence?.(members,screens,(this.exitRequestedAt??now)-this.pausedMs);
+      if(!this.match || (this.match.finished && this.lobby?.matchSettings))this.lobby?.sync(members,screens);
     }
     for(const d of this.displays.values()) if(d.peer) {
       this.snapshot(d.peer,now);
@@ -418,7 +429,7 @@ export class Room {
     }
     if(input.type==='game') {
       if(!seat || !this.match || input.match!==this.matchId || this.exitRequestedAt!==undefined) return;
-      const effect=this.match.handleAction(seat.player.id,input.input,now-this.pausedMs);
+      const effect=this.match.handleAction(seat.player.id,input.input,now-this.pausedMs,peer.latency);
       if(effect==='changed') this.broadcast(now);
       else if(effect) {
         const packet={...effect.packet,match:this.matchId,version:++this.version};
