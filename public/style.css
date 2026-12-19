@@ -171,7 +171,9 @@ ol li:first-child {background:#453382}
 .steps:focus,.steps:hover:enabled {outline:none;filter:none}
 .aperture {display:block;top:50%;width:var(--gate);aspect-ratio:1}
 .portal-art {position:absolute;inset:0;pointer-events:none}
-.arcane,.arcane canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
+.arcane,.arcane video {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
+.arcane video {transform:scale(.835)}
+.expanded .arcane video {transform:none}
 .arcane {clip-path:circle(37.56%);overflow:hidden;background:#03102c}
 .portal-pool {position:absolute;inset:8.25%;overflow:hidden}
 .portal-pool>span {position:absolute;inset:0;background-size:100% 100%}

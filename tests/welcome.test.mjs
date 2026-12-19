@@ -71,9 +71,11 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   await get('/fjord-run/playground',404);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   for(const script of ['app','display','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
-    'portal-host','portal-current','portal-worker','portal-active','portal-orbit','portal-spiral','portal-paths',
+    'portal-host','portal-current',
     'draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
+  for (const path of ['/invitation.mp4','/orbit-37.mp4','/orbit-41.mp4','/portal-worker.js'])
+    await get(path,404);
   await get('/rush.png',200,'image/png');
   await get('/rush.css',200,'text/css');
   for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
@@ -179,6 +181,17 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
   await waitFor(()=>a.frame?.tick>120,'moving field');
   assert.equal(a.frame.cars.length,8);
   assert.ok(a.frame.cars.some(car=>car.speed>1));
+  const tick=a.frame.tick;
+  const video=await fetch('http://'+host+'/invitation.mp4',{
+    headers:{Authorization:'Bearer '+b.view.qr.video},signal:AbortSignal.timeout(18000)
+  });
+  assert.equal(video.status,200);
+  assert.equal(video.headers.get('content-type'),'video/mp4');
+  assert.equal(video.headers.get('cache-control'),'no-store');
+  const mp4=Buffer.from(await video.arrayBuffer());
+  assert.equal(mp4.toString('ascii',4,8),'ftyp');
+  assert.ok(mp4.includes(Buffer.from('mdat')));
+  assert.ok(a.frame.tick>tick,'The race must keep moving during encoding');
   start(b);
   await waitFor(()=>b.notice,'capacity notice');
   assert.equal(b.notice,'race.busy');

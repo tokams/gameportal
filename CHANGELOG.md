@@ -6,7 +6,7 @@
 
 - Reduced peak memory on both sites by preparing the physics engine before loading portal assets and keeping TV meshes out of the simulation. Each site can run one shared race at a time. Other hosts can retry with their setup intact.
 
-- Restored the original Orbit swirl on opening, reload and invitation reset. The loading foam fades into circling droplets that settle into the QR while the water keeps moving. Precomputed paths and water layers reduce startup work. QR drawing is capped at 30 fps and the plain image is available on demand.
+- Reverted the reduced particle count after Chromecast resets persisted. The server now renders the original Orbit swirl and each display’s QR into a private MP4. The TV plays the opening once and loops the readable section without a canvas worker. A plain PNG and manual entry remain available during encoding or playback failure.
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 

@@ -251,7 +251,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       act(dialog).classList.add('open');
     }
     if(racing && !find('.expanded'))invitation.hide();
-    else invitation.show(v,t,find('.expanded')||gate,find('.rim'));
+    else invitation.show(v,t,find('.expanded')||gate);
     const settings=find('#settings');
     if(settings) {
       const game=controllers[v.game];
