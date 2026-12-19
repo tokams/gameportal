@@ -1,5 +1,7 @@
 # Gameportal releases
 
+For local Race playtests, use `npm.cmd run local`. Verify [the shared room flow](../race.md#shared-racing) with `node --test tests/race-room-browser.mjs`. For standalone controls open [Quick race](http://127.0.0.1:8080/fjord-run/playground?mode=quick), [200 m sprint](http://127.0.0.1:8080/fjord-run/playground?mode=sprint) or [the playground](http://127.0.0.1:8080/fjord-run/playground). Run `npm.cmd run test:race` for focused checks. Changes stay on the computer until a separate release is requested. Use the TV as a PC display to test this build on a larger screen.
+
 Install relay-platform beside this checkout. The Windows adapter invokes its PowerShell 5.1 operator over OpenSSH. Review the committed tree first. Only the named local branch is bundled. Uncommitted files are excluded. Run the Docker release rehearsal in relay-platform with `tests/rehearse.ps1`. To release an existing main merge to both sites, fast-forward local dev to main before the dev build. The relay requires the exact same commit for promotion, including any merge commit.
 
 ~~~powershell
@@ -7,13 +9,14 @@ git switch dev
 npm.cmd ci
 npm.cmd run check
 npm.cmd test
+node.exe --test tests/orbit-smoke.mjs
 npm.cmd run test:browser
 npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Plan
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Apply
 .\deploy\deploy-online.ps1 -Environment Dev -Action Verify -Apply
 $env:GAMEPORTAL_LIVE='dev'
-try { node.exe --test tests/browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 Stop on failure. Test https://dev-gameportal.hereme.no and record the verified revision. Only after explicit production acceptance, fast-forward main to that SHA and compare it to the live dev status.
@@ -31,15 +34,53 @@ git rev-parse HEAD
 
 Schedule around active matches since a restart ends them. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. On the public origin, open the home display and verify the QR and six digits before selecting a game. Join two phones, change the host language, select Draw & Guess, test both roles and return to Games. Check the same players and code remain, then end the test session. Confirm the JavaScript hashes and paired catalog checks. Leave the gateway untouched.
 
+For Category Rush, select one round in each language. Confirm a rejected answer stays on its phone, only the first accepted answer scores, and timeout reveals an example. Check shared standings on a guest TV and host-only replay controls. Verify the room code survives a return to Games.
+
 For the controller smoke test, rescan the QR in the joined tab and check the same seat returns. Check nickname, code and both guess modes with the native keyboard open and closed. During play, verify the invitation disappears and enter the previously recorded digits on another phone. Verify it waits without seeing a prompt. Lock the artist's phone and check the same artist resumes with the board intact. Cancel **Exit game** once and verify the timer was frozen. Then confirm the exit and check the waiting phone sees the join form. Select **Games** to check the catalog.
-
-For the Arcane trial, set the four build values together in `public/arcane.js`. The starting opacity is 0.85, with a 1000 ms delay, a 4000 ms fade and 3000 ms rim lighting. Use the gear menu to confirm the plain invitation works during the fade. Try the enlarged portal, switch to plain and press Back twice. Reset the code and verify the retired link fails. Fill the room and check that both the digits and scan artwork disappear. Free a seat to check the settled image returns.
-
-Use the same TV, camera, distance and brightness for each comparison. Record the build, size, distance, misses and correct destinations within two seconds out of ten attempts. Start with 100%, then 85%, 70% and plain. Compare compact and enlarged at the same distance. Compare 2, 4 and 6 second fades separately. Repeat with live invitations on two different phones. Aim for nine correct recognitions in ten attempts. Screenshot decoding only checks the rendered pixels.
 
 Select **Don’t Press It!** with two players, complete a repair, disconnect and restore a phone, finish the other repair, then replay. Verify a third player on the shelf disables the two-person game.
 
 For releases with background music, check that `/music.json` lists only recordings intended for public download. Verify a range request for the start of a listed M4A returns 206 and `audio/mp4`. Test the speaker button on the display, check the song continues into a match, and confirm controller phones make no music requests.
+
+## Orbit invitations
+
+Deploy the server encoder, host, current, worker, selector, renderer and stylesheet together. Check the seven `/portal-*.js` files and four `/portal-*.webp` images against the release. Run the [local checks](../../README.md#local-development) with `GAMEPORTAL_LIVE` unset before deployment. The Orbit smoke test delays the loopback catalog and renderer, checks spiral rotation and gradual cell alignment and decodes synthetic invitations over the water. For a renderer or encoder change, restart after each [module swap](../../README.md#invitation-modules), check the actual lobby and restore the selected release pair before building.
+
+1. Check 720p and 1080p on the host and a paired TV. Verify compact and enlarged framing, movement beyond 30 seconds, and one active worker per visible animated display. Open plain during the intro, press Back twice from the nested view, change language and join. Reset during startup and after formation. Check that retired links fail and filling the room hides the digits and artwork. Free a seat and check the formed code returns. Repeat with reduced motion and a blocked worker.
+2. Scan each TV into its own room. Compare compact, enlarged and plain on two phones with fresh codes, up close and at seating distance. Record device, build, display size, lighting, distance, time to first read and misses. Aim for nine correct destinations within two seconds in ten attempts. Keep codes, links and active session screenshots out of the report. Software decoding only checks pixels.
+3. On the slowest TV measure cold startup, frame pacing, input latency, memory after repeated resets, hidden-tab work and audio over several minutes. On cold load and refresh, check that the spiral loops until the worker is ready, then blends into live droplets that turn and settle into the QR over 3.8 seconds. Watch for jumps, pauses, contraction or bursts. A network reconnect should restore the formed code. Verify manual entry. Record hardware results separately from Chrome.
+
+## Directional navigation checks
+
+Run `node.exe --test tests/navigation-browser.mjs` on loopback and again with `GAMEPORTAL_LIVE=dev` after verification. The Chrome journeys use keyboard input and browser Back, including the TV keypad. The other browser suites exercise mouse and phone touch. Run the live voice checks below for media transport.
+
+Record **browser evidence** with the site, web SHA, languages, test results and failures. Keep a separate **physical TV record** with the same web SHA, APK hash and version, start URL, Chromecast model, Android and WebView versions, remote, date, results and remaining gaps. Use a wrapper built for `https://dev-gameportal.hereme.no/`. Check the installed tile and URL before starting. Do not count a Chrome result as physical acceptance.
+
+1. Cold start without a pointer. Check the mint ring before pressing a key. Hold a direction, then hold Select. Confirm movement repeats and activation happens once. Switch language and follow the [display controls](../../README.md#display-controls) in English and Polish.
+2. Open the enlarged QR and then plain QR. Back twice must return to Join. The gear shortcut returns directly to the gear. Scroll a long roster. Join and leave with phones, fill the last seat and check focus after an action disappears. Disconnect and reconnect the display, then use Home and reopen the app.
+3. From the shelf press Up for TVs. Check the order Voice (when linked), TVs, Players, Settings. Open TVs and press Right for 1. Link by D-pad alone, then by number keys. Hold a number and Select. Check one submission on digit eight and focus returning to TVs on both displays. Back from a visible invitation must cancel it. Try host removal and guest departure with confirmation. Verify both panels remain reachable in play and scores, with Back returning to their own buttons.
+4. Change Draw & Guess settings. Complete and replay all three games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
+5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
+
+## Fjord Run on dev
+
+The Docker checks boot the Dev image under the relay memory and CPU limits, start an eight-kart field and verify admission and recovery for a second independent group. Cold builds include every route and have the same ten-minute timeout as the relay build. Check that the generated collision data stays outside the public tree.
+
+For the island build, run `npm.cmd run test:race` before local browser checks. Follow [the Solvik checks](../solvik.md#checks-and-measurements) for map selection, race and split driving. The image build exports the catalog and compressed island assets. Verify `/fjord-run/islands.js` and each linked island gzip in addition to the scripts. A local build does not authorize a hosted rollout. Keep the editor on loopback.
+
+1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 across the demo prefix. The desktop post-release test exercises the reference in software Chrome.
+
+   ```powershell
+   $env:GAMEPORTAL_LIVE = 'dev'
+   try { node.exe --test tests/fjord-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+   ```
+
+2. On Chromecast with Google TV, open **Gameportal Dev** at the dev root. Press **Left** from the first game, then **OK** on Race / Wyścigi. Confirm the existing players and TVs remain in their room. Check the loading barrier, local cameras, voice grants, rematch and lobby return. A wrapper already pointing at `https://dev-gameportal.hereme.no/fjord-run/` starts the reference directly. Both use the same site. Back follows history to the shelf or exits at the first entry. No new APK is needed. The production tile cannot open dev. A computer's loopback address is local to that computer.
+3. Record model, Android, System WebView, WebGL, web revision and Rapier version. Keep TV settings fixed. At **480 × 270 total** press OK twice for the reference. After the report press OK, select **Physics benchmark** and press OK to repeat with eight active rigid bodies. Both reset the grid, warm up for four seconds and sample 30 seconds per view. Split uses 480 × 135 per camera. Verify both groups of drivers remain active. OK cancels and Home discards a partial run. Check **Retry** after a graphics failure and **Return to reference** when WebAssembly is unavailable.
+4. Record FPS, p95 callback interval, percent over 40 ms, p95 simulation step and discarded simulation ms for each row before dismissing it. In the physics menu select **Camera → Split**, then **Resume**. Leave it driving for 15–20 minutes. Repeat both measurements at the same resolution and record heat, pauses, restarts, lost contexts and stutters. Keep hardware rows separate from desktop tests. Callback timing cannot establish display latency. Compare with the owner's approximate 60 FPS observation for the original split run. Lost simulation time matters even at a high frame rate.
+5. Try [the playground](../race.md) separately using **OK → Physics playground**. Record handling impressions before choosing a tune. If one view is smooth and split slows down, check camera draw cost. If both are slow, examine step time, wheel queries and colliders first. Keep the original workload and graphics settings for comparable measurements.
+
+6. After an event build reaches dev, press **OK → Quick race** or **OK → 200 m sprint** from the reference. Try solo on the remote, then two seats with a keyboard. Test Manual and Auto launches, steering, braking, a full split race, spectator cycling, rematch, DNF and swapping builds. Check for tread flicker at speed, readable kerbs and slick warnings, Polish labels and lost input in each half. Record TV measurements separately before and after the warm run.
 
 ## Diagnosis and recovery
 
@@ -49,7 +90,15 @@ The relay registers both origins. The web containers use gameportal_ingress and 
 
 ## Multi-room and voice on both sites
 
-Use Settings → Connected TVs on the host and a fresh display on the same site. Compare the phrases, approve and confirm. Check both QR destinations, the issuing room label and manual digits. Leave and rejoin for a seat move. On a remote use the arrows and OK on the keypad. Check guest recovery within 60 seconds, host expiry and cleanup.
+Deploy the browser scripts, ICU catalogs and room server from one web image. Older pairing payloads are rejected. Allow for session loss on restart and reload all clients, including the TV WebView. Roll back the same set together. The pairing change needs no new media image.
+
+On the same site choose **TVs → Show TV code**. Check that phone digits and QR disappear, only the host shows the code, and the invitation expires after five minutes. Check stale cancellation, replay, self-code, wrong site, competing joiners and the per-source limit on loopback. Verify the joining player warning, then replace a seat during entry. Confirm failed attempts disconnect nobody. Check both local phone QR destinations and six-digit codes after success. Do not record active codes.
+
+Use three TVs and five phones. Check the host selection, language, roster, scores and guest permissions. Take one guest offline and restore it within 60 seconds. Expect 3 → 2 → 3, including empty rooms. With only the host online check 1 and the reconnect indicator until expiry. Check host expiry and cleanup. Repeat with voice unavailable and invite another TV at full seat capacity. Leave and remove guests during play.
+
+Record results of `npm.cmd run check`, `npm.cmd test`, `npm.cmd run test:browser` and `npm.cmd run test:docker` separately from live transport and physical checks. Loopback tests control permission and grant timing and simulate 390 × 285 and 320 × 285 CSS pixels. On iPhone Safari with the native keyboard open, repeat in EN and PL. Tap the Category Rush input, Send and both mic controls. Check feedback, caret, draft, drawing tools, guess slots and repairs. Verify first hold, release before permission, denial and Retry, takeover, pause and Turn off, interruption and a new listener during speech. Check the inline audience notice and absence of application prompts. Record the model, OS, browser, keyboard and build.
+
+On Chromecast use the physical checklist above. Confirm that playback can be enabled, local speech never loops back, music ducks and recovers, and speaker changes preserve volume, mute, focus and scroll. Record physical results separately from synthetic Chrome audio.
 
 | Environment | Signaling host | ICE UDP | TURN TCP |
 | --- | --- | --- | --- |

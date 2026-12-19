@@ -6,6 +6,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
 import { Bridge, mediaIdentity } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
+import {raceGame} from '../games/race/server.ts';
 import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
 import type { Game } from './module.ts';
@@ -22,14 +23,25 @@ const hello = z.discriminatedUnion('type', [
 ]);
 const mime: Record<string,string> = {
   '.html':'text/html; charset=utf-8', '.css':'text/css', '.png':'image/png', '.gz':'application/gzip',
-  '.svg':'image/svg+xml', '.js':'text/javascript', '.webmanifest':'application/manifest+json'
+  '.svg':'image/svg+xml', '.webp':'image/webp', '.js':'text/javascript', '.webmanifest':'application/manifest+json'
 };
 const root = new URL('../public/', import.meta.url);
-const files = new Map(readdirSync(root).filter(name => mime[extname(name)]).map(name =>
-  ['/' + name, readFileSync(new URL(name, root))]));
+function readAssets(directory: URL, prefix: string) {
+  return new Map(readdirSync(directory, {withFileTypes:true})
+    .filter(entry => entry.isFile() && mime[extname(entry.name)])
+    .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
+}
+const files = readAssets(root, '/');
 
 export function createPortal(origin: string, revision: string, modules:Game[]) {
-  const bundle = JSON.stringify(catalogs(modules));
+  const allowFjord = origin === 'https://dev-gameportal.hereme.no' ||
+    ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  let fjord: typeof files | undefined;
+  if(allowFjord) modules=[...modules,raceGame];
+  const messages = catalogs(modules);
+  const race = messages.race;
+  let engine:Buffer | undefined;
+  const bundle = JSON.stringify(messages);
   const bridge=new Bridge();
   const mediaKey=mediaIdentity(origin);
   const devices = new Map<string,number[]>();
@@ -55,9 +67,29 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     if (path === '/catalog.json') return res.writeHead(200, {'Content-Type':'application/json'}).end(bundle);
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
       .end(JSON.stringify({ service:'gameportal', revision }));
-    const file = path === '/' || path === '/join' ? '/index.html' : path;
-    if (!files.has(file)) return res.writeHead(404).end();
-    res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(files.get(file));
+    let file = path === '/' || path === '/join' ? '/index.html' : path;
+    let assets = files;
+    if (allowFjord && path.startsWith('/fjord-run/')) {
+      if (path==='/fjord-run/catalog.json')
+        return res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({race}));
+      if (path==='/fjord-run/rapier.js' || path==='/fjord-run/rapier-license.txt') {
+        const module=new URL(import.meta.resolve('@dimforge/rapier3d-compat'));
+        if (path.endsWith('.txt')) return res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'})
+          .end(readFileSync(new URL('../LICENSE',module)));
+        engine ??= readFileSync(module);
+        return res.writeHead(200, {'Content-Type':mime['.js']}).end(engine);
+      }
+      fjord ??= readAssets(new URL('fjord-run/', root), '/fjord-run/');
+      assets = fjord;
+      if (path === '/fjord-run/') file += 'index.html';
+      if (path==='/fjord-run/playground' || path==='/fjord-run/physics') {
+        file='/fjord-run/index.html';
+        res.setHeader('Content-Security-Policy',
+          res.getHeader('Content-Security-Policy')+"; script-src 'self' 'wasm-unsafe-eval'");
+      }
+    }
+    if (!assets.has(file)) return res.writeHead(404).end();
+    res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(assets.get(file));
   });
   const sockets = new WebSocketServer({ noServer:true, maxPayload:16384, perMessageDeflate:false });
   const budgets = new Map<string, Budget>();
@@ -178,7 +210,15 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       if (!budget.active && now-(budget.tv.at(-1)??-Infinity)>=60000 && now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
     }
   }, 200);
-  server.on('close', () => clearInterval(sweep));
+  const frames=allowFjord && setInterval(()=>{
+    const now=performance.now();
+    for(const room of rooms.values())room.stream(now);
+  },50);
+  server.on('close', () => {
+    clearInterval(sweep);
+    if(frames)clearInterval(frames);
+    for(const room of rooms.values())room.shutdown();
+  });
   return server;
 }
 

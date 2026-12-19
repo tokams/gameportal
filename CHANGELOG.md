@@ -1,6 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Reduced Dev startup memory by preparing the physics engine before loading portal assets and keeping TV meshes out of the simulation. The relay can run one shared race at a time. Other hosts can retry with their setup intact.
+
+- Restored the original Orbit swirl on opening, reload and invitation reset. The loading foam fades into circling droplets that settle into the QR while the water keeps moving. Precomputed paths and water layers reduce startup work. QR drawing is capped at 30 fps and the plain image is available on demand.
+
+- Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
+
+- Integrated [Race](docs/race.md#shared-racing) into the dev and loopback Gameportal room. Host TVs configure Solvik, phones customize karts and each TV draws its own cameras from one shared simulation. Added loading acknowledgements, spectator audio permissions and shared results. [ADR 0009](docs/adr/0009-race-rooms.md) describes the session lifecycle.
+
+- Added [Solvik](docs/solvik.md) to Race with free exploration, seven events, English and Polish map previews, split-screen driving and per-wheel terrain handling. Added deterministic island builds, a local desktop editor, automated validation and performance diagnostics. See [ADR 0008](docs/adr/0008-race-worlds.md).
+
+- Added [Quick race and 200 m sprint](docs/race.md) for one or two local drivers. Choose a body, tyres and throttle per seat. Race six or seven bots for three laps, spectate and rematch, or compare timed launches and swap builds.
+- Added rolling tyres, clearer road surfaces and a new power curve that preserves the original Balanced launch and sustains 100 km/h on level asphalt. The original path comparison, physics comparison and saved playground settings remain available.
+- Added a loopback-only server with optional automatic restarts via `local:watch` and a focused Race test command.
+
+- Localized Race / Wyścigi for the dev shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
+
+- Added [Fjord Run](docs/runbooks/releases.md#fjord-run-on-dev) on dev and loopback. Compare eight local karts in single and split WebGL views with a shared resolution, D-pad controls and a frame timing report. Normal portal sessions load no benchmark assets.
+- Connect TVs on the eighth digit with a five-minute single-use code. See online rooms and manage departures directly from the shelf, lobby, match or scores. Linking preserves the host session and checks the joining roster before disconnecting its players.
+- Added local headphones controls and a compact speaker summary. Phone microphones now support first-hold permission, one-tap hands-free takeover, temporary overrides and inline Retry. Interrupted capture requires a fresh gesture.
+- Kept Category Rush answers and Send on one row above the measured voice bar. Added English and Polish short-viewport checks for all three games. Release the web client and server together as described in ADR 0007.
+
 ## 2026-12-18
+
+- Added Category Rush (Państwa Miasta) for 2–8 players, with English and Polish answer lists, timed category and letter draws, private retries and one point for the fastest accepted answer.
+
+- Added shared display navigation for D-pad and keyboard, a mint focus ring, local focus restoration and one-layer Back handling. Game settings, pairing, voice and match controls use the same navigation. Added English and Polish keyboard journeys and a separate Chromecast checklist.
 
 - Enabled the same multi-TV pairing, local invitations, shared games and WebRTC voice on dev and production. Each site uses its own authenticated forwarder and restricted TURN endpoint. See ADR 0007.
 

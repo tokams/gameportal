@@ -3,6 +3,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { once } from 'node:events';
+import WebSocket from 'ws';
 
 const cwd = new URL('../', import.meta.url);
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
@@ -11,7 +14,7 @@ const compose = ['compose', '-f', 'deploy/compose.yaml'];
 
 function docker(args, input) {
   return execFileSync('docker', args, {
-    cwd, input, encoding: 'utf8', timeout: 180_000,
+    cwd, input, encoding: 'utf8', timeout: 600_000,
     env: { ...process.env, REVISION: revision },
   }).trim();
 }
@@ -37,7 +40,7 @@ test('production uses private ingress only', () => {
 
 test('a shortened commit cannot produce a release image', () => {
   const build = spawnSync('docker', ['build', '--progress=plain', '--build-arg',
-    'REVISION=' + revision.slice(0, 7), '.'], { cwd, encoding: 'utf8', timeout: 180_000 });
+    'REVISION=' + revision.slice(0, 7), '.'], { cwd, encoding: 'utf8', timeout: 600_000 });
   if (build.error) throw build.error;
   assert.notEqual(build.status, 0);
   assert.match(build.stderr, /REVISION must be a full Git SHA-1/);
@@ -63,10 +66,15 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.shared[lang].join);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
-  for(const script of ['app','display','phone','arcane','arcane-worker','draw','reactor'])
+  for(const script of ['app','display','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
+    'portal-host','portal-current','portal-worker','portal-active','portal-orbit','portal-spiral','portal-paths',
+    'draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
+  await get('/rush.png',200,'image/png');
+  await get('/rush.css',200,'text/css');
+  for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
   const plate=await get('/plate.gz',200,'application/gzip');
   assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));
   const tracks=await (await get('/music.json',200,'application/json')).json();
@@ -86,10 +94,98 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.ok(css.length > 0);
   for (const [, path] of (html + css).matchAll(/(?:src=|url\()"([^"]+)"/g)) {
     if (path.endsWith('.js')) continue;
-    assert.match(path, /^\/[\w.-]+\.(png|svg)$/);
-    const image = await get(path, 200, path.endsWith('.svg') ? 'image/svg+xml' : 'image/png');
+    assert.match(path, /^\/[\w.-]+\.(png|svg|webp)$/);
+    const type = path.endsWith('.svg') ? 'image/svg+xml' : 'image/'+path.split('.').at(-1);
+    const image = await get(path, 200, type);
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(new URL('../public' + path, import.meta.url)));
   }
   await get('/missing.css', 404);
   await get('/.env', 404);
+});
+
+test('Dev can start an eight-kart race within relay limits and keep a second room usable',async t=>{
+  const origin='https://dev-gameportal.hereme.no';
+  local('build','web');
+  const id=docker(['run','-d','--memory=128m','--cpus=0.5','--cap-drop=ALL',
+    '--security-opt=no-new-privileges:true','-p','127.0.0.1::8080','-e','PORTAL_ORIGIN='+origin,project+':local']);
+  const peers=[];
+  t.after(()=>{
+    for(const p of peers)p.ws.terminate();
+    const state=JSON.parse(docker(['inspect','-f','{{json .State}}',id]));
+    docker(['rm','-f',id]);
+    docker(['image','rm',project+':local']);
+    assert.ok(!state.OOMKilled && state.Running,'Dev container must survive the race');
+  });
+  const host=docker(['port',id,'8080/tcp']);
+  for(let i=0;i<40;i++) {
+    try {
+      const ready=await fetch('http://'+host+'/ready',{signal:AbortSignal.timeout(2000)});
+      assert.equal((await ready.json()).revision,revision);
+      break;
+    }catch(error){
+      if(i===39 || !['ECONNRESET','ECONNREFUSED','UND_ERR_SOCKET'].includes(error.cause?.code))throw error;
+      await sleep(500);
+    }
+  }
+  for(const path of ['/catalog.json','/fjord-run/island-solvik.gz']){
+    const res=await fetch('http://'+host+path);
+    assert.equal(res.status,200);
+    await res.arrayBuffer();
+  }
+  async function waitFor(check,label){
+    const end=performance.now()+20000;
+    while(!check()){
+      assert.ok(performance.now()<end && peers.every(p=>p.ws.readyState===WebSocket.OPEN),label);
+      await sleep(40);
+    }
+  }
+  async function open(hello){
+    const ws=new WebSocket('ws://'+host+'/socket',{origin});
+    const p={ws,send:input=>ws.send(JSON.stringify(input))};
+    peers.push(p);
+    ws.on('message',raw=>{
+      const data=JSON.parse(raw);
+      if(data.type==='view')p.view=data;
+      if(data.type==='raceFrame')p.frame=data.frame;
+      if(data.type==='notice')p.notice=data.key;
+    });
+    await once(ws,'open');
+    p.send(hello);
+    await waitFor(()=>p.view,'initial view');
+    return p;
+  }
+  async function setup(){
+    const tv=await open({type:'create',locale:'en'});
+    const phone=await open({type:'code',device:randomUUID().replaceAll('-',''),code:tv.view.code});
+    phone.send({type:'join',rev:phone.view.rev,avatar:0,name:'Driver'});
+    await waitFor(()=>tv.view.players.length,'join');
+    tv.send({type:'select',game:'race',rev:tv.view.rev});
+    await waitFor(()=>phone.view.setup,'selection');
+    phone.send({type:'configure',rev:phone.view.rev,input:{op:'ready'}});
+    await waitFor(()=>tv.view.canStart,'ready');
+    return tv;
+  }
+  const a=await setup(),b=await setup();
+  const start=tv=>tv.send({type:'start',rev:tv.view.rev});
+  start(a);
+  await waitFor(()=>a.view.match,'load');
+  a.send({type:'displayGame',match:a.view.match,input:{op:'loaded'}});
+  await waitFor(()=>a.frame?.tick>120,'moving field');
+  assert.equal(a.frame.cars.length,8);
+  assert.ok(a.frame.cars.some(car=>car.speed>1));
+  start(b);
+  await waitFor(()=>b.notice,'capacity notice');
+  assert.equal(b.notice,'race.busy');
+  assert.equal(b.view.canStart,true);
+  a.send({type:'requestExit',rev:a.view.rev});
+  await waitFor(()=>a.view.phase==='confirmExit','confirm');
+  a.send({type:'confirmExit',rev:a.view.rev});
+  await waitFor(()=>a.view.phase==='lobby','worker retirement');
+  for(let i=0;i<20 && !b.view.match;i++){
+    await sleep(150);
+    b.notice=undefined;
+    start(b);
+    await waitFor(()=>b.view.match || b.notice,'retry');
+  }
+  await waitFor(()=>b.view.frame,'second room loads');
 });

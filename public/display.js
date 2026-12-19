@@ -1,4 +1,5 @@
-import {portal} from './arcane.js';
+import {lines} from './navigation.js';
+import {tvControls,roomLabel} from './televisions.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const user=glyph('M7 7a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 19q0-6 9-6t9 6q0 3-3 3H6q-3 0-3-3');
@@ -61,9 +62,10 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers}) {
-  const invitation=portal();
-  let v,t,dialog,selected,fromLarge=false,restore;
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,invitation}) {
+  let raceLobby;
+  function closeRace(){raceLobby?.destroy();raceLobby=null;}
+  let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
   const act=id=>find(`[data-act="${id}"]`);
   const close=()=>button('back','×','close');
@@ -71,11 +73,23 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function header() {
     return `<header class="top"><div id="language" role="group" aria-label="${t('language')}">${['en','pl'].map(l=>
       `<button data-act="lang-${l}" aria-label="${t(l)}" aria-pressed="${v.locale===l}">${l.toUpperCase()}</button>`).join('')}</div>
-      ${brand}<nav>${button('roster',user+v.players.length+' / '+v.capacity)}
+      ${brand}<nav>${tvControls(v,t)}${button('roster',user+v.players.length+' / '+v.capacity)}
       ${button('gear',gear)}</nav></header>`;
   }
   function shelf() {
+    const preview=v.catalog.some(g=>g.id==='race') ? `<button class="card" data-act="race" data-game="race">
+      <svg viewBox="0 0 128 56" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#ed7696" d="M0 0h128v56H0z"/><circle cx="81" cy="21" r="15" fill="#ffdb86"/>
+        <path fill="#9552ab" d="M0 10l20 9 17-13 31 21 16-4 22-18 22 12v39H0z"/>
+        <path fill="#473577" d="M0 27L18 8l28 21 13-8 9 7 18-3 32-15 10 8v38H0z"/>
+        <path fill="#35c3c2" d="M0 32h128v24H0z"/><path fill="#ffede3" d="M59 31h18l51 25H0z"/>
+        <path fill="#372b53" d="M60 31h16l40 25H12z"/><path fill="none" stroke="#66ffd4" stroke-width="3" d="M50 33V23l6-6h19l6 6v10"/>
+        <path fill="#251834" d="M40 39h10v15H40zm32 0h10v15H72z"/><path fill="#ffb329" d="M50 37h22v15H50z"/>
+        <path fill="#006e78" d="M53 25h16v10H53zm3-3h10v15H56z"/><path fill="#fff6d9" d="M59 22h4v14h-4zm0 16h4v11h-4z"/>
+        <path fill="#ff3c5f" d="M35 30l21 4h11v4H51zM52 45h5v4h-5zm13 0h5v4h-5z"/>
+      </svg><span class="caption"><strong>${t('race.title')}</strong><small>${t('range',{min:1,max:8,count:8})}</small><span class="play"></span></span></button>` : '';
     return `<h2 class="eyebrow">${t('choose')}</h2><div class="shelf">${v.catalog.map(g=>{
+      if(g.id==='race')return preview;
       const label=!g.available?'only':g.min===g.max?'exact':'range';
       return `<button class="card" data-game="${g.id}" ${g.available?'':'disabled'}>
         ${cover(g.namespace)}<span class="caption"><strong>${t(g.namespace+'.title')}</strong>
@@ -95,40 +109,17 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         ${reason?`<small>${t(reason)}</small>`:''}
         ${game.settings?button('settings',t('gameSettings')):''}</div></div>`;
   }
-  let entry='',countdown;
-  function roomLabel(d) {
-    return [t('roomLabel',{n:d.number}),d.host?t('hostTV'):'',d.number===v.localRoom?t('ownTV'):'',d.online?'':t('away')].filter(Boolean).join(' · ');
-  }
-  function tvMenu() {
-    const p=v.pairing;
-    const warning=v.players.length?'<p class="warning">'+t('pairWarning',{n:v.players.length})+'</p>':'';
-    if(p) {
-      let body=p.phrase?'<p>'+t('pairCheck')+'</p><h2>'+p.phrase+'</h2>':'<h2>'+p.code.slice(0,4)+' '+p.code.slice(4)+'</h2>';
-      if(!p.source) body+=warning;
-      body+='<time></time>';
-      if(p.source && p.phrase && !p.approved) body+=button('approveTV',t('approveTV'));
-      else if(!p.source && p.approved) body+=button('confirmTV',t('confirmTV'));
-      else body+='<p>'+t('pairWait')+'</p>';
-      return body+button('cancelTV',t('cancelTV'));
-    }
-    if(dialog==='keypad') return warning+'<p>'+t('enterTV')+'</p><h2>'+entry.padEnd(8,'·')+'</h2><div class="remote">'+
-      [...'1234567890'].map(n=>button('digit'+n,n)).join('')+button('erase','⌫')+button('pair','OK','',entry.length!==8)+'</div>';
-    if(!v.host) return button('remove-'+v.localRoom,t('leaveTV'));
-    return button('inviteTV',t('inviteTV'))+(v.rooms.length===1?button('linkTV',t('linkTV')):'')+
-      v.rooms.filter(d=>!d.host).map(d=>button('remove-'+d.number,t('removeTV')+' · '+roomLabel(d))).join('');
-  }
   function overlay() {
-    if(dialog==='tvs'||dialog==='keypad') return '<aside class="menu scroll televisions"><header><h2>'+t('tvs')+'</h2>'+close()+'</header>'+tvMenu()+'</aside>';
     if(!dialog) return '';
     if(dialog==='settings') return controllers[v.game].settings(v,t,button);
     if(dialog==='gear'||dialog==='roster') {
       const roster=dialog==='roster';
       const option=(id,key)=>button(id,t(key)+'<span>›</span>');
-      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
+      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d,v,t)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
         <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
-        ${option('tvs','tvs')}${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
-      return `<aside class="menu scroll"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
+        ${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
+      return `<aside class="menu scroll ${roster?'roster':''}"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
     }
     const plain=dialog==='plain';
     return `<section class="expanded invite ${plain?'plain':''}">
@@ -138,36 +129,67 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       ${plain?`<img class="plain-qr" alt="${t('scan')}">`:'<div class="aperture"></div>'}</section>`;
   }
 
-  function focusCard() {
-    const card=find(`[data-game="${selected}"]:enabled`)||find('.card:enabled');
-    if(card) {
-      if(!v.host) return;
-      card.focus({preventScroll:true});
-      card.scrollIntoView({inline:'nearest',block:'nearest'});
+  function roomRows(items) {
+    const group=selector=>items.filter(el=>el.matches(selector));
+    const rows=[group('.top button')];
+    if(raceLobby)return [...rows,...raceLobby.rows(group)].filter(row=>row.length);
+    if(v.game) {
+      const [first,second]=group('.actions button');
+      rows.push([...group('[data-act=games],.description button'),first].filter(Boolean));
+      if(second) rows.push([second]);
+    } else rows.push(group('.card'));
+    rows.push(group('.steps,.retry-art'));
+    return rows.filter(row=>row.length);
+  }
+  function navigation(panel) {
+    const base=v.host && v.game?1:0;
+    const layers={plain:fromLarge?2:1};
+    const prefer=restore;
+    restore=null;
+    if(dialog) {
+      const menu=find('.menu');
+      nav.show({
+        root:panel,modal:true,name:dialog,depth:base+(layers[dialog]??1),back,prefer,
+        initial:'[data-act=plain], [data-step], .expanded [data-act=back]',
+        rows:items=>lines(items.filter(el=>el.type!=='number')),
+        shortcut(key) {
+          if(dialog==='roster' && ['ArrowUp','ArrowDown'].includes(key)) {
+            menu.scrollBy(0,(key==='ArrowDown'?1:-1)*menu.clientHeight/2);
+            return true;
+          }
+        }
+      });
+      return;
     }
+    const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
+    let initial='[data-act=tvs]';
+    if(v.host && raceLobby) initial='#race-'+v.setup.focus;
+    else if(v.host && v.game) {
+      const action=find('.actions button:enabled') || act('games');
+      initial='[data-act="'+action.dataset.act+'"]';
+    } else if(v.host) {
+      const last='[data-game="'+selected+'"]:enabled';
+      initial=find(last)?last:'.card';
+    }
+    nav.show({
+      root:find('.room'),name:!v.host?'guest':v.game?'lobby':'shelf',depth:base,prefer,initial,
+      rows:roomRows,shortcut:key=>raceLobby?.shortcut(key),wrap:el=>el.matches('.card'),
+      vertical(row) {
+        return card(row) || row.find(el=>el.matches('[data-act=tvs],.actions button'));
+      },
+      back:base?()=>action('games'):null
+    });
   }
-  // One browser Back step per visible layer. The gear shortcut replaces its menu.
-  const depth=()=>dialog==='plain'&&fromLarge?2:dialog?1:0;
-  function syncHistory() {
-    const current=history.state?.arcane??0;
-    if(depth()>current) history.pushState({arcane:depth()},'');
-    else if(depth()<current) history.go(depth()-current);
-  }
-  window.addEventListener('popstate',()=>{
-    if(depth()>(history.state?.arcane??0)) back();
-  });
 
   function render(next,previous,translate) {
-    clearInterval(countdown);
     v=next;
     t=translate;
-    const fresh=!find('.home');
+    const fresh=!find('.home .room');
     if(fresh) {
       screen.innerHTML=`<section class="home"><div class="room">
         <div class="stage"></div><div class="rim"></div><div class="seats"></div>
         <div class="gate"></div></div><div class="overlay" role="dialog" aria-modal="true"></div></section>`;
       find('.home').onclick=click;
-      find('.home').onkeydown=navigate;
       find('.home').addEventListener('focusin',e=>{
         const game=e.target.dataset.game;
         if(game && v.host && selected!==game) {
@@ -176,23 +198,28 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         }
       });
     }
-    const current=document.activeElement;
-    const focus=current.dataset.act;
+    const rosterScroll=find('.roster')?.scrollTop;
     const scroll=find('.shelf')?.scrollLeft;
     const form=find('#settings');
-    const fields=form && previous?.rev===v.rev?new FormData(form):null;
+    const fields=form?new FormData(form):draft;
+    draft=null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
-    if(v.pairing) {
-      dialog='tvs';
-      if(v.pairing.source && v.pairing.phrase && !previous?.pairing?.phrase) restore='approveTV';
-      if(!v.pairing.source && v.pairing.approved && !previous?.pairing?.approved) restore='confirmTV';
-    }
-    else if(previous?.pairing) dialog=v.host?'tvs':null;
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
-    syncHistory();
-    find('.stage').innerHTML=header()+(v.game?lobby():shelf());
+    const stage=find('.stage'),racing=v.game==='race';
+    find('.home').classList.toggle('racing',racing);
+    if(racing) {
+      if(!raceLobby){
+        if(v.host)restore='race-'+v.setup.focus;
+        stage.innerHTML=header()+'<div class="race-lobby"></div>';
+        raceLobby=controllers.race.lobby({root:find('.race-lobby'),action,button});
+      }else find('.top').outerHTML=header();
+      raceLobby.render(v,t);
+    } else {
+      closeRace();
+      stage.innerHTML=header()+(v.game?lobby():shelf());
+    }
     if(!v.host) {
-      for(const b of screen.querySelectorAll('.stage button:not([data-act=gear],[data-act=roster])')) b.disabled=true;
+      for(const b of screen.querySelectorAll('.stage button:not(.top nav button,.race-lobby button)')) b.disabled=true;
       const card=find('[data-game="'+v.highlight+'"]')||find('.card');
       card?.classList.add('following');
       card?.scrollIntoView({inline:'nearest',block:'nearest'});
@@ -205,31 +232,26 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     act('gear').setAttribute('aria-label',t('settings'));
     act('roster').setAttribute('aria-label',t('players')+' '+v.players.length+' / '+v.capacity);
     const gate=find('.gate');
-    gate.innerHTML=canScan()?`<button class="steps" data-act="enlarge">
+    gate.innerHTML=racing?'':canScan()?`<button class="steps" data-act="enlarge">
       <span class="aperture"></span><span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
       `<span class="plaque">${t('full')}</span>`;
-    placePlayers(find('.seats'),v,previous,t,avatar);
+    if(!racing)placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
-    if(dialog==='roster') markSpeakers();
-    panel.hidden=!dialog;
-    if(v.pairing) {
-      const end=performance.now()+v.pairing.remaining;
-      const update=()=>{
-        const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
-        panel.querySelector('time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-      };
-      update();
-      countdown=setInterval(update,250);
+    if(dialog==='roster') {
+      markSpeakers();
+      find('.roster').scrollTop=rosterScroll??0;
     }
+    panel.hidden=!dialog;
     find('.room').inert=!!dialog;
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
     if(dialog==='gear') panel.querySelector('header h2').after(speaker);
+    panel.querySelector('.close')?.setAttribute('aria-label',t('close'));
     if(dialog==='gear'||dialog==='roster') {
-      act('back').setAttribute('aria-label',t('close'));
       act(dialog).classList.add('open');
     }
-    invitation.show(v,t,find('.expanded')||gate,find('.rim'));
+    if(racing && !find('.expanded'))invitation.hide();
+    else invitation.show(v,t,find('.expanded')||gate,find('.rim'));
     const settings=find('#settings');
     if(settings) {
       const game=controllers[v.game];
@@ -243,24 +265,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       };
     }
     if(v.host && scroll!=null && find('.shelf')) find('.shelf').scrollLeft=scroll;
-    const same=previous?.game===v.game && !fresh;
-    let target=restore?act(restore):same && (focus?act(focus):current.id && find('#'+current.id));
-    restore=null;
-    if(!target || target.disabled || target.closest('[inert]') || !target.isConnected) {
-      target=dialog?(panel.querySelector('[data-act=plain], [data-act=tvs], [data-step],.televisions button:enabled:not(.close)')||act('back')):
-        (!v.host?act('gear'):find('[data-act=start]:enabled')||act('settings')||act('games'));
-    }
-    if(target) target.focus({preventScroll:true});
-    else focusCard();
+    navigation(panel);
   }
   function back() {
     if(!dialog) return;
-    if(v.pairing) return action('cancelTV',{request:v.pairing.request,count:v.players.length});
-    if(dialog==='keypad'||dialog==='tvs') {
-      restore=dialog==='keypad'?'linkTV':'tvs';
-      dialog=dialog==='keypad'?'tvs':'gear';
-      return render(v,v,t);
-    }
     restore={plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
     dialog=dialog==='plain'&&fromLarge?'enlarge':null;
     render(v,v,t);
@@ -271,37 +279,23 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!el || el.disabled || (!el.dataset.act && !el.dataset.game)) return;
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
-    if(id==='tvs'||id==='linkTV') {
-      entry='';
-      dialog=id==='tvs'?'tvs':'keypad';
-      return render(v,v,t);
-    }
-    if(id.startsWith('digit')||id==='erase') {
-      entry=id==='erase'?entry.slice(0,-1):(entry+id.slice(-1)).slice(0,8);
-      if(entry.length===8) restore='pair';
-      return render(v,v,t);
-    }
-    if(id==='pair') return action('pair',{code:entry});
-    if(['approveTV','confirmTV','cancelTV'].includes(id)) return action(id,{request:v.pairing.request,count:v.players.length});
-    if(id.startsWith('remove-')) {
-      const room=Number(id.slice(7)),count=v.players.filter(p=>p.room===room).length;
-      if(confirm(t('disconnectTV',{n:room,count}))) action('removeTV',{room,count});
-      return;
-    }
+    if(id==='tvs') return;
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
       if(v.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
       return;
     }
     if(['other','reset','end'].includes(id)) {
-      if(!confirm(t({other:'confirmOther',reset:'confirmReset',end:'confirmEnd'}[id]))) return;
-      if(id==='other') return joinOther();
-      dialog=null;
-      invitation.stop();
-      find('.gate').replaceChildren();
-      find('.overlay').replaceChildren();
-      restore='gear';
-      return action(id);
+      return nav.confirmAction(t({other:'confirmOther',reset:'confirmReset',end:'confirmEnd'}[id]),
+        t('cancel'),t({other:'otherRoom',reset:'resetCode',end:'end'}[id]),()=>{
+          if(id==='other') return joinOther();
+          dialog=null;
+          invitation.stop();
+          find('.gate').replaceChildren();
+          find('.overlay').replaceChildren();
+          restore='gear';
+          action(id);
+        });
     }
     if(id==='more') return action('apply',{settings:{...v.settings,rounds:v.players.length}});
     if(!['plain','enlarge','roster','gear','settings'].includes(id)) return action(id);
@@ -309,76 +303,19 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     dialog=id;
     render(v,v,t);
   }
-  function navigate(e) {
-    const key=e.key;
-    if(dialog==='keypad' && key.startsWith('Arrow') && e.target.closest('.remote')){
-      e.preventDefault();
-      const keys=[...find('.remote').querySelectorAll('button')];
-      const step={ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[key];
-      const next=keys[(keys.indexOf(e.target)+step+12)%12];
-      return (next.disabled?act('erase'):next).focus();
-    }
-    if(dialog==='keypad' && /^[0-9]$/.test(key)) {
-      e.preventDefault();
-      return act('digit'+key).click();
-    }
-    if(['Escape','GoBack','BrowserBack','Backspace'].includes(key) && e.target.tagName!=='INPUT') {
-      e.preventDefault();
-      if(dialog) back();
-      else if(v.game && v.host) action('games');
-      return;
-    }
-    if(!key.startsWith('Arrow')) return;
-    if(!dialog && key==='ArrowUp' && e.target.closest('.top') && v.rooms.length>1) {
-      e.preventDefault();
-      return document.querySelector('.listeners summary')?.focus();
-    }
-    const move=key==='ArrowRight'||key==='ArrowDown'?1:-1;
-    const card=e.target.dataset.game;
-    if(dialog==='settings') return;
-    e.preventDefault();
-    if(dialog) {
-      if(dialog==='roster' && (key==='ArrowDown'||key==='ArrowUp')) {
-        const list=find('.menu');
-        list.scrollBy(0,move*list.clientHeight/2);
-        return;
-      }
-      const options=[...find('.overlay').querySelectorAll('button:enabled:not([hidden])')];
-      return options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
-    }
-    const id=e.target.dataset.act;
-    if(!v.host) {
-      const choices=[act('gear'),act('roster'),act('enlarge')].filter(Boolean);
-      return choices[(choices.indexOf(e.target)+move+choices.length)%choices.length].focus();
-    }
-    if(card && (key==='ArrowRight'||key==='ArrowLeft')) {
-      const cards=[...screen.querySelectorAll('.card:enabled')];
-      return cards[(cards.indexOf(e.target)+move+cards.length)%cards.length].focus();
-    }
-    const top=e.target.closest('.top');
-    if(key==='ArrowUp' && id!=='enlarge') return act(id==='settings'&&act('start')?.disabled===false?'start':'gear').focus();
-    if(key==='ArrowDown' && !top) {
-      if(id==='start' && act('settings')) return act('settings').focus();
-      return act('enlarge')?.focus();
-    }
-    if(key==='ArrowUp'||key==='ArrowDown') {
-      if(!v.game) return focusCard();
-      return (find('[data-act=start]:enabled')||act('settings')||act('games')).focus();
-    }
-    const options=[...screen.querySelectorAll(top?'.top button':'.stage>button,.actions button:enabled,.description button')];
-    options[(options.indexOf(e.target)+move+options.length)%options.length]?.focus();
-  }
   return {render,
     identify(id) {
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){clearInterval(countdown);dialog=null;syncHistory();invitation.hide()},
+    hide(){closeRace();dialog=null;invitation.hide()},
     offline() {
-      this.hide();
+      invitation.hide();
+      const form=find('#settings');
+      if(form) draft=new FormData(form);
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){clearInterval(countdown);dialog=null;syncHistory();invitation.stop()}
+    clear(){closeRace();dialog=null;invitation.stop()}
   };
 }

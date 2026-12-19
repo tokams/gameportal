@@ -12,13 +12,25 @@ Display and player credentials live in tab session storage. Display reloads requ
 
 Connected displays have no idle deadline. Host absence for 60 seconds, explicit session end or server restart ends the session. Outside an active match disconnected seats expire after 60 seconds. During play the roster stays intact so a sleeping guesser can recover their seat even after a long absence.
 
-## Arcane display and phones
+## Orbit invitations and phones
 
-Updated 2026-12-18 for the Arcane Kit. The session generates a single QR matrix from the current player URL. The display paints a plain code with four white modules on each side and passes the same matrix to a dedicated worker running the kit’s spiral and corner-seal renderer. Only the static plate is fetched. The renderer receives no credentials or URL. This avoids blocking the room clock with image generation and keeps large PNGs out of WebSocket snapshots.
+Updated 2026-12-19. Each display in [ADR 0007](0007-multi-room.md) owns a phone invitation. The room gives its exact URL to the encoder selected by `server/invitation-qr.ts` once per creation or reset. Keep automatic version and mask selection with ECC M by default. The display builds a plain QR with four white modules on each side. A module worker gives the renderer selected by `public/portal-active.js` a transferred square canvas and the same binary matrix. The worker receives no URL or room view. Treat both the matrix and the link as sensitive. Keep them out of logs and persistent caches.
 
-Only the first display view after creation or reset requests the reveal. The display retains the current artwork by link. Admission closing removes it from the screen. A changed invitation cancels any previous job and ignores late results. Both the manual route and the gear menu's plain shortcut work independently of the worker. A failed render offers a retry. The trial configuration lives in `public/arcane.js` and is shared across rooms in a build.
+The display creates the invitation host before fetching the catalog. The browser animates four reusable WebP images of the water, highlights, foam and exterior spray. The images contain no room data. The generator runs offline so each TV can skip procedural texture generation and per-frame drawing of the opening. The plain image is generated on first use and retained in memory for the same invitation.
+
+On page load or a new invitation, the first worker frame starts at zero. The loading foam crossfades to the moving droplets over 180 ms. The droplets spiral into their cells and the renderer reaches its settled state at 3.8 seconds. The mapping from starting droplets to cells depends only on grid size. Compute it offline for each supported size and apply the live matrix in the worker. Orbit uses a transparent foreground for the changing droplets, so the water keeps moving beneath the grid. The host limits QR redraws to 30 frames per second. Each step advances by at most 80 ms during formation so a stall cannot skip the swirl. After formation the clock tracks elapsed time. A 640-pixel canvas fits displays up to 1080 physical pixels high. Taller displays use 896 pixels. The worker caches ten phases of the resting cells at the corresponding resolution. Both 37×37 and 41×41 codes keep their original cell centers.
+
+The host moves the same artwork through layout changes and allows one worker draw in flight. Hidden and plain views pause both clocks. Admission closing, match entry, disconnection and replacement release the worker and spray, with a 350 ms worker disposal limit. Ignore responses from retired workers. Reconnecting or returning to the same invitation within the page starts with the code fully formed. Missing or malformed data clears old artwork immediately.
+
+The plain shortcut and manual route work independently of animation. Use the plain image for reduced motion, unsupported sizes, unavailable canvas transfer, worker errors or a timeout (10 seconds for startup, 6 for a draw). The six digits remain usable even if the image fails. See the [module interfaces](../../README.md#invitation-modules).
 
 Seat order determines the side of the gate and the landing spot. Joining phones only receive the public names and occupied portraits they need to pick a Ludek. A player can send an identify action for their own character. A reconnect restores the seat without a new flight. The display handles EN and PL, gear actions and the roster. The phone keeps its local nickname, character and collection drafts until admission.
+
+## Directional input on the display
+
+Updated 2026-12-18. A single web navigation controller owns the active display surface, focus, arrow handling and same-document Back history. Each surface describes its root, initial target, depth and Back action. The shelf and lobby supply explicit rows. Menus, settings, keypad and game controls use their rendered rows. Stable control identities restore local focus after a new snapshot. An unavailable target gives way to a surviving neighbor. Only the host’s existing highlight action is shared.
+
+Opening a modal restricts keyboard and pointer input to its controls. Local confirmations use a web dialog so every display can reach both choices. The match exit decision still comes from the authoritative room view. Escape and browser history dispatch the same Back action. At the shelf root there is no extra history entry. [ADR 0005](0005-android-tv.md) still applies to the Android wrapper. Phone input and server permissions are unchanged.
 
 ## Shared match controls
 

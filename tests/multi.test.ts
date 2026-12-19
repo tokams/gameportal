@@ -35,62 +35,211 @@ type Client=ReturnType<typeof inbox>;
 function network(){
   const pairs=new Map();
   let digits=100000,now=1;
-  function create(){
+  function create(origin='https://example.org'){
     const tv=inbox();
-    const room=new Room('https://example.org',tv.peer,now,()=>String(++digits),'en',games,pairs);
+    const room=new Room(origin,tv.peer,now,()=>String(++digits),'en',games,pairs);
     return {tv,room};
   }
   const {tv,room}=create();
   function send(who:Client,type:string,fields:object={},session=room){
     session.dispatch(who.peer,action.parse({type,rev:who.view().rev,...fields}),++now);
   }
-  function pair(){
-    const remote=create();
-    send(tv,'inviteTV');
-    const {code}=tv.view().pairing;
-    send(remote.tv,'pair',{code},remote.room);
-    const {phrase,request}=tv.view().pairing;
-    assert.ok(phrase);
-    assert.equal(remote.tv.view().pairing.phrase,phrase);
-    assert.equal(remote.tv.view().rooms.length,1);
-    return {remote,code,request,count:0};
+  function invite(source={tv,room}){
+    send(source.tv,'inviteTV',{request:randomUUID()},source.room);
+    return source.tv.view().pairing;
+  }
+  function redeem(remote:ReturnType<typeof create>,code:string,rosterRev=remote.tv.view().rosterRev){
+    send(remote.tv,'pair',{code,rosterRev},remote.room);
   }
   function link(){
-    const {remote,request,count}=pair();
-    send(remote.tv,'confirmTV',{request,count},remote.room);
-    assert.equal(remote.room.closed,false);
-    send(tv,'approveTV',{request,count});
-    send(remote.tv,'confirmTV',{request,count},remote.room);
+    const remote=create();
+    redeem(remote,invite().code);
     assert.ok(remote.room.closed);
+    assert.equal(remote.tv.attached,room);
     return remote.tv;
   }
   function join(d:Client,id:number,qr=false){
     const p=inbox();
     assert.equal(room.resolve(qr?{key:d.view().link.split('.').at(-1)}:{code:d.view().code},p.peer,++now),undefined);
-    assert.equal(p.view().localRoom,d.view().localRoom);
+    assert.equal(p.view().localRoom,d.view().rooms.length>1?d.view().localRoom:undefined);
     send(p,'join',{name:'Name'+id,avatar:id});
     return p;
   }
-  return {room,tv,create,send,link,join,pair};
+  return {room,tv,create,send,link,join,invite,redeem,advance(ms:number){room.tick(now+=ms)},disconnect(){room.disconnect(tv.peer,++now)}};
 }
 
-test('approval is bound to one request, cancellation and expiry preserve both sessions',()=>{
-  const {room,tv,pair,send,create}=network();
-  const {remote,request,code,count}=pair();
-  const old=remote.tv.view().link;
-  send(tv,'cancelTV',{request,count});
-  assert.equal(remote.tv.view().link,old);
-  send(remote.tv,'pair',{code},remote.room);
-  assert.equal(remote.tv.latest().key,'badCode');
-  const second=pair();
-  send(tv,'approveTV',{request,count});
-  assert.equal(second.remote.tv.view().pairing.approved,false);
-  const another=create();
-  send(another.tv,'pair',{code:second.code},another.room);
-  assert.equal(another.tv.latest().key,'badCode');
-  room.tick(300100);
-  assert.equal(second.remote.tv.view().pairing,undefined);
-  assert.ok(!room.closed && !second.remote.room.closed);
+test('Category Rush preserves a round after guest departure while two players remain',()=>{
+  const {room,tv,send,link,join}=network();
+  const guest=link(),other=link();
+  join(tv,0);
+  join(guest,1);
+  join(other,2);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'start');
+  const match=tv.view().match;
+  assert.ok(match);
+  assert.equal(guest.view().match,match);
+  assert.equal(guest.view().host,false);
+  send(tv,'removeTV',{room:2,count:1});
+  room.tick(4000);
+  assert.equal(other.view().match,match);
+  assert.equal(other.view().phase,'play');
+  assert.deepEqual(other.view().ranking.map((p:{name:string})=>p.name),['Name0','Name2']);
+  room.dispatch(tv.peer,action.parse({type:'removeTV',room:3,count:1,rev:tv.view().rev}),4001);
+  assert.equal(tv.view().phase,'lobby');
+});
+
+test('only the host sees an invitation, close, stale cancellation, expiry and host loss',()=>{
+  const {room,tv,invite,redeem,send,create,join,link,advance,disconnect}=network();
+  const guest=link(),phone=join(tv,0),b=create();
+  const old=b.tv.view().link;
+  const {request,code}=invite();
+  assert.match(code,/^\d{8}$/);
+  assert.equal(tv.view().pairing.remaining,300000);
+  for(const peer of [phone,guest]){
+    send(peer,'sync');
+    assert.equal(peer.view().pairing,undefined);
+    send(peer,'cancelTV',{request});
+    send(peer,'inviteTV',{request:randomUUID()});
+    assert.equal(tv.view().pairing.code,code);
+  }
+  send(tv,'cancelTV',{request});
+  redeem(b,code);
+  assert.equal(b.tv.latest().key,'badTVCode');
+  const second=invite();
+  send(tv,'cancelTV',{request});
+  assert.equal(tv.view().pairing.code,second.code);
+  advance(300000);
+  assert.equal(tv.view().pairing,undefined);
+  redeem(b,second.code);
+  assert.equal(b.tv.latest().key,'badTVCode');
+  const third=invite();
+  disconnect();
+  redeem(b,third.code);
+  assert.equal(b.tv.latest().key,'badTVCode');
+  assert.equal(b.tv.view().link,old);
+  assert.ok(!room.closed && !b.room.closed);
+});
+
+test('redemption consumes both invitations, replaces credentials once and preserves the other joiner',()=>{
+  const {room,tv,invite,redeem,send,create,join}=network();
+  const a=join(tv,0);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'language',{locale:'pl'});
+  const b=create(),c=create(),foreign=create('https://other.example.org');
+  const other=invite(b);
+  const {code}=invite();
+  for(const d of [{room,tv},foreign]){
+    redeem(d,code);
+    assert.equal(d.tv.latest().key,'badTVCode');
+    assert.ok(!d.room.closed);
+  }
+  const old=b.tv.key(),otherLink=c.tv.view().link;
+  redeem(b,code);
+  redeem(c,code);
+  assert.equal(c.tv.latest().key,'badTVCode');
+  redeem(c,other.code);
+  assert.equal(c.tv.latest().key,'badTVCode');
+  assert.equal(c.tv.view().link,otherLink);
+  assert.ok(!c.room.closed && b.room.closed);
+  assert.equal(b.tv.attached,room);
+  assert.notEqual(b.tv.packets.findLast(p=>p.type==='session')!.key,old);
+  assert.equal(b.tv.view().locale,'pl');
+  assert.equal(b.tv.view().game,'category-rush');
+  assert.equal(b.tv.view().players[0].id,a.view().self);
+  assert.equal(b.tv.view().rooms.length,2);
+  assert.equal(tv.view().pairing,undefined);
+  assert.notEqual(b.tv.view().code,tv.view().code);
+  redeem({room,tv},invite(c).code);
+  assert.equal(tv.latest().key,'badTVCode');
+  assert.ok(!room.closed);
+});
+
+test('equal-count seat replacement invalidates entry and old clients cannot issue or redeem',()=>{
+  const {tv,room,create,invite,redeem,send,join}=network();
+  const host=create();
+  const {code}=invite(host);
+  const first=join(tv,0);
+  const {rosterRev,rev}=tv.view();
+  send(first,'leave');
+  const second=join(tv,1);
+  assert.equal(tv.view().rev,rev);
+  redeem({tv,room},code,rosterRev);
+  assert.equal(tv.latest().key,'rosterChanged');
+  assert.equal(second.latest().type,'view');
+  assert.equal(host.tv.view().pairing.code,code);
+  assert.equal(room.closed,false);
+  for(const input of [{type:'pair',code},{type:'inviteTV'},...['confirmTV','approveTV'].map(type=>({type,request:randomUUID(),count:1}))])
+    assert.equal(action.safeParse({...input,rev}).success,false);
+  redeem({tv,room},code);
+  assert.equal(second.latest().reason,'ended');
+  assert.ok(room.closed);
+});
+
+test('simultaneous socket redemptions attach one display and leave the other session usable',{timeout:8000},async t=>{
+  const origin='http://127.0.0.1';
+  const server=createPortal(origin,'race',games).listen(0,'127.0.0.1');
+  t.after(()=>{server.close()});
+  await once(server,'listening');
+  const address=server.address();
+  assert.ok(address && typeof address!=='string');
+  const url='ws://127.0.0.1:'+address.port+'/socket';
+  async function display(){
+    const ws=new WebSocket(url,{origin});
+    t.after(()=>ws.terminate());
+    const send=(packet:object)=>ws.send(JSON.stringify(packet));
+    const receive=(...types:string[])=>new Promise<Record<string,any>>(resolve=>{
+      function read(raw:WebSocket.RawData){
+        const data=JSON.parse(raw.toString());
+        if(!types.includes(data.type)) return;
+        ws.off('message',read);
+        resolve(data);
+      }
+      ws.on('message',read);
+    });
+    await once(ws,'open');
+    send({type:'create',locale:'en'});
+    const initial=await receive('view');
+    return {send,receive,initial};
+  }
+  const [host,b,c]=await Promise.all([display(),display(),display()]);
+  host.send({type:'inviteTV',request:randomUUID(),rev:host.initial.rev});
+  const {pairing}=await host.receive('view');
+  const joined=host.receive('view');
+  const replies=await Promise.all([b,c].map(d=>{
+    const {rev,rosterRev}=d.initial;
+    d.send({type:'pair',code:pairing.code,rev,rosterRev});
+    return d.receive('notice','session');
+  }));
+  assert.deepEqual(replies.map(p=>p.type).sort(),['notice','session']);
+  assert.equal((await joined).rooms.length,2);
+  const loser=[b,c][replies.findIndex(p=>p.key==='badTVCode')];
+  loser.send({type:'sync',rev:loser.initial.rev});
+  assert.equal((await loser.receive('view')).link,loser.initial.link);
+});
+
+test('ten TV submissions share a rolling source budget across sockets', {timeout:5000},async t=>{
+  const origin='http://127.0.0.1';
+  const server=createPortal(origin,'test',games).listen(0,'127.0.0.1');
+  t.after(()=>{server.close()});
+  await once(server,'listening');
+  const address=server.address();
+  assert.ok(address && typeof address!=='string');
+  for(const attempts of [6,5]){
+    const ws=new WebSocket('ws://127.0.0.1:'+address.port+'/socket',{origin});
+    t.after(()=>ws.terminate());
+    await once(ws,'open');
+    const results:string[]=[];
+    const done=new Promise<void>(resolve=>ws.on('message',raw=>{
+      const data=JSON.parse(raw.toString());
+      if(data.type==='view') for(let i=0;i<attempts;i++) ws.send(JSON.stringify({
+        type:'pair',code:'00000000',rev:data.rev,rosterRev:data.rosterRev}));
+      if(data.type==='notice' && results.push(data.key)===attempts) resolve();
+    }));
+    ws.send(JSON.stringify({type:'create',locale:'en'}));
+    await done;
+    assert.deepEqual(results,Array.from({length:attempts},(_,i)=>attempts===5 && i===4?'tvThrottle':'badTVCode'));
+  }
 });
 
 test('stable TV and seat membership, room-specific invitations, guest permissions and last seat',()=>{
@@ -136,7 +285,7 @@ test('stable TV and seat membership, room-specific invitations, guest permission
   assert.equal(e.latest().reason,'ended');
 });
 
-test('independent voice grants, interrupted presses, confirmed transfer, off during override and expiry',()=>{
+test('independent voice grants, interrupted presses, conditional transfer, off during override and expiry',()=>{
   const packets:any[]=[];
   const voice=new Voice({online:true,send:p=>packets.push(p),open(){},close(){}},'s');
   const displays=[1,2,3].map(number=>({peer:inbox().peer,number}));

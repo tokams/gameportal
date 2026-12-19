@@ -6,8 +6,9 @@ import type {Game} from '../server/module.ts';
 
 export function inbox(){
   const packets:Record<string,any>[]=[];
-  const peer:Peer={send(packet){packets.push(structuredClone(packet))},end(reason){packets.push({type:'end',reason})}};
-  return {peer,packets,latest:()=>packets.at(-1)!,view:()=>packets.findLast(p=>p.type==='view')!,
+  let attached:Room|undefined;
+  const peer:Peer={attach(room){attached=room},attempt:()=>true,send(packet){packets.push(structuredClone(packet))},end(reason){packets.push({type:'end',reason})}};
+  return {peer,packets,get attached(){return attached},latest:()=>packets.at(-1)!,view:()=>packets.findLast(p=>p.type==='view')!,
     key:()=>packets.find(p=>p.type==='session')!.key};
 }
 type Client=ReturnType<typeof inbox>;

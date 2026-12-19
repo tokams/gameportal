@@ -1,2 +1,6 @@
 node_modules/
 *.tsbuildinfo
+/game_proposals/
+/public/fjord-run/islands.js
+/games/race/island-*.bin
+/public/fjord-run/island-*.gz

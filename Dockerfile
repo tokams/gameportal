@@ -3,7 +3,8 @@ WORKDIR /test
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
-COPY tests/*.ts tests/
+COPY tests/*.ts tests/race-physics.mjs tests/world.mjs tests/
+COPY worlds/ worlds/
 COPY server/ server/
 COPY games/ games/
 COPY public/ public/
@@ -15,8 +16,8 @@ COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 COPY server/ server/
-COPY games/ games/
-COPY public/ public/
+COPY --from=relay-test /test/games/ games/
+COPY --from=relay-test /test/public/ public/
 USER node
 RUN node server/check.ts
 ARG REVISION
@@ -25,4 +26,4 @@ RUN test "${#REVISION}" = 40 && echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
 ENV REVISION=$REVISION
 LABEL org.opencontainers.image.revision=$REVISION
 EXPOSE 8080
-CMD ["node","server/main.ts"]
+CMD ["node","--no-wasm-tier-up","--no-wasm-dynamic-tiering","--max-semi-space-size=1","--import","./games/race/prepare.mjs","server/main.ts"]

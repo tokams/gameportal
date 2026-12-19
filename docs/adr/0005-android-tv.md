@@ -9,3 +9,15 @@ The build and runtime share an HTTPS URL parser. Top-level navigation must match
 A main-document network or HTTP failure, a renderer exit or a 30-second wait for a visible document discards the affected WebView and focuses a native Retry button. Retry opens the original address in a fresh WebView. Once a document is visible, resource and application failures belong to the site.
 
 The app uses platform Java APIs and Android SDK tools directly. A Windows PowerShell entry point runs the build in a pinned Linux JDK container. Generated installers and SDK downloads stay out of Git. Android upgrades require the original application ID, the same private signing key and an increased version code.
+
+## Dev rendering experiment (2026-12-18)
+
+For short handling trials, `local.mjs` starts the same portal on IPv4 loopback. With `npm.cmd run local:watch`, Node watches the game, server and web sources so edits invalidate the in-memory assets on restart. A browser refresh loads the new version. The installed WebView stays on its configured HTTPS origin.
+
+Keep the original WebView entry at [`/fjord-run/`](../runbooks/releases.md#fjord-run-on-dev). A root-start Dev wrapper can also open Race / Wyścigi from the empty, unlinked host shelf. Leaving a shared room for a standalone experiment would disconnect its display. The server projects eligibility from current membership and supplies the preview title only on dev and loopback. The demo has no room registration, phone, music or voice traffic. Back follows the existing WebView history. No installer or signing change is needed.
+
+Only the two optional test documents at `/fjord-run/playground` and `/fjord-run/physics` permit same-origin scripts with `'wasm-unsafe-eval'`. They load the pinned Rapier compatibility module with embedded WebAssembly on demand. The reference and portal keep their original policy. Serve the package entry, license and paired messages at explicit paths. All demo resources return 404 on production. The relay checks top-level scripts, so verify the nested resources separately on dev.
+
+Keep the path simulation as a control. Evaluate one replaceable Rapier adapter with contact forces per wheel so ground material, lateral grip and drag can vary independently. Both drivers and all cameras share one fixed-step world, one drawing buffer and a separate fixed-size HUD. Hiding a document discards a partial measurement. Graphics loss offers a fresh load and engine failure leaves a route to the reference. See [Race](../race.md) for the experiment and remaining hardware checks. Handling and the eventual multiplayer simulation remain open.
+
+The playground document also accepts `mode=quick` and `mode=sprint`. Each local event owns its seats, equipment, active drivers, timing and finish order. The circuit and straight share the vehicle model and clock. Only the circuit uses ordered gates, recovery and racing bots. Spectating changes the camera target while control stays with the original seat. Test presets, saved edits and the automatic comparison retain their own input policies. This adds no network session, wrapper permission or installer.

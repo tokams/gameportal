@@ -10,3 +10,10 @@
 !tsconfig.json
 !tests/
 !tests/*.ts
+!tests/race-physics.mjs
+!tests/world.mjs
+!worlds/
+!worlds/**
+public/fjord-run/island-*.gz
+public/fjord-run/islands.js
+games/race/island-*.bin

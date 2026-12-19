@@ -29,6 +29,11 @@ export function pair(en:Record<string,string>, pl:Record<string,string>) {
   return result;
 }
 
+export function catalog(ns:string) {
+  const read = (lang:string) => JSON.parse(readFileSync(new URL('./locales/'+ns+'.'+lang+'.json',import.meta.url),'utf8'));
+  return pair(read('en'),read('pl'));
+}
+
 export function catalogs(games:Game[]) {
   const ids = new Set<string>();
   const data:Record<string,ReturnType<typeof pair>> = {};
@@ -40,10 +45,9 @@ export function catalogs(games:Game[]) {
   }
   for (const ns of ['shared', ...games.map(g=>g.namespace)]) {
     if (data[ns]) throw Error('Duplicate catalog namespace');
-    const read = (lang:string) => JSON.parse(readFileSync(new URL('./locales/'+ns+'.'+lang+'.json',import.meta.url),'utf8'));
-    const catalog = pair(read('en'),read('pl'));
-    if (ns !== 'shared' && (!catalog.en.title || !catalog.en.rules)) throw Error('Missing game title or rules');
-    data[ns] = catalog;
+    const messages = catalog(ns);
+    if (ns !== 'shared' && (!messages.en.title || !messages.en.rules)) throw Error('Missing game title or rules');
+    data[ns] = messages;
   }
   return data;
 }
