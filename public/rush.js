@@ -97,11 +97,40 @@ export function mount({screen,t,button,avatar,action,send}) {
     return `<div class="rush-standing">${v.ranking.map(p=>
       `<div class="${p.name===v.winner?'leader':''}">${avatar(p.avatar)}<span>${p.name}</span><b>${p.score}</b></div>`).join('')}</div>`;
   }
+  function renderAwards(awards) {
+    const table=find('.awards');
+    const columns=[
+      ['player',a=>a.name],
+      ['typed',a=>a.typed??'—'],
+      ['matched',a=>a.answer??(a.typed?t('rush.noMatch'):'—')],
+      ['result',a=>t('rush.'+a.reason)],
+      ['points',a=>'+'+a.points],
+      ['total',a=>a.score]
+    ];
+    const header=table.createTHead().insertRow();
+    for(const [key] of columns) {
+      const th=document.createElement('th');
+      th.scope='col';
+      th.className=key;
+      th.textContent=t('rush.'+key);
+      header.append(th);
+    }
+    const body=table.createTBody();
+    for(const award of awards) {
+      const row=body.insertRow();
+      for(const [key,value] of columns) {
+        const cell=row.insertCell();
+        cell.className=key;
+        cell.dataset.label=t('rush.'+key);
+        // Submitted spellings can contain arbitrary text, including markup.
+        cell.textContent=value(award);
+      }
+    }
+  }
   function result(v) {
     if(v.awards) return `<div class="rush-reveal classic">
       <div class="rush-tag">${t('rush.'+v.category)} · ${v.letter}</div>
-      <div class="awards">${v.awards.map(a=>`<div><strong>${a.name}</strong><b>${a.answer??'—'}</b>
-        <span>${t('rush.'+a.reason)}</span><b>+${a.points}</b><strong>${a.score}</strong></div>`).join('')}</div>
+      <table class="awards"></table>
       ${v.answer?`<strong>${t('rush.example')} · ${v.answer}</strong>`:''}
       <small>${t(v.round===v.total?'rush.final':'rush.next')} · <time></time></small></div>`;
     const word=v.answer;
@@ -191,6 +220,7 @@ export function mount({screen,t,button,avatar,action,send}) {
       screen.innerHTML=`<section class="rush center" data-phase="paused"><h1>${t('paused')}</h1>
         <p>${t(v.displayOnline?'rush.wait':'tvAway')}</p><time></time></section>`;
     } else if(!keep) screen.innerHTML=display?stage(v):phone(v);
+    if(v.awards) renderAwards(v.awards);
     if(answering) {
       attempt=v.attempt??0;
       waiting=false;

@@ -160,15 +160,29 @@
 #settings .rush-categories {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
 .rush-categories input:disabled+span {opacity:.67}
 .rush-categories input {width:100%}
-.classic .awards {display:grid;gap:.26em;width:min(90cqw,44em)}
-.awards>div {display:grid;grid-template-columns:1fr 1.55fr 1fr 3em 3em;align-items:center;background:#312759;
-  padding:.35em .6em;gap:.5em;border-radius:.5em;text-align:left}
-.awards :is(b,strong,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.awards b {color:var(--gold)}
-.awards span {color:var(--aqua);font-size:.85em}
-.rush-mobile .awards>div {grid-template-columns:1fr 1fr;text-align:center;padding:1em}
-.rush-mobile .awards :is(span,b:first-of-type,strong:first-child) {grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
-.rush-mobile .classic {max-width:100%}
+.classic .awards {width:min(90cqw,58em);table-layout:fixed;border-spacing:0 .26em;text-align:left}
+.awards th {font-size:.82em;color:#d5cff8;padding:0 .6em .18em}
+.awards td {padding:.34em .5em;background:#312759;font-weight:700;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;unicode-bidi:isolate}
+.awards .player {width:17%}
+.awards .result {width:17%}
+.awards :is(.points,.total) {width:9%;text-align:center;font-variant-numeric:tabular-nums}
+.awards td:first-child {border-radius:.5em 0 0 .5em}
+.awards td:last-child {border-radius:0 .5em .5em 0}
+.awards td.typed {font-weight:500}
+.awards td:is(.matched,.points) {color:var(--gold)}
+.awards td.result {font-size:.85em;color:var(--aqua)}
+.rush-mobile .classic {width:100%;grid-template-columns:minmax(0,1fr)}
+.rush-mobile .awards {display:block;width:100%;background:#312759;border-radius:.8em;padding:.9em}
+.rush-mobile .awards thead {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.rush-mobile .awards tbody {display:block}
+.rush-mobile .awards tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.rush-mobile .awards td {width:auto;grid-column:1/-1;text-align:center;white-space:pre-wrap;
+  overflow-wrap:anywhere;padding:0;font-size:1.1em}
+.rush-mobile .awards td:is(.points,.total) {grid-column:auto}
+.rush-mobile .awards td:not(.player,.result)::before {
+  content:attr(data-label);display:block;font-size:.75em;color:#d5cff8;font-weight:500
+}
 @container (aspect-ratio < 6/5) {
-  .rush-stage .awards {font-size:min(2cqh,3cqw)}
+  .rush-stage .awards {font-size:min(2cqh,2.4cqw)}
 }

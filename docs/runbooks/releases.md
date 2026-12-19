@@ -44,6 +44,8 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
+During the live Classic checks, confirm that a revised miss, a matched spelling and a blank are distinguishable on both TVs after timeout. Each phone must see only its own row. The live Rush check uses repeated letters to avoid adding synthetic reports to the operator queue.
+
 ## Temporary Android TV downloads
 
 Verify each signed APK, embedded start URL, package name, version and signing certificate before pinning its digest in `server/installer.ts`. Release and verify the web service as above. Keep the production signing key private. The web service accepts only the matching bytes for its configured origin. Publishing a link does not change Play Console.

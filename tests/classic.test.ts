@@ -36,6 +36,20 @@ test('Classic groups canonical accepted answers and counts correct players acros
   assert.equal(match(d.active.pl.find(p=>p.category==='city'&&p.letter==='L')!,'Ldoz','relaxed').answer,undefined);
 });
 
+test('Classic preserves confirmed spelling alongside the match and distinguishes misses from blanks',()=>{
+  const [exact,fuzzy,unknown,ambiguous,initial,blank]=classic(w,
+    ['Wroclaw','Warszwaa','Wzzzzzzz','wolo',wrong,'   '],'normal',d.reject.bind(d));
+  assert.deepEqual([exact.typed,exact.answer],['Wroclaw',other]);
+  assert.deepEqual([fuzzy.typed,fuzzy.answer],['Warszwaa',warsaw]);
+  assert.deepEqual([unknown.typed,ambiguous.typed,initial.typed],['Wzzzzzzz','wolo',wrong]);
+  for(const miss of [unknown,ambiguous,initial]) {
+    assert.equal(miss.reason,'incorrect');
+    assert.equal(miss.answer,undefined);
+    assert.equal(miss.points,0);
+  }
+  assert.deepEqual(blank,{reason:'blank',points:0});
+});
+
 test('all and single category selection use published coverage and cycle before repeats',()=>{
   const {tv,send}=setup([rush]);
   send(tv,'select',{game:rush.id});
@@ -88,7 +102,7 @@ for(const locale of ['pl','en'] as const) test('Classic on two linked TVs and ei
   send(0,third.repeat(200),3122,5);
   for(const client of [tv,remote,...phones]) {
     assert.equal(client.view().phase,'play');
-    for(const key of ['answer','awards','ranking','winner','group','points']) assert.ok(!(key in client.view()));
+    for(const key of ['typed','answer','awards','ranking','winner','group','points']) assert.ok(!(key in client.view()));
     if(client===tv||client===remote) assert.equal(client.view().confirmed,undefined);
     else assert.equal(client.view().confirmed,client===phones[0]?first:texts[phones.indexOf(client)]);
   }
@@ -108,10 +122,15 @@ for(const locale of ['pl','en'] as const) test('Classic on two linked TVs and ei
   const awards=tv.view().awards;
   assert.deepEqual(awards,remote.view().awards);
   assert.equal(awards.length,8);
-  assert.equal(JSON.stringify(awards).includes('unverified'),false);
+  assert.equal(awards.find((a:{name:string})=>a.name==='P0').typed,first);
+  assert.equal(awards[7].typed,'<unverified>');
+  assert.equal(awards[7].reason,'incorrect');
+  assert.equal(awards[7].answer,undefined);
+  assert.deepEqual(phones[5].view().awards,[awards[7]]);
   assert.deepEqual(awards.map((a:{points:number})=>a.points),[10,5,5,5,5,5,5,0]);
   assert.equal(phones[4].view().awards.length,1);
   assert.equal(phones[4].view().awards[0].answer,third);
   room.tick(31010);
+  assert.equal(tv.view().awards,undefined);
   assert.deepEqual(tv.view().ranking.map((r:{rank:number})=>r.rank),[1,2,2,2,2,2,2,8]);
 });

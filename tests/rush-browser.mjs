@@ -97,8 +97,9 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
     await shot(a,'phone');
     if(classic) {
       assert.equal(category,'city');
-      await Promise.all(phones.map(async p=>{
-        await p.fill('#rush-answer',word);
+      const typed=word.toUpperCase()===word?word.toLowerCase():word.toUpperCase();
+      await Promise.all(phones.slice(0,-1).map(async p=>{
+        await p.fill('#rush-answer',p===b?typed:word);
         await p.press('#rush-answer','Enter');
         await p.getByText(translate('rush.saved')).waitFor();
       }));
@@ -113,13 +114,29 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       await a.press('#rush-answer','Enter');
       await tv.locator('.awards').waitFor({timeout:14000});
       await phase('result');
+      const cells=row=>row.locator('td').allTextContents();
+      const missed=['Mia','<unverified>',translate('rush.noMatch'),translate('rush.incorrect'),'+0','0'];
+      const shared=['Leo',typed,word,translate('rush.duplicate'),'+5','5'];
+      const blank=['Jan','—','—',translate('rush.blank'),'+0','0'];
       for(const screen of [tv,guest]) {
-        assert.equal(await screen.locator('.awards>div').count(),8);
-        assert.equal(await screen.getByText('+5',{exact:true}).count(),7);
+        const rows=screen.locator('.awards tbody tr');
+        assert.equal(await rows.count(),8);
+        assert.equal(await screen.getByText('+5',{exact:true}).count(),6);
         assert.ok(await screen.locator('.rush-stage').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
-        assert.ok(!(await screen.locator('.awards').innerText()).includes('unverified'));
+        assert.deepEqual((await screen.locator('.awards th').allTextContents()).slice(1,3),
+          [translate('rush.typed'),translate('rush.matched')]);
+        for(const expected of [missed,shared,blank]) {
+          assert.deepEqual(await cells(rows.filter({has:screen.getByRole('cell',{name:expected[0],exact:true})})),expected);
+        }
+        assert.equal(await screen.locator('.awards unverified').count(),0);
       }
-      for(const p of phones) assert.equal(await p.locator('.awards>div').count(),1);
+      for(const p of phones) assert.equal(await p.locator('.awards tbody tr').count(),1);
+      for(const [p,expected] of [[a,missed],[b,shared],[phones.at(-1),blank]]) {
+        assert.deepEqual(await cells(p.locator('.awards tbody tr')),expected);
+        assert.ok(await p.locator('.rush').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      }
+      await shot(a,'classic-miss');
+      await shot(b,'classic-match');
       await shot(tv,'classic');
       assert.deepEqual(errors,[]);
       return;
@@ -131,7 +148,8 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       await checkKeyboard(p,'#rush-answer','#rush-answer,.rush .submit',async()=>{
         await checkTargets(p,'#rush-answer,.rush .submit,.talk,.always');
         await answer.tap();
-        await answer.fill(letter+'zzzzzz');
+        // A repeated letter tests private feedback without creating live dictionary reports.
+        await answer.fill(liveOrigin?letter.repeat(7):letter+'zzzzzz');
         if(!liveOrigin){
           await answer.evaluate(el=>{window.original=el;el.setSelectionRange(2,2)});
           await p.locator('.always').tap();

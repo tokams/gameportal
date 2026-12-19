@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Classic results show the submitted spelling alongside the dictionary match on linked TVs and each player’s own phone. A missed word remains visible, and a missing submission is labeled separately.
+
 - Added the bilingual Admin Studio with operator sign-in and a private Category Rush studio for offline imports, evidence review, testing, publication and rollback. SQLite storage now needs a persistent volume per environment. See the [operator guide](docs/runbooks/dictionary.md).
 - Added Classic scoring across linked rooms alongside Rush. Hosts can choose categories, independent timers and spelling rules. Matches keep their starting release. The privacy copy describes grouped unrecognized guesses.
 

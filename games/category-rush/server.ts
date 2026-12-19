@@ -17,7 +17,7 @@ const answer=z.strictObject({
   type:z.literal('answer'),round:z.int().positive(),attempt:z.int().positive(),text:z.string().max(192)
 });
 type Config=z.infer<typeof settings>;
-type Award={name:string;answer?:string;reason:string;points:number;score:number};
+type Award={name:string;typed?:string;answer?:string;reason:string;points:number;score:number};
 type Report=DictionaryView['reject'];
 
 function adjudicate(prompt:Prompt,text:string,mode:Spelling,reject:Report) {
@@ -29,10 +29,12 @@ function adjudicate(prompt:Prompt,text:string,mode:Spelling,reject:Report) {
 export function classic(prompt:Prompt,submissions:string[],mode:Spelling,reject:Report) {
   const results=submissions.map(text=>text.trim()?adjudicate(prompt,text,mode,reject):undefined);
   const correct=results.filter(r=>r?.group);
-  return results.map(r=>{
-    if(!r?.group) return {reason:r?'incorrect':'blank',points:0};
+  return results.map((r,i)=>{
+    if(!r) return {reason:'blank',points:0};
+    const typed=submissions[i];
+    if(!r.group) return {typed,reason:'incorrect',points:0};
     const duplicate=correct.filter(other=>other?.group===r.group).length>1;
-    return {answer:r.answer,reason:correct.length===1?'only':duplicate?'duplicate':'unique',
+    return {typed,answer:r.answer,reason:correct.length===1?'only':duplicate?'duplicate':'unique',
       points:correct.length===1?15:duplicate?5:10};
   });
 }
@@ -104,13 +106,15 @@ class CategoryMatch implements Match {
       this.phase='play';
       this.deadline=now+(this.classic?this.config.classicSeconds:this.config.seconds)*1000;
     } else if(this.phase==='play') this.reveal(now);
-    else if(this.round===this.rounds.length) this.phase='scores';
     else {
-      this.round++;
-      this.attempts.clear();
       this.awards.clear();
-      this.phase='countdown';
-      this.deadline=now+3000;
+      this.attempts.clear();
+      if(this.round===this.rounds.length) this.phase='scores';
+      else {
+        this.round++;
+        this.phase='countdown';
+        this.deadline=now+3000;
+      }
     }
     return 'changed';
   }
