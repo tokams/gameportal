@@ -82,7 +82,7 @@ test('Linked displays share one finale but only the host can skip or change the 
   for(const p of [a,b])send(p,'game',{match,input:{type:'roundReady',round:1,ready:true}});
   send(other,'displayGame',skip);
   assert.equal(tv.view().phase,'finale');
-  advance(1600);
+  advance(tv.view().duration);
   assert.equal(other.view().beat,'count');
   assert.equal(other.view().revision,tv.view().revision);
   assert.equal(other.view().started,tv.view().started);

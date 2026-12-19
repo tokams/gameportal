@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="velvet">
+      <stop stop-color="#330625"/><stop offset=".12" stop-color="#690528"/>
+      <stop offset=".31" stop-color="#b8143c"/><stop offset=".48" stop-color="#df2c45"/>
+      <stop offset=".56" stop-color="#cf1a3b"/><stop offset=".78" stop-color="#8e082d"/>
+      <stop offset=".96" stop-color="#41031e"/><stop offset="1" stop-color="#330625"/>
+    </linearGradient>
+    <linearGradient id="lining">
+      <stop stop-color="#7d3417"/><stop offset=".32" stop-color="#fff1ac"/>
+      <stop offset=".66" stop-color="#ffbf48"/><stop offset="1" stop-color="#943f19"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".82" cy=".51" r=".82">
+      <stop stop-color="#ff785a" stop-opacity=".22"/><stop offset=".48" stop-color="#820434" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#13001a" stop-opacity=".8"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#110016" stop-opacity=".88"/><stop offset=".38" stop-color="#330522" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#1c001e" stop-opacity="0"/><stop offset="1" stop-color="#1f001d" stop-opacity=".57"/>
+    </linearGradient>
+    <g id="fold">
+      <path fill="url(#velvet)" d="M4 0h80l-4 471q-40 16-80 0z"/>
+      <path fill="#ff9784" opacity=".115" d="M40 0h4L36 464Q29 222 40 0"/>
+      <path d="M0 448q40 13 80 0m-80 16q40 13 80 0" fill="none" stroke="url(#lining)" stroke-width="3"/>
+      <path d="M0 456q40 13 80 0" fill="none" stroke="url(#lining)" stroke-dasharray="2 2" stroke-width="7"/>
+      <path fill="url(#lining)" d="m40 419 4 12 8 5-8 3-4 10-4-10-8-3 8-5z"/>
+    </g>
+  </defs>
+  <path fill="#3f0323" d="M0 0h640v471H0z"/>
+  <use href="#fold"/><use href="#fold" x="80"/><use href="#fold" x="160"/><use href="#fold" x="240"/>
+  <use href="#fold" x="320"/><use href="#fold" x="400"/><use href="#fold" x="480"/><use href="#fold" x="560"/>
+  <path fill="url(#light)" d="M0 0h640v470H0z"/>
+  <path fill="url(#edge)" d="M0 0h640v471H0z"/>
+  <path d="M630 0h7v472h-7z" fill="url(#lining)"/>
+  <path d="M623 0v466" fill="none" stroke="#ec9749" stroke-width="1.8"/>
+</svg>

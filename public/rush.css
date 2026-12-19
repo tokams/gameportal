@@ -10,6 +10,9 @@
 .rush :is(h1,h2,.rush-tile) {font-family:RushTitle,system-ui,sans-serif;font-weight:400;letter-spacing:0}
 .rush h1 {text-shadow:0 .07em #6239af,0 .13em #0c062c}
 .rush svg {width:1.35em;height:1.35em;flex:none}
+.rush-categories svg,.rush-prompt h1 svg,.review-prompt svg {width:1.16em;height:1.16em;vertical-align:-.2em;margin-right:.3em}
+.rush-prompt h1 svg,.review-prompt svg {color:var(--aqua)}
+.rush-clue .rush-tag svg {width:1.9em;height:1.9em}
 .rush-stage,.rush-scores {
   background:radial-gradient(ellipse at 48% 42%,#6535d553,transparent 62%),
     linear-gradient(#09062630,#0d0a33a6),url('/world.png') center/cover;

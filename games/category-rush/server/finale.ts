@@ -55,7 +55,7 @@ function timeline(result:Settlement,seed:string) {
   beats.push({kind:'podium',duration:time.podium});
   const chosen=feature(result.awards,seed);
   if(chosen.length) beats.push({kind:'highlights',duration:time.highlights});
-  for(const award of chosen) beats.push({kind:'award',award,duration:time.award});
+  for(const award of chosen) beats.push({kind:'award',award,duration:award.key==='twins'?time.twins:time.award});
   beats.push({kind:'breakdown',duration:time.breakdown});
   if(result.breakdown.some(p=>p.bonus)) beats.push({kind:'add',duration:time.add},{kind:'move',duration:time.move});
   return beats;

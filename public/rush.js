@@ -1,3 +1,4 @@
+import {icon} from './rush-icons.js';
 import {review} from './rush-review.js';
 import {finaleUI} from './rush-finale.js';
 
@@ -39,7 +40,7 @@ export function settings(v,t,button) {
       <div class="setting"><strong>${t('rush.categories')} · <output></output></strong>
         <div><button type="button" id="all">${t('rush.all')}</button><button type="button" id="clear">${t('rush.clear')}</button></div></div>
       <div class="setting rush-categories">${categories.map(c=>`<label><input type="checkbox" id="pick-${c}" name="categories" value="${c}"
-        ${playable.includes(c)?selected.includes(c)?'checked':'':'disabled'}><span>${t('rush.'+c)}
+        ${playable.includes(c)?selected.includes(c)?'checked':'':'disabled'}><span>${icon(c)}${t('rush.'+c)}
         ${playable.includes(c)?'':'<small>'+t('rush.awaiting')+'</small>'}</span></label>`).join('')}</div>
     </form></section>`;
 }
@@ -64,26 +65,6 @@ export function read(fields) {
     spelling:fields.get('spelling'),categories:fields.getAll('categories'),mode:fields.get('mode')};
 }
 
-const shapes={
-  sent:'M2 9 22 2 15 22 11 13Z M11 13 22 2',
-  waiting:'M12 3a9 9 0 1 0 .01 0',
-  duplicate:'M9 14a5 5 0 0 1 0-7l3-3a5 5 0 0 1 7 7l-2 2 M15 10a5 5 0 0 1 0 7l-3 3a5 5 0 0 1-7-7l2-2',
-  unique:'M12 2l3 7 7 .5-5.5 5 1.5 7-6-3.8-6 3.8 1.5-7-5.5-5L9 9z',
-  incorrect:'M12 2a10 10 0 1 0 .01 0M8 8l8 8m0-8-8 8',
-  blank:'M5 12h14',
-  bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
-  time:'M12 7v5l3 2 M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20',
-  country:'M2 12h20 M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M12 2q-8 10 0 20 8-10 0-20',
-  city:'M2 21h20 M4 21V9h6v12 M10 9V3h7v18 M17 12h4v9 M7 12v1m0 3v1m6-10v1m0 3v1m0 3v1',
-  animal:'M12 11c-3 0-8 5-7 8 1 3 5 1 7 1s6 2 7-1c1-3-4-8-7-8Z M5 10a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0 M22 10a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0 M10 5a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0 M17 5a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0',
-  fruit:'M12 8C1 3 2 16 7 21c2 2 4-1 5-1s3 3 5 1C22 16 23 3 12 8Z M12 8q0-4-3-5 M13 6q1-4 5-4-1 4-5 4',
-  vegetable:'M3 21C4 17 8 7 11 7s6 3 6 6-10 7-14 8Z M15 9l6-6m-6 3V2m3 7h4M8 11l2 2m2 4-1-1',
-  profession:'M3 7h18v13H3Z M8 7V4h8v3 M3 12q9 4 18 0 M12 13v3',
-  name:'M4 21c0-9 16-9 16 0 M12 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9',
-  trophy:'M6 3h12v5q0 7-6 7T6 8Z M6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-4 0h8'
-};
-const icon=shape=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[shape]??shapes.bolt}"/></svg>`;
 const meter='<div class="rush-meter"><i></i></div>';
 
 export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled,displaySend}) {
@@ -219,7 +200,7 @@ export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled,d
   function bindPhone(v,fresh) {
     const area=find('.rush');
     area.dataset.phase=v.phase;
-    find('h1').textContent=t(v.phase==='play'?'rush.'+v.category:'rush.ready');
+    find('h1').innerHTML=v.phase==='play'?icon(v.category)+t('rush.'+v.category):t('rush.ready');
     find('.rush-tile').textContent=v.letter??'?';
     const input=find('input'),saved=find('.saved-answer');
     if(fresh) {

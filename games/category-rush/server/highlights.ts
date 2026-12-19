@@ -8,9 +8,10 @@ export const finaleRules={
   twinsPlayers:3,distinctWinners:2,bonusRounds:2,lateMs:1000,nearMs:1000,telepathyMs:500,
   fullGame:3,finishRounds:3,finishMinimum:4,oddGroup:3,splitGroup:2,lastTwoPlayers:3,
   samples:3,scenes:6,cosmetic:2,
-  // Count, silent hold and landing. Lower places use index zero.
-  timing:{intro:1500,places:[[1500,550,950],[2600,1000,1400],[2100,750,1150],[1850,650,1100]],
-    podium:2000,highlights:1200,award:3500,breakdown:2000,add:2500,move:1200}
+  // The curtains close during the count. Hold the score in silence, then open on the player.
+  // Index zero covers places below the podium. Each tuple is [count, hold, entrance].
+  timing:{intro:2800,places:[[2250,850,3100],[3200,1300,4500],[2750,1100,3900],[2500,1000,3600]],
+    podium:4000,highlights:2100,award:4800,twins:6200,breakdown:3200,add:3200,move:1750}
 } as const;
 
 export type Mode='classic'|'rush';

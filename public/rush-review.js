@@ -3,7 +3,7 @@ export function review({screen,t,avatar,send,icon,header,saveTime,cue},initial,l
   const phone=initial.role==='player';
   const find=selector=>screen.querySelector(selector);
   const label=(key,values)=>t('rush.'+key,values);
-  const prompt='<div class="review-prompt">'+label(initial.category)+' <span class="rush-tile">'+initial.letter+'</span></div>';
+  const prompt='<div class="review-prompt">'+icon(initial.category)+label(initial.category)+' <span class="rush-tile">'+initial.letter+'</span></div>';
   const example=initial.answer && !initial.winner;
   const award=initial.awards?.[0];
   const rows=new Map();

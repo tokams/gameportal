@@ -7,7 +7,7 @@ import {games} from '../server/registry.ts';
 import {example,fixture,first,names} from './finale-fixture.ts';
 import {attach,observePage} from './tv-pairing.mjs';
 
-test('Polish eight-seat ceremony across two TVs with personal stats and a remote replay', {timeout:210000},async t=>{
+test('Polish eight-seat ceremony across two TVs with personal stats and a remote replay', {timeout:280000},async t=>{
   const origin='http://127.0.0.1:18119';
   const server=createPortal(origin,'finale',games.map(g=>g.id===fixture.id?fixture:g)).listen(18119,'127.0.0.1');
   t.after(()=>server.close());
@@ -67,7 +67,7 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
     await Promise.all(phones.map(p=>p.locator('.vote').tap()));
     if(i<4)await tv.waitForSelector('.rush[data-phase=countdown]');
   }
-  const beat=(id,p=tv)=>p.locator('.finale[data-beat='+id+']').waitFor({timeout:42000});
+  const beat=(id,p=tv)=>p.locator('.finale[data-beat='+id+']').waitFor({timeout:70000});
   await beat('count');
   for(const p of [tv,guest,...phones]) {
     assert.equal(await p.locator('.finale .portrait').count(),0);
@@ -75,16 +75,32 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   }
   await guest.reload();
   await beat('count',guest);
+  await beat('reveal');
+  await tv.waitForTimeout(1550);
+  await shot(tv,'entrance');
+  await beat('count');
+  await tv.waitForTimeout(2500);
+  await shot(tv,'curtain');
+  await beat('reveal');
+  await tv.waitForTimeout(550);
+  await shot(tv,'opening');
+  await tv.locator('[data-beat=reveal][data-rank="1"]').waitFor({timeout:65000});
+  await tv.waitForTimeout(1950);
+  await shot(tv,'first-place');
   await beat('podium');
   assert.equal(await tv.locator('.level-1 strong').innerText(),'Kuba');
   assert.equal(await tv.locator('.lower-places>div').count(),5);
+  await tv.waitForTimeout(900);
   await shot(tv,'provisional');
   await tv.waitForSelector('[data-award=twins]');
+  const twinsArt=await tv.locator('[data-award=twins] .rush-icon path').first().getAttribute('d');
   await guest.reload();
   await guest.waitForSelector('[data-award=twins]');
-  await tv.waitForTimeout(740);
+  await tv.waitForTimeout(1250);
   await shot(tv,'twins');
   await beat('breakdown');
+  const twinsBonuses=tv.locator('.ledger .earned path').filter({visible:true});
+  assert.equal(await twinsBonuses.evaluateAll((paths,d)=>paths.filter(p=>p.getAttribute('d')===d).length,twinsArt),2);
   await tv.waitForTimeout(700);
   await shot(tv,'bonuses');
   await beat('move');
@@ -112,6 +128,7 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   const key=async(...keys)=>{for(const k of keys)await tv.keyboard.press(k)};
   await key('ArrowUp','ArrowRight','Enter');
   await tv.waitForSelector('.award-entry');
+  assert.equal(await tv.locator('.award-entry:not(:has(.seal svg))').count(),0);
   await guest.waitForSelector('.award-entry');
   await shot(tv,'awards');
   const count=await tv.locator('.award-entry').count();

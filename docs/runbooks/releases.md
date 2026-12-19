@@ -44,7 +44,9 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
-Release the Category Rush server, both controllers, player menu, finale module, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. These features use the existing SQLite schema. Refresh previously opened tabs after deployment.
+Release the Category Rush server, both controllers, player menu, finale module, styles, catalogs, sounds and fonts together. Include `rush-icons.js` and the `rush-curtain.svg`, `rush-valance.svg` and `rush-wing.svg` artwork. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. These features use the existing SQLite schema. Refresh previously opened tabs after deployment.
+
+Verify that the score settles before the curtain opens. Allow 3.1 seconds for each lower placement and 4.5 for first. Check that each avatar lands in its own slot. Match the award emblem to its bonus tile and results card. Compare a category in settings, the live prompt and review.
 
 Run `node --test tests/finale.test.ts tests/finale-browser.mjs` locally. For a recording set `PREVIEW` to a local output folder before starting the browser test. The five-round Polish fixture uses the actual game with a fixed deck. Recording starts after the last review table appears, outside the invitation flow. Verify the 720p broadcast, 320px phone, reduced motion, linked reloads, D-pad traversal and replay. The live Rush checks exercise the host skip after the Ready gate. Confirm that both sites serve `rush-finale.js`, `rush-finale.css` and the five new WAV files.
 

@@ -16,6 +16,8 @@ Both modes hold results indefinitely while healthy. Only a seated phone can set 
 
 ### Match finale
 
+Keep the curtain, spotlights and avatar movement in the presentation layer. Use the server beat's elapsed time for late arrivals. Reduced motion shows the same state without moving the curtain or portraits. Share the illustrations in `public/rush-icons.js` across TV and phone. Each category and distinction has a separate symbol alongside translated text. Adding a key requires artwork and a coverage check.
+
 Retain compact per-round evidence in memory until disposal. Keep accepted Classic spellings, the original group sizes and final submission order. Discard rejected text after review. Rush records the winner, answer and active time. At the last Ready freeze all retained seats including offline players. Compute competition ranks and all 56 titles once in `server/highlights.ts`. Only a sole leading player or pair can earn a scoring title's points. Each recipient has one entry per title. Later membership changes leave the completed result intact.
 
 Use `finaleRules` for thresholds, payments, scene limits and durations. `server/finale.ts` selects the scenes once per match. Its server clock controls count, landing, awards, addition and reorder. Expose only revealed placements, then the final ranking at reorder. A reconnect receives the current revision and elapsed time. Host loss pauses the timeline within the room recovery window. After settlement the ceremony can finish without a phone quorum. Only the verified host display can skip or select the shared results page. No replay or exit during the ceremony. Phones browse their own stats locally. Standings remain until host action.

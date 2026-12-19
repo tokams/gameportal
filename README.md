@@ -22,7 +22,9 @@ In both modes, read the results at your own pace. Tap **Ready** on your phone or
 
 ### Match finale
 
-After the final Ready, TVs count up from last place to first, show up to six highlights, add the bonuses and crown everyone tied for first. Only the host can skip the ceremony. Skipping keeps the same results. Use **Standings**, **Awards** and **Match stats** on the TV. Scroll through the list with Up and Down. On your phone you can check your own awards and matching partners independently. Final scores stay open until the host chooses Replay, Lobby or Games.
+After the final Ready, TVs count up each score before the curtains open, from last place to first. Tied players step into the spotlight together. Watch for up to six highlights, then match the icons on the bonus tiles to the awards. The crown goes to everyone tied for first with a positive score after bonuses. Only the host can skip the ceremony. Skipping keeps the same results.
+
+Use **Standings**, **Awards** and **Match stats** on the TV. Scroll through the list with Up and Down. On your phone you can check your own awards and matching partners independently. Final scores stay open until the host chooses Replay, Lobby or Games.
 
 Each match bonus pays once. Tied contenders share recognition. A one-round match has no match bonuses.
 

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 124" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="plush" x2="0" y2="1">
+      <stop stop-color="#410520"/><stop offset=".39" stop-color="#8c0a2d"/><stop offset=".68" stop-color="#d62342"/>
+      <stop offset=".88" stop-color="#a10b36"/><stop offset="1" stop-color="#480222"/>
+    </linearGradient>
+    <linearGradient id="shine">
+      <stop stop-color="#9e4b1e"/><stop offset=".23" stop-color="#ffe786"/><stop offset=".45" stop-color="#ed9125"/>
+      <stop offset=".77" stop-color="#ffefac"/><stop offset="1" stop-color="#bb691b"/>
+    </linearGradient>
+    <g id="swag">
+      <path fill="url(#plush)" stroke="#320621" stroke-width="6" d="M0-24h390v25Q220 200 0 1Z"/>
+      <path fill="#500729" d="M0-9Q225 147 390-6 230 174 0-9M0-11Q200 93 390-18 223 133 0-11"/>
+      <path fill="#ee4051" d="M0-8Q205 113 390-6 192 135 0-8" opacity=".7"/>
+      <path d="M0-7Q220 192 390-6M0 0Q220 199 390 1" stroke="url(#shine)" fill="none" stroke-width="3.5"/>
+      <path d="M0 6Q220 205 390 7" stroke="url(#shine)" fill="none" stroke-width="5" stroke-dasharray="2 3"/>
+    </g>
+    <g id="drop" fill="url(#shine)">
+      <path d="M-6-10h12v60H-6Z"/>
+      <circle cy="48" r="14" stroke="#732315" stroke-width="2"/>
+      <path d="M0 62 9 84 0 105-9 84Z"/>
+      <path fill="#ff7e55" stroke="#8f4021" stroke-width="2" d="M0 38 7 48 0 58-7 48Z"/>
+    </g>
+    <g id="side">
+      <use href="#swag" transform="translate(-180 0) scale(1.1 1.04)"/>
+      <use href="#swag" transform="translate(41 0) scale(1.14 .82)"/>
+      <use href="#swag" transform="translate(294 -10) scale(.98 .99)"/>
+      <use href="#drop" x="272" y="5"/>
+    </g>
+  </defs>
+  <use href="#side"/><use href="#side" transform="translate(1280 0) scale(-1 1)"/>
+  <path d="M0 0h1280" stroke="#1c011a" stroke-width="12"/>
+</svg>

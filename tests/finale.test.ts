@@ -5,6 +5,16 @@ import {setup,inbox} from './fixtures.ts';
 import {settle,finaleRules,type Round} from '../games/category-rush/server/highlights.ts';
 import {Finale,feature} from '../games/category-rush/server/finale.ts';
 import {catalog} from '../server/catalog.ts';
+import {categories} from '../games/category-rush/server/categories.ts';
+import {awardIcon,icon} from '../public/rush-icons.js';
+
+test('each award and playable category has its own illustration across locales',()=>{
+  for(const labels of Object.values(catalog('rush'))) {
+    const keys=Object.keys(labels).filter(k=>k.startsWith('award_'));
+    const art=[...categories.map(icon),...keys.map(k=>awardIcon(k.slice(6)))];
+    assert.equal(new Set(art).size,categories.length+keys.length);
+  }
+});
 
 function seats(n:number) {
   return names.slice(0,n).map((name,slot)=>({id:name,name,slot,avatar:slot,online:true}));
@@ -99,7 +109,7 @@ test('Five Polish rounds keep every original point, reveal low to high and crown
 
 test('Losing the display pauses the same beat and only the host can skip to the frozen scores',()=>{
   const {tv,room,command,phones,send,match,now,tick}=play();
-  tick(1750);
+  tick(finaleRules.timing.intro+250);
   assert.equal(tv.view().beat,'count');
   const view=tv.view();
   send(phones[0],'displayGame',{match,input:{type:'skipFinale'}},now());
@@ -173,11 +183,17 @@ test('A fourth-place speed and streak leader can join the podium without breakin
 test('A single-round eight-way tie counts once and scenes stop before the unchanged final result',()=>{
   const result=settle(seats(8),[round(Array(8).fill(5))],'classic');
   const f=new Finale(result,0,'test',['L']);
-  f.advance(finaleRules.timing.intro);
-  assert.equal((f.view(1500) as any).target,5);
-  assert.deepEqual((f.view(1500) as any).roster,[]);
-  f.advance(5100);
-  assert.equal((f.view(5100) as any).revealed.length,8);
+  const start=finaleRules.timing.intro;
+  f.advance(start);
+  const count=f.view(start);
+  assert.ok('target' in count && count.target===5);
+  assert.deepEqual(count.roster,[]);
+  assert.ok(count.duration-count.countMs!>=1000);
+  const reveal=start+count.duration;
+  f.advance(reveal);
+  const landing=f.view(reveal);
+  assert.ok('revealed' in landing && landing.revealed.length===8);
+  assert.ok(landing.duration>=4000);
   assert.equal(f.advance(90000),true);
   assert.ok(f.finished);
   assert.equal(result.standings.every(p=>p.bonus===0),true);
