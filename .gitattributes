@@ -3,3 +3,5 @@
 *.webp binary
 *.m4a binary
 *.orbit binary
+*.wav binary
+*.ttf binary

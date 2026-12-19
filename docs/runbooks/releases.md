@@ -44,7 +44,9 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
-During the live Classic checks, confirm that a revised miss, a matched spelling and a blank are distinguishable on both TVs after timeout. Each phone must see only its own row. The live Rush check uses repeated letters to avoid adding synthetic reports to the operator queue.
+Release the Category Rush server, both controllers, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. Round review uses the existing SQLite schema. Refresh previously opened tabs after deployment so phones have Ready controls.
+
+During Classic, check both TVs for blue receipt flashes without words, then distinguish a revised miss, shared spellings, the +2 bonus and a blank after timeout. Each phone sees only its own award. Check that Ready and Undo leave scores fixed, including during the reveal. Leave a phone waiting for two minutes. Disconnect it and verify Continue before the next countdown or final scores. Test reduced motion, mute and active voice. In Rush use repeated letters to test private retries without adding synthetic reports to the operator queue.
 
 ## Temporary Android TV downloads
 

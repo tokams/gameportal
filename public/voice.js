@@ -173,7 +173,7 @@ export function voice({phone,nav,screen,send,t}) {
       }
     }catch(error){if(links.has(id)) fail(error)}
   }
-  return {event,render,markSpeakers,reset(){
+  return {event,render,markSpeakers,speaking:()=>!!state?.speakers?.length,reset(){
     for(const l of links.values()) close(l);
     state=null;
     view=null;

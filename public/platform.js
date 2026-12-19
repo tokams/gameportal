@@ -148,6 +148,7 @@ export function mount(controllers,bundle,invitation) {
       screen.innerHTML=`${phone?'':`<header class="matchbar"><nav></nav>${button('requestExit','×','danger')}</header>`}
         <div class="playfield"></div><section class="center decision" hidden></section>`;
       activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,phone,
+        effectsEnabled:()=>speaker?.getAttribute('aria-pressed')==='true' && !audio.speaking(),
         displaySend:input=>transport.send({type:'displayGame',match:v.match,input}),
         send:input=>transport.send({type:'game',match:v.match,input})});
       if(speaker) screen.querySelector('.matchbar [data-act=requestExit]').before(speaker);

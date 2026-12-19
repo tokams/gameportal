@@ -28,7 +28,8 @@ const hello = z.discriminatedUnion('type', [
 ]);
 const mime: Record<string,string> = {
   '.html':'text/html; charset=utf-8', '.css':'text/css', '.png':'image/png', '.gz':'application/gzip',
-  '.svg':'image/svg+xml', '.webp':'image/webp', '.js':'text/javascript', '.webmanifest':'application/manifest+json'
+  '.svg':'image/svg+xml', '.webp':'image/webp', '.js':'text/javascript', '.webmanifest':'application/manifest+json',
+  '.wav':'audio/wav', '.ttf':'font/ttf', '.txt':'text/plain; charset=utf-8'
 };
 const root = new URL('../public/', import.meta.url);
 function readAssets(directory: URL, prefix: string) {
