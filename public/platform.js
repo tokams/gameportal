@@ -40,7 +40,20 @@ document.addEventListener('touchmove',event=>{
 
 export function mount(controllers,bundle) {
   let t,view,timer,leaving=false;
-  let activeGame;
+  let activeGame,garage,loadingRace,pending;
+  function receive(v) {
+    pending=v;
+    if(v.game!=='race' || controllers.race)return render(v);
+    if(loadingRace)return;
+    screen.inert=true;
+    loadingRace=import('./fjord-run/portal.js').then(module=>{
+      controllers.race=module;
+      if(pending?.game==='race')render(pending);
+    }).catch(error=>{
+      console.error('Race unavailable',error);
+      document.querySelector('#retry').hidden=false;
+    });
+  }
   const nav=phone?null:navigation(screen);
   function confirmRemoval(room) {
     const count=view.players.filter(p=>p.room===room).length;
@@ -81,7 +94,7 @@ export function mount(controllers,bundle) {
     timer=setTimeout(()=>notice.textContent='',key==='linkedTV'?2000:3000);
   }
   function action(type,values={}) { transport.send({type,rev:view.rev,...values}); }
-  const transport=session({phone,locale:preferred,onView:render,onEvent(data) {
+  const transport=session({phone,locale:preferred,onView:receive,onEvent(data) {
     if(['voiceState','ice','answer'].includes(data.type)) return audio.event(data);
     if(data.type==='unavailable') language(data.locale);
     else if(data.type==='notice') {
@@ -105,7 +118,8 @@ export function mount(controllers,bundle) {
     tv?.clear();
     screen.onclick=null;
     if(leaving && reason==='ended') return location.replace('/join');
-    view=null;
+    pending=view=null;
+    garage?.destroy();garage=null;
     connection.hidden=true;
     connection.replaceChildren();
     screen.inert=false;
@@ -124,7 +138,7 @@ export function mount(controllers,bundle) {
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
-  const tv=phone?null:display({...shared,speaker,nav,racePreview:!!bundle.race,markSpeakers:()=>audio.markSpeakers(),joinOther() {
+  const tv=phone?null:display({...shared,speaker,nav,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
   }});
@@ -133,7 +147,8 @@ export function mount(controllers,bundle) {
       activeGame?.destroy();
       screen.innerHTML=`${phone?'':`<header class="matchbar"><nav></nav>${button('requestExit','×','danger')}</header>`}
         <div class="playfield"></div><section class="center decision" hidden></section>`;
-      activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,
+      activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,phone,
+        displaySend:input=>transport.send({type:'displayGame',match:v.match,input}),
         send:input=>transport.send({type:'game',match:v.match,input})});
       if(speaker) screen.querySelector('.matchbar [data-act=requestExit]').before(speaker);
     }
@@ -190,6 +205,14 @@ export function mount(controllers,bundle) {
     }
     if(speaker && !previous) startMusic().catch(error=>console.error('Music unavailable',error));
     if(!phone) localStorage.setItem('gameportal.locale',v.locale);
+    if(phone && !v.match && v.game==='race' && v.self){
+      activeGame?.destroy();
+      activeGame=null;
+      screen.onclick=null;
+      garage??=controllers.race.garage({screen,action});
+      return garage.render(v,t);
+    }
+    garage?.destroy();garage=null;
     if(v.match) {
       screen.onclick=null;
       if(!previous?.match) tv?.hide();

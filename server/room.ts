@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {Voice,voiceAction,type Media} from './voice.ts';
 import QRCode from 'qrcode';
-import type { Game, Match, Locale, Player } from './module.ts';
+import type { Game, GameLobby, Match, Locale, Player } from './module.ts';
 
 export const locale = z.enum(['en','pl']);
 const avatar = z.int().min(0).max(23);
@@ -20,8 +20,10 @@ export const action = z.discriminatedUnion('type', [
   z.strictObject({type:z.literal('select'),game:z.string(),rev}),
   z.strictObject({type:z.literal('apply'),settings:z.record(z.string(),z.unknown()),rev}),
   z.strictObject({type:z.literal('consent'),accept:z.boolean(),rev}),
+  z.strictObject({type:z.literal('configure'),rev,input:z.unknown()}),
+  z.strictObject({type:z.literal('displayGame'),match:z.string(),input:z.unknown()}),
   z.strictObject({type:z.literal('game'),match:z.string(),input:z.unknown()}),
-  ...(['sync','reset','games','lobby','start','end','leave','identify','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
+  ...(['sync','reset','games','lobby','nextTrack','start','end','leave','identify','requestExit','cancelExit','confirmExit'] as const).map(type=>z.strictObject({type:z.literal(type),rev})),
 ]);
 export type Action = z.infer<typeof action>;
 export type Peer = { attach:(session:Room)=>void; attempt:(now:number)=>boolean; send:(packet:object)=>void; end:(reason:string)=>void };
@@ -58,6 +60,7 @@ export class Room {
   private selected?:Game;
   private prefs = new Map<string,Record<string,unknown>>();
   private agreed = new Set<string>();
+  private lobby?:GameLobby;
   private match?:Match;
   private matchId?:string;
   private exitRequestedAt?:number;
@@ -139,7 +142,7 @@ export class Room {
   private get canJoin() { return this.hasSpace && !this.match; }
   private get ready() {
     return !!this.host.peer && !!this.selected && this.available && (!this.match || this.match.finished) &&
-      this.seats.length>=this.selected.min && this.seats.every(s=>s.peer && (!this.adult || this.agreed.has(s.player.id)));
+      (!this.lobby || this.lobby.ready) && this.seats.length>=this.selected.min && this.seats.every(s=>s.peer && (!this.adult || this.agreed.has(s.player.id)));
   }
   private credential(peer:Peer, key:string) { peer.send({type:'session',room:this.id,key,locale:this.language}); }
   private notify(peer:Peer, key:string) { peer.send({type:'notice',key,version:++this.version}); }
@@ -219,10 +222,13 @@ export class Room {
     this.retire();
     if(this.selected && this.adult)
       this.prefs.set(this.selected.id,{...this.settings,adult:false});
+    if(game!==this.selected)this.lobby=game?.createLobby?.();
+    else this.lobby?.reopen(false);
     this.selected=game;
     this.agreed.clear();
     this.rev++;
   }
+  shutdown(){this.retire();}
   private close(now:number) {
     this.cancelPair();
     this.retire();
@@ -234,7 +240,18 @@ export class Room {
   }
 
   private syncVoice(now:number) {
-    if(this.displays.size>1 || this.serial>1) this.voice?.sync([...this.displays.values()],this.seats,now);
+    if(this.displays.size>1 || this.serial>1) this.voice?.sync([...this.displays.values()],this.seats,now,
+      id=>this.match?.canSpeak?.(id)??true);
+  }
+
+  // Pose updates never rebuild the lobby, phone controls or voice routes.
+  stream(now:number) {
+    if(!this.match?.takeFrame || this.exitRequestedAt!==undefined || this.closed)return;
+    const change=this.advance(now);
+    if(change==='expired')this.select(this.selected);
+    if(change)this.broadcast(now);
+    const frame=this.match?.takeFrame?.(now-this.pausedMs);
+    if(frame)for(const d of this.displays.values())d.peer?.send({...frame,match:this.matchId});
   }
 
   tick(now:number) {
@@ -269,7 +286,7 @@ export class Room {
       type:'view',version:++this.version,rev:this.rev,locale:this.language,displayOnline:!!this.host.peer,
       phase:this.selected?'lobby':'browse',role:display?'display':'player',self:player?.id,
       host,localRoom:local.number,highlight:this.highlight,
-      standalone:host && !this.selected && !this.seats.length && this.displays.size===1,
+      setup:this.lobby?.view(),
       rooms:[...this.displays.values()].map(d=>({number:d.number,host:d===this.host,online:!!d.peer})),
       rosterRev:host?this.rosterRev:undefined,
       pairing:pair && {request:pair.request,code:pair.code,remaining:pair.expires-now},
@@ -282,6 +299,12 @@ export class Room {
     });
   }
   private broadcast(now:number) {
+    if(this.lobby) {
+      const members=this.seats.map(s=>({...s.player,room:s.room.number}));
+      const screens=[...this.displays.values()].map(d=>({number:d.number,online:!!d.peer}));
+      if(this.match)this.match.presence?.(members,screens);
+      else this.lobby.sync(members,screens);
+    }
     for(const d of this.displays.values()) if(d.peer) {
       this.snapshot(d.peer,now);
       d.activate=false;
@@ -305,6 +328,12 @@ export class Room {
       if(seat || [...this.displays.values()].some(d=>d.peer===peer)) this.snapshot(peer,now,seat?.player);
       return;
     }
+    if(input.type==='displayGame') {
+      const display=[...this.displays.values()].find(d=>d.peer===peer);
+      if(!display || input.match!==this.matchId || this.exitRequestedAt!==undefined)return;
+      if(this.match?.displayAction?.(display.number,input.input,now-this.pausedMs)==='changed')this.broadcast(now);
+      return;
+    }
     if(input.type==='game') {
       if(!seat || !this.match || input.match!==this.matchId || this.exitRequestedAt!==undefined) return;
       const effect=this.match.handleAction(seat.player.id,input.input,now-this.pausedMs);
@@ -326,7 +355,12 @@ export class Room {
       return this.snapshot(peer,now);
     }
     if(input.rev!==this.rev) return this.notify(peer,'stale');
-    if(input.type==='removeTV') {
+    if(input.type==='configure') {
+      const display=[...this.displays.values()].find(d=>d.peer===peer);
+      if(this.match || !this.lobby || (!display && !seat))return;
+      if(!this.lobby.change({player:seat?.player.id,display:display?.number,host},input.input))
+        return this.notify(peer,'error');
+    } else if(input.type==='removeTV') {
       const d=this.displays.get(input.room);
       if(!d || d===this.host || (!host && d.peer!==peer)) return;
       if(this.seats.filter(s=>s.room===d).length!==input.count) return this.notify(peer,'stale');
@@ -367,14 +401,20 @@ export class Room {
           this.advance(now);
         } else return;
       } else if(input.type==='requestExit' && this.match) {
+        this.match.pause?.();
         this.exitRequestedAt=now;
         this.rev++;
       } else if(input.type==='games' && (!this.match || this.match.finished)) this.select();
       else if(input.type==='lobby' && this.match?.finished) this.select(this.selected);
+      else if(input.type==='nextTrack' && this.match?.finished && this.lobby) {
+        this.retire();
+        this.lobby.reopen(true);
+        this.rev++;
+      }
       else if(input.type==='start' && this.ready) {
         let match:Match;
         try {
-          match=this.selected!.createMatch(this.seats.map(s=>s.player),{...this.settings},this.language,now);
+          match=this.selected!.createMatch(this.seats.map(s=>s.player),{...this.settings},this.language,now,this.lobby);
         } catch (error) {
           console.error('Match initialization failed',this.selected!.id,error instanceof Error?error.name:'unknown');
           this.select(this.selected);
@@ -402,7 +442,7 @@ export class Room {
         const game=this.games.find(g=>g.id===input.game);
         if(!game || this.seats.length>game.max) return this.notify(peer,'unavailable');
         this.select(game);
-      } else if(input.type==='apply' && this.selected) {
+      } else if(input.type==='apply' && this.selected && !this.lobby) {
         const result=this.selected.settings.safeParse(input.settings);
         if(!result.success) return this.notify(peer,'error');
         this.prefs.set(this.selected.id,result.data);

@@ -1,6 +1,7 @@
 // The only Rapier adapter. +Y is up, the visible nose faces -Z. The body origin
 // is the contact plane at rest, with a separate low centre of mass.
 import {clamp} from './track.js';
+import {materials,tunedMaterials} from './materials.js';
 import {axles,stock} from './equipment.js';
 
 export const dt=1/60;
@@ -58,13 +59,26 @@ export function createVehicles(R,road,tune,grid) {
   const world=new R.World(vec(0,-tune.gravity,0));
   world.timestep=dt;
   const surfaces=new Map();
+  const profiles=road.profiles??(road.terrain?materials:tunedMaterials(tune));
   const cars=[];
   try {
-    for(const [surface,quads] of Object.entries(road.surfaces)) {
+    if(road.terrain) {
+      const {size,cell,heights}=road.terrain,n=size/cell;
+      const field=R.ColliderDesc.heightfield(n,n,heights,vec(size,1,size))
+        .setTranslation(size/2,0,size/2).setFriction(.3);
+      surfaces.set(world.createCollider(field).handle,'terrain');
+    }
+    const meshes=Object.entries(road.surfaces);
+    if(road.course)meshes.push(['wall',road.course.barriers]);
+    for(const [surface,quads] of meshes) {
       if(!quads.length) continue;
-      const indices=[];
-      for(let i=0;i<quads.length*4;i+=4) indices.push(i,i+1,i+2,i,i+2,i+3);
-      const desc=R.ColliderDesc.trimesh(new Float32Array(quads.flat(2)),new Uint32Array(indices),
+      const vertices=quads instanceof Float32Array?quads:Float32Array.from(quads.flat(2));
+      const indices=new Uint32Array(vertices.length/2);
+      for(let i=0,j=0;i<vertices.length/3;i+=4) {
+        indices[j++]=i;indices[j++]=i+1;indices[j++]=i+2;
+        indices[j++]=i;indices[j++]=i+2;indices[j++]=i+3;
+      }
+      const desc=R.ColliderDesc.trimesh(vertices,indices,
         R.TriMeshFlags.FIX_INTERNAL_EDGES);
       // Select the static material's value against a kart; kart pairs average.
       const bounce=surface==='wall'?tune.wallBounce:0;
@@ -80,8 +94,10 @@ export function createVehicles(R,road,tune,grid) {
       const body=world.createRigidBody(R.RigidBodyDesc.dynamic()
         .setTranslation(x,y,z).setRotation(q).setLinvel(v.x,v.y,v.z).setCanSleep(false)
         .setAdditionalMassProperties(m,vec(0,tune.center,0),vec(.55*m,.8*m,.57*m),{x:0,y:0,z:0,w:1}));
-      world.createCollider(R.ColliderDesc.roundCuboid(.9,.19,.99,.11)
-        .setTranslation(0,.44,0).setDensity(0).setFriction(.32).setRestitution(tune.kartBounce),body);
+      const chassisShape=R.ColliderDesc.roundCuboid(.9,.19,.99,.11)
+        .setTranslation(0,.44,0).setDensity(0).setFriction(.32).setRestitution(tune.kartBounce);
+      if(road.collisions===false)chassisShape.setCollisionGroups(0x00020001);
+      world.createCollider(chassisShape,body);
       cars.push(chassis(body,spawn.build??stock,speed));
     }
   } catch(error) {
@@ -136,11 +152,12 @@ export function createVehicles(R,road,tune,grid) {
         roll(wheel,radius,null);
         continue;
       }
-      const surface=surfaces.get(hit.collider.handle);
+      const key=surfaces.get(hit.collider.handle);
+      const surface=key==='terrain'?road.materialAt(point.x,point.z):key;
       car.contacts[i]=surface;
       car.grounded++;
-      const grip=surface==='grass'?tune.grassGrip:surface==='slick'?tune.slickGrip:1;
-      const drag=tune.drag*(surface==='grass'?tune.grassDrag:1);
+      const profile=profiles[surface];
+      const drag=tune.drag*profile.rolling;
       // Resolve both tire forces in the local ground tangent plane. Using
       // each hub's velocity captures yaw even at zero centre speed.
       const direction=i<2?add(scale(forward,cos(angle)),scale(right,sin(angle))):forward;
@@ -150,12 +167,12 @@ export function createVehicles(R,road,tune,grid) {
       const slip=dot(velocity,side),v=dot(velocity,along);
       car.slip=Math.max(car.slip,Math.abs(slip));
       const tire=(i<2?tune.front:tune.rear)*(1+car.build.grip/100);
-      const cornering=clamp(-slip*tune.mass*4,-1.55*load,1.55*load)*tire*grip;
-      const resistance=v*Math.abs(v)*drag+v*6;
-      const limit=load*grip*1.5;
+      const cornering=clamp(-slip*tune.mass*4,-1.55*load,1.55*load)*tire*profile.lateral;
+      const resistance=v*Math.abs(v)*drag+v*6*(road.terrain?profile.rolling:1);
+      const limit=load*profile.traction*1.5;
       let traction=power;
       if(input.brake){
-        const maximum=tune.brake*Number(input.brake);
+        const maximum=tune.brake*profile.braking*Number(input.brake);
         traction=clamp((along.y*tune.gravity-v*25)*tune.mass,-maximum,maximum);
       }
       const driveForce=clamp((traction-resistance)/4,-limit,limit);

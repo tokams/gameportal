@@ -9,18 +9,19 @@ const mode=location.pathname.split('/').at(-1);
 const physics=mode==='physics'||mode==='playground';
 const controls = new AbortController();
 const options = {signal:controls.signal};
-let frame, t, simulation, title='Gameportal';
+let frame, t, simulation, renderer, title='Gameportal';
 
 function keyOf(event) {
   if (['Enter','Select',' '].includes(event.key) || event.code==='NumpadEnter') return 'Enter';
   if (event.key.startsWith('Arrow') || event.key==='Escape') return event.key;
-  if (['Digit1','Digit2','KeyW','KeyA','KeyS','KeyD','KeyB','KeyC','KeyR'].includes(event.code)) return event.code;
+  if (['Digit1','Digit2','KeyW','KeyA','KeyS','KeyD','KeyB','KeyC','KeyR','KeyF'].includes(event.code)) return event.code;
 }
 
 function dispose() {
   cancelAnimationFrame(frame);
   controls.abort();
   simulation?.dispose();
+  renderer?.dispose();
 }
 window.addEventListener('pagehide',dispose);
 window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
@@ -58,7 +59,8 @@ function describe(race,webgl) {
     info.push(t(race.view).toUpperCase());
     if(race.phase==='drive')info.push(race.lights==='go'?t('go'):race.lights||t('eventHint'));
     else {
-      if(race.phase==='garage'){
+      if(race.phase==='routes')info.push(race.island.name,t('routes'));
+      else if(race.phase==='garage'){
         const {build,auto}=race.seats[race.editor];
         info.push('P'+(race.editor+1),t(build.body),t(build.tyre),build.kmh+' km/h',t(auto?'auto':'manual'));
       }else if(race.phase==='results'){
@@ -107,7 +109,17 @@ async function start() {
     }
     if(controls.signal.aborted)return;
     const event=query.get('mode');
-    if(mode==='playground' && ['quick','sprint'].includes(event)){
+    if(mode==='playground' && (event==='worlds' || query.has('world'))) {
+      const [{IslandRace},{islands},{loadWorld}]=await Promise.all([
+        import('./island-race.js'),import('./islands.js'),import('./world.js')]);
+      const id=query.get('world')??islands[0].id;
+      if(!islands.some(entry=>entry.id===id))throw Error('Unknown island '+id);
+      const world=await loadWorld(id);
+      if(controls.signal.aborted)return;
+      race=new IslandRace(engine,width,world,islands,event??'worlds');
+      simulation=race.sim;
+      scene.setAttribute('aria-label',world.name);
+    }else if(mode==='playground' && ['quick','sprint'].includes(event)){
       const {LocalRace}=await import('./local-race.js');
       if(controls.signal.aborted)return;
       race=new LocalRace(engine,event,width);
@@ -127,7 +139,8 @@ async function start() {
     if(query.has('menu'))race.openMenu();
   }
   if(controls.signal.aborted)return;
-  const {render,webgl} = createScene(scene,t,simulation?.road);
+  renderer=createScene(scene,t,simulation?.road);
+  const {render,webgl}=renderer;
   const drawHud = createHud(hud,webgl,labels);
   scene.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
@@ -158,9 +171,10 @@ async function start() {
     try {
       const next=action();
       if(next) {
-        const isEvent=next==='quick' || next==='sprint';
+        const isEvent=next==='quick' || next==='sprint' || next==='worlds' || next.world;
         const target=new URL(next==='reference'?'./':isEvent?'playground':next,location.href);
-        if(isEvent)target.searchParams.set('mode',next);
+        if(isEvent)target.searchParams.set('mode',next.world?'worlds':next);
+        if(next.world)target.searchParams.set('world',next.world);
         if(next==='reference' && race.localEvent)target.searchParams.set('menu','1');
         target.searchParams.set('lang',labels.locale);
         target.searchParams.set('width',race.width);
@@ -183,7 +197,7 @@ async function start() {
     if (key) race.release(key);
   },options);
   hud.addEventListener('pointerdown',event=>{
-    if (['menu','garage','results'].includes(race.phase)) {
+    if (['menu','garage','results','routes'].includes(race.phase)) {
       const box = hud.getBoundingClientRect();
       const hit = menuHit(race,hud.width*(event.clientX-box.left)/box.width,
         hud.height*(event.clientY-box.top)/box.height);

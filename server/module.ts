@@ -5,7 +5,22 @@ export type Player = { id:string; name:string; avatar:number; slot:number; onlin
 export type Result = 'changed' | 'expired' | undefined;
 export type Effect = { audience:'display'|'sender'; packet:object } | 'changed' | undefined;
 
+export type Member = Player & {room:number};
+export type Screen = {number:number;online:boolean};
+export interface GameLobby {
+  sync(members:Member[],screens:Screen[]):void;
+  readonly ready:boolean;
+  view():object;
+  change(actor:{player?:string;display?:number;host:boolean},input:unknown):boolean;
+  reopen(next:boolean):void;
+}
+
 export interface Match {
+  displayAction?(number:number,input:unknown,now:number):Result;
+  presence?(members:Member[],screens:Screen[]):void;
+  canSpeak?(id:string):boolean;
+  takeFrame?(now:number):object|undefined;
+  pause?():void;
   readonly finished:boolean;
   advance(now:number, display:boolean):Result;
   publicView(now:number):object;
@@ -24,5 +39,6 @@ export interface Game {
   defaults:Record<string,unknown>;
   settings:z.ZodType<Record<string,unknown>>;
   available(settings:Record<string,unknown>):boolean;
-  createMatch(players:Player[], settings:Record<string,unknown>, locale:Locale, now:number):Match;
+  createLobby?():GameLobby;
+  createMatch(players:Player[], settings:Record<string,unknown>, locale:Locale, now:number,lobby?:GameLobby):Match;
 }

@@ -1,0 +1,59 @@
+{
+  "id":"solvik", "name":"Solvik", "flag":["#e7455a","#fff8e7","#193359"], "seed":60317, "size":2048, "cell":8, "chunk":128,
+  "coast":[[80,1080],[180,850],[350,740],[395,390],[760,170],[990,70],[1320,105],[1560,410],[1810,600],[1900,970],[1740,1150],[1840,1410],[1500,1660],[1220,1760],[940,1670],[715,1580],[420,1710],[150,1490],[230,1260]],
+  "terrain":{
+    "base":5, "rise":0.052, "origin":1620, "noise":4,
+    "hills":[[1040,420,190,210,225],[1270,330,134,160,170],[730,300,104,180,160],[564,832,38,175,160],[1510,970,33,180,270],[1220,1390,20,140,150],[960,1290,-12,190,240],[500,1380,-15,220,250]],
+    "water":[
+      {"x":686,"z":869,"rx":124,"rz":92,"level":31},
+      {"x":692,"z":971,"rx":24,"rz":108,"level":31},
+      {"x":705,"z":1094,"rx":58,"rz":69,"level":31},
+      {"x":382,"z":1380,"rx":75,"rz":128,"level":0},
+      {"x":1125,"z":562,"rx":96,"rz":49,"level":101,"ice":true}
+    ],
+    "fields":[[1330,1310,105,65],[1530,1420,72,97],[1430,1080,98,83]]
+  },
+  "biomes":[
+    {"key":"fjordCoast","center":[469,1480],"color":"#8bb85d","ground":"grass","density":0.15,"trees":["pine","rocks"]},
+    {"key":"pineForest","center":[744,896],"color":"#599357","ground":"grass","density":0.92,"trees":["pine","pine","pine","rocks"]},
+    {"key":"autumnValley","center":[1510,1295],"color":"#c39c49","ground":"grass","density":0.38,"trees":["amber","scarlet","goldTree"]},
+    {"key":"snowMountains","center":[1090,236],"color":"#dde8fb","ground":"snow","density":0.36,"trees":["snowPine","snowPine","crag"]}
+  ],
+  "nodes":{
+    "harbour":[700,1510,8], "beacon":[390,1000,21], "orchard":[1390,1450,25],
+    "mill":[925,1030,40], "treeline":[620,615,68], "ridge":[1410,755,61], "summit":[1050,256,120]
+  },
+  "roads":[
+    {"id":"lighthouse","name":"Lighthouse Road","from":"harbour","to":"beacon","width":15,"surface":"asphalt","points":[[550,1478],[435,1395],[320,1360],[316,1240],[260,1130],[325,1036]],"bridge":[0.339,0.617]},
+    {"id":"quay","name":"Quay Straight","from":"harbour","to":"orchard","width":16,"surface":"asphalt","points":[[910,1540],[1110,1570],[1250,1570],[1340,1515]]},
+    {"id":"millLane","name":"Mill Lane","from":"harbour","to":"mill","width":15,"surface":"asphalt","points":[[748,1400],[760,1280],[903,1192]]},
+    {"id":"pinewater","name":"Pinewater Road","from":"beacon","to":"mill","width":14,"surface":"asphalt","points":[[460,1028],[541,1128],[635,1060],[714,1020],[818,1006]],"bridge":[0.58,0.78],"deck":"wood"},
+    {"id":"apple","name":"Apple Run","from":"mill","to":"orchard","width":15,"surface":"gravel","points":[[1052,1079],[1170,1177],[1173,1312],[1275,1403]]},
+    {"id":"west","name":"West Climb","from":"beacon","to":"treeline","width":14,"surface":"dirt","points":[[410,876],[525,801],[480,703],[524,625]]},
+    {"id":"switchback","name":"Switchback","from":"treeline","to":"mill","width":14,"surface":"asphalt","points":[[625,708],[787,765],[892,720],[931,816],[846,902]]},
+    {"id":"ridgeRoad","name":"Ridge Road","from":"mill","to":"ridge","width":14,"surface":"asphalt","points":[[1020,922],[1105,829],[1280,862]]},
+    {"id":"amber","name":"Amber Coast","from":"orchard","to":"ridge","width":15,"surface":"gravel","points":[[1510,1350],[1650,1260],[1590,1120],[1660,952],[1530,863]]},
+    {"id":"lower","name":"Lower Pass","from":"treeline","to":"ridge","width":15,"surface":"asphalt","points":[[785,606],[908,543],[1035,659],[1203,662],[1320,688]],"tunnel":[0.29,0.48]},
+    {"id":"north","name":"North Ascent","from":"treeline","to":"summit","width":15,"surface":"snow","points":[[587,496],[677,411],[845,480],[880,393],[791,322],[900,252]],"patches":[[0.78,0.88,"ice"]]},
+    {"id":"shelf","name":"Snow Shelf","from":"summit","to":"ridge","width":15,"surface":"snow","points":[[1195,219],[1325,310],[1428,435],[1336,548],[1388,648]],"patches":[[0.14,0.25,"ice"]]}
+  ],
+  "spawns":[{"road":"millLane","station":43,"lane":-2.6},{"road":"millLane","station":43,"lane":2.6}],
+  "landmarks":[
+    ["lighthouse",235,1065,30],["lighthouse",614,1531,22],["flag",697,1466,7],
+    ["dock",694,1594,22],["sail",696,1603,14],["sail",636,1658,20],["sail",900,1770,15],
+    ["village",633,1461,9],["village",805,1490,8],["village",442,1049,8],
+    ["house0",464,816,9],["house2",752,969,8],["house1",951,1083,12],
+    ["barn",1411,1370,15],["barn",1550,1160,14],["village",1330,1480,9],
+    ["house0",1140,1237,9],["house1",577,589,8],["flag",1044,222,10],["crag",1009,287,16],
+    ["house2",1466,735,10],["crag",1344,419,19],["crag",973,379,24]
+  ],
+  "routes":[
+    {"key":"beaconLoop","nodes":["harbour","beacon","mill","harbour"],"laps":3,"difficulty":"easy"},
+    {"key":"orchardRun","nodes":["harbour","orchard","mill","harbour"],"laps":3,"difficulty":"easy"},
+    {"key":"timberLine","nodes":["mill","beacon","treeline","mill"],"laps":3,"difficulty":"medium"},
+    {"key":"amberBend","nodes":["orchard","ridge","mill","orchard"],"laps":2,"difficulty":"medium"},
+    {"key":"snowCrown","nodes":["treeline","ridge","summit","treeline"],"laps":2,"difficulty":"hard"},
+    {"key":"seaSky","nodes":["harbour","mill","treeline","summit"],"laps":1,"difficulty":"hard"},
+    {"key":"islandTour","nodes":["harbour","beacon","treeline","summit","ridge","orchard","harbour"],"laps":1,"difficulty":"hard"}
+  ]
+}

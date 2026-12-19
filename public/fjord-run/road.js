@@ -27,6 +27,18 @@ export class Progress {
     this.safe={station,pose:line(station,lane)};
     this.distance=station;
   }
+  recovery(vacant) {
+    const {station,pose}=this.safe;
+    if(vacant(pose))return pose;
+    for(let back=0;back<=32;back+=4) {
+      const clear=[-4,0,4].map(x=>line(station-back,x)).find(vacant);
+      if(clear)return clear;
+    }
+    throw Error('No clear recovery lane');
+  }
+  relocate(pos) {
+    this.station=project(pos).s;
+  }
   update(pos) {
     const {s,x,height}=project(pos);
     const delta=wrap(s-this.station+total/2,total)-total/2;

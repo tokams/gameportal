@@ -135,13 +135,13 @@ export class Voice {
     }
     this.grant(link.room,c,now);
   }
-  sync(displays:Display[],members:Member[],now:number){
+  sync(displays:Display[],members:Member[],now:number,maySpeak:(id:string)=>boolean=()=>true){
     const online=displays.filter(d=>d.peer);
     const enabled=this.media.online && online.length>1;
     const wanted=new Map<Peer,number[]>();
     for(const d of online) wanted.set(d.peer!,enabled?online.filter(o=>o!==d &&
       members.some(m=>m.room===o && m.peer)).map(o=>o.number):[]);
-    for(const m of members) if(m.peer) wanted.set(m.peer,enabled && online.includes(m.room)?[m.room.number]:[]);
+    for(const m of members) if(m.peer) wanted.set(m.peer,enabled && maySpeak(m.player.id) && online.includes(m.room)?[m.room.number]:[]);
     for(const peer of this.previous.keys()) if(!wanted.has(peer)) this.previous.delete(peer);
     for(const l of this.links.values()) if(!wanted.get(l.peer)?.includes(l.room)) this.drop(l);
     for(const [room,c] of this.channels){
@@ -167,7 +167,7 @@ export class Voice {
         return {id:l.id,room,speaker:owner(c?.held??c?.selected),selected:owner(c?.selected),
           press:c?.held?.link===l?c.held.press:undefined,ack:l.last};
       });
-      const packet={type:'voiceState',speakers:self?undefined:speakers,multiple:displays.length>1,enabled,rooms:online.map(d=>d.number),routes,self:self?.player.id};
+      const packet={type:'voiceState',speakers:self?undefined:speakers,multiple:displays.length>1,listenOnly:!!self && !maySpeak(self.player.id),enabled,rooms:online.map(d=>d.number),routes,self:self?.player.id};
       const state=JSON.stringify(packet);
       if(state!==this.previous.get(peer)){
         if(displays.length>1 || this.previous.has(peer)) peer.send({...packet,revision:++this.revision});

@@ -2,9 +2,27 @@
 
 Use [the local links and controls](../README.md#race--wyścigi-on-dev-and-loopback) or [the existing Dev wrapper](runbooks/releases.md#fjord-run-on-dev) after a dev release. The game ID and ICU namespace are `race`. The original path and circuit name are independent of the display title. English and Polish strings live in `server/locales/race.*.json`.
 
-## Play on this PC
+## Open world
 
-Run `npm.cmd run local`. From the [empty shelf](http://127.0.0.1:8080/), select **Race / Wyścigi** and press **OK** once the reference loads. Choose **Quick race** or **200 m sprint**. The same actions are available below the benchmark entries in the playground menu. Direct links open equipment selection. The server listens on this computer alone. For a local TV playtest, display the PC on the TV and use the PC keyboard. The Dev wrapper continues to load the hosted version.
+See [Solvik](solvik.md) for the local map, seven racing itineraries, Free Roam controls, world editor and desktop measurements. [ADR 0008](adr/0008-race-worlds.md) describes the shared terrain and simulation.
+
+## Shared racing
+
+Use `npm.cmd run local` on Windows and open [Gameportal](http://127.0.0.1:8080/). The server binds to 127.0.0.1. Test TVs in separate browser windows and use a separate browser profile or context for each controller to give it independent storage. Keep the controller windows visible. A physical phone cannot reach the computer through its own loopback address. Hosted sites and the Android TV wrapper require a separate release.
+
+1. Join through the existing invitation or enter the code at [/join](http://127.0.0.1:8080/join). Other displays can pair with **TVs**. Select **Race** from the carousel before or after pairing. Each display can set its location with **Name this TV**.
+2. Move through settings with Up and Down. Left, Right and OK change the focused setting. **Circuit Race** offers six loops and one to five laps. **Point to point** uses Sea to Sky. **Free Roam** opens the entire island without laps, checkpoints or bots. Rain reduces traction and braking. Disable collisions to pass through other karts while retaining terrain and barrier contacts.
+3. Choose up to two drivers on each TV. The first two connected players take the seats initially. The host can select a name to release a seat before assigning it to someone else. Phones can also give up or claim an available seat. Extra players spectate. Fill with bots brings a race to eight karts. The room holds up to eight human members including spectators.
+4. On a phone, choose equipment or accept the defaults and press **Ready**. Changing equipment clears readiness. The browser remembers the build and control preferences locally. The garage displays speed in km/h and relative acceleration, handling and grip ratings. Each TV updates as players customize. Press **Start race** on the host. The grid is locked until the event ends.
+5. After the flyover each TV shows the countdown. Drag the steering control or hold a side. Release to center. In Manual hold Gas to accelerate. Brake, release and press again while stopped for reverse. **Recover** returns to a clear lane. The host can press Back to pause and confirm returning to setup, including from Free Roam.
+6. Finished drivers can cycle through active karts on their phone. Their local camera follows the target while the other pane continues independently. On a linked deployment with the Gameportal media service, spectators and finishers can speak. Active drivers hear the other rooms on the TV and cannot transmit. Loopback has no authenticated media forwarder.
+7. After all human drivers finish, bots have up to 30 seconds to finish. The host can choose **Rematch** with the locked setup, **Next track** to reopen route selection or **Return to lobby** for customization. The room stays connected.
+
+See [ADR 0009](adr/0009-race-rooms.md) for timing and recovery. Run `npm.cmd run test:race` and `node --test tests/race-room-browser.mjs` for the local contract checks.
+
+## Standalone tools on this PC
+
+Run `npm.cmd run local`. Open [the reference](http://127.0.0.1:8080/fjord-run/) directly and press **OK** once it loads. Choose **Quick race** or **200 m sprint**. The same actions are available below the benchmark entries in the playground menu. Direct links open equipment selection. The server listens on this computer alone. For a local TV playtest, display the PC on the TV and use the PC keyboard. The Dev wrapper continues to load the hosted version.
 
 | Action | P1 | P2 |
 | --- | --- | --- |
