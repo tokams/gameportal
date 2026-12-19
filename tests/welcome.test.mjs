@@ -69,11 +69,11 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.shared[lang].join);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   for(const script of ['app','display','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
-    'portal-host','portal-worker','portal-active','portal-orbit','draw','reactor','rush'])
+    'portal-host','portal-current','portal-worker','portal-active','portal-orbit','portal-spiral','portal-paths',
+    'draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
   await get('/rush.png',200,'image/png');
   await get('/rush.css',200,'text/css');
-  await get('/portal-current.webp',200,'image/webp');
   for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
   const plate=await get('/plate.gz',200,'application/gzip');
   assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));
@@ -94,8 +94,9 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.ok(css.length > 0);
   for (const [, path] of (html + css).matchAll(/(?:src=|url\()"([^"]+)"/g)) {
     if (path.endsWith('.js')) continue;
-    assert.match(path, /^\/[\w.-]+\.(png|svg)$/);
-    const image = await get(path, 200, path.endsWith('.svg') ? 'image/svg+xml' : 'image/png');
+    assert.match(path, /^\/[\w.-]+\.(png|svg|webp)$/);
+    const type = path.endsWith('.svg') ? 'image/svg+xml' : 'image/'+path.split('.').at(-1);
+    const image = await get(path, 200, type);
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(new URL('../public' + path, import.meta.url)));
   }
   await get('/missing.css', 404);
