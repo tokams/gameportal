@@ -144,7 +144,7 @@ for(const locale of ['pl','en'] as const) test('Classic on two linked TVs and ei
     action.parse({type:'game',match:matchId,input:{type:'roundReady',round:1,ready:true}}),143011);
   assert.equal(tv.view().awards,undefined);
   assert.equal(tv.view().phase,'finale');
-  room.tick(263011);
+  room.tick(443011);
   assert.deepEqual(tv.view().ranking.map((r:{rank:number})=>r.rank),[1,2,3,3,3,3,3,8]);
 });
 

@@ -16,7 +16,7 @@ export function review({screen,t,avatar,send,icon,header,saveTime,cue},initial,l
       <h2 class="word"></h2>
       ${a.answer?'<p>'+label('typedHeading')+' · <span class="typed"></span></p>':''}
       ${example?'<p>'+label('example')+' · <strong class="example"></strong></p>':''}
-      <div class="breakdown ${a.reason}">${label(a.reason==='duplicate'?'sharedAnswer':a.reason)} <strong>+${a.base}</strong></div>
+      <div class="breakdown ${a.reason}">${icon(a.reason)}${label(a.reason==='duplicate'?'sharedAnswer':a.reason)} <strong>+${a.base}</strong></div>
       ${a.bonus?'<div class="breakdown gold">'+icon('bolt')+label('firstCorrect')+' · '+saveTime(a.elapsed)+'<strong>+'+a.bonus+'</strong></div>':''}
       <div class="sums"><div>${label('earnedThisRound')}<b>+${a.points}</b></div>
         <div>${label('runningTotal')}<strong>${a.score}</strong></div></div>

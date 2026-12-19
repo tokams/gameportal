@@ -7,7 +7,7 @@ import {games} from '../server/registry.ts';
 import {example,fixture,first,names} from './finale-fixture.ts';
 import {attach,observePage} from './tv-pairing.mjs';
 
-test('Polish eight-seat ceremony across two TVs with personal stats and a remote replay', {timeout:280000},async t=>{
+test('Polish eight-seat ceremony across two TVs with personal stats and a remote replay', {timeout:400000},async t=>{
   const origin='http://127.0.0.1:18119';
   const server=createPortal(origin,'finale',games.map(g=>g.id===fixture.id?fixture:g)).listen(18119,'127.0.0.1');
   t.after(()=>server.close());
@@ -67,7 +67,23 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
     await Promise.all(phones.map(p=>p.locator('.vote').tap()));
     if(i<4)await tv.waitForSelector('.rush[data-phase=countdown]');
   }
-  const beat=(id,p=tv)=>p.locator('.finale[data-beat='+id+']').waitFor({timeout:70000});
+  const beat=(id,p=tv)=>p.locator('.finale[data-beat='+id+']').waitFor({timeout:125000});
+  await beat('stats');
+  assert.equal(await tv.locator('.profiles article').count(),2);
+  assert.equal(await tv.locator('.counter,.ledger,.prize,.crown').count(),0);
+  assert.equal(await phones[0].locator('.player-stats').count(),1);
+  await tv.waitForTimeout(3700);
+  await shot(tv,'stats');
+  await tv.waitForSelector('[data-award=twins]',{timeout:40000});
+  const twinsArt=await tv.locator('[data-award=twins] .rush-icon path').first().getAttribute('d');
+  assert.equal(await tv.locator('.prize').count(),0);
+  await guest.reload();
+  await guest.waitForSelector('[data-award=twins]');
+  await tv.waitForTimeout(1250);
+  await shot(tv,'twins');
+  await beat('collection');
+  await tv.waitForTimeout(3550);
+  await shot(tv,'collection');
   await beat('count');
   for(const p of [tv,guest,...phones]) {
     assert.equal(await p.locator('.finale .portrait').count(),0);
@@ -82,7 +98,7 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   await tv.waitForTimeout(2500);
   await shot(tv,'curtain');
   await beat('reveal');
-  await tv.waitForTimeout(550);
+  await tv.waitForTimeout(390);
   await shot(tv,'opening');
   await tv.locator('[data-beat=reveal][data-rank="1"]').waitFor({timeout:65000});
   await tv.waitForTimeout(1950);
@@ -92,12 +108,6 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   assert.equal(await tv.locator('.lower-places>div').count(),5);
   await tv.waitForTimeout(900);
   await shot(tv,'provisional');
-  await tv.waitForSelector('[data-award=twins]');
-  const twinsArt=await tv.locator('[data-award=twins] .rush-icon path').first().getAttribute('d');
-  await guest.reload();
-  await guest.waitForSelector('[data-award=twins]');
-  await tv.waitForTimeout(1250);
-  await shot(tv,'twins');
   await beat('breakdown');
   const twinsBonuses=tv.locator('.ledger .earned path').filter({visible:true});
   assert.equal(await twinsBonuses.evaluateAll((paths,d)=>paths.filter(p=>p.getAttribute('d')===d).length,twinsArt),2);
@@ -105,6 +115,12 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   await shot(tv,'bonuses');
   await beat('move');
   await guest.reload();
+  await beat('change');
+  await tv.waitForTimeout(2200);
+  await shot(tv,'crossing');
+  await tv.waitForTimeout(2200);
+  await shot(tv,'changed');
+  assert.equal(await tv.locator('.revised .level-1 strong').innerText(),'Ola');
   await beat('final');
   await beat('final',guest);
   await tv.waitForTimeout(1200);

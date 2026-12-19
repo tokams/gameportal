@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Category Rush draws a fresh random category and playable letter for each round. The ceremony opens with player statistics and earned awards, then reveals the scores, adds prize points and animates the final podium.
+
 - Category Rush now reveals each place behind theatre curtains. Avatars take the spotlight for 3.1–4.5 seconds before settling into the scoreboard. All 56 distinctions and 20 categories have individual icons on TV and phone.
 
 - Category Rush now ends with a synchronized podium reveal, match awards, bonus breakdown and final standings. The host can skip the show and browse every award with the remote. Phones show personal statistics and partners. Classic and Rush keep their existing round scores.

@@ -10,7 +10,7 @@
   background:radial-gradient(ellipse at 50% 32%,#63349bbd,#160e42ed 57%,#080623),url('/world.png') center/cover;
   border-radius:3cqh;font-size:min(2.95cqh,1.72cqw);font-variant-numeric:tabular-nums;
 }
-.finale:is([data-beat=count],[data-beat=reveal],[data-beat=intro]) {--deck:66%;--wing:15%}
+.finale:is([data-beat=count],[data-beat=reveal]) {--deck:66%;--wing:15%}
 .finale .outgoing {position:absolute;inset:0;z-index:6}
 .finale .show-title {
   position:relative;z-index:5;max-width:43cqw;line-height:1.05;color:#fff5db;
@@ -112,12 +112,12 @@
 .placing .honouree .portrait {width:3em}
 .placing .step:not([data-size="1"]) .portrait {width:1.9em}
 .placing .step:not([data-size="1"]) .honouree {gap:0;font-size:.78em}
-[data-beat=podium] .rank-portal {height:32%;padding-top:11cqh}
-[data-beat=podium] .match-letters {display:flex;align-items:center;gap:1em}
-[data-beat=podium] .podium {bottom:10%;width:56%;left:7%;height:51%;font-size:1.2em}
-[data-beat=podium] .lower-places {width:26%;right:8%;bottom:12%;height:48%;grid-template:repeat(5,1fr)/minmax(0,1fr)}
-[data-beat=podium] .honouree .portrait {width:5em}
-[data-beat=podium] .step:not([data-size="1"]) .portrait {width:3.4em}
+:is([data-beat=podium],[data-beat=change]) .rank-portal {height:32%;padding-top:11cqh}
+:is([data-beat=podium],[data-beat=change]) .match-letters {display:flex;align-items:center;gap:1em}
+:is([data-beat=podium],[data-beat=change]) .podium {bottom:10%;width:56%;left:7%;height:51%;font-size:1.2em}
+:is([data-beat=podium],[data-beat=change]) .lower-places {width:26%;right:8%;bottom:12%;height:48%;grid-template:repeat(5,1fr)/minmax(0,1fr)}
+:is([data-beat=podium],[data-beat=change]) .honouree .portrait {width:5em}
+:is([data-beat=podium],[data-beat=change]) .step:not([data-size="1"]) .portrait {width:3.4em}
 .podium {display:flex;gap:.5em;align-items:end;justify-content:center;position:relative}
 .step {display:flex;flex-direction:column;justify-content:end;align-items:center;width:32%;height:100%;gap:.4em;--medal:#c8d8f5;--rise:28%}
 .level-1 {--medal:#ffdb61;--rise:41%}
@@ -142,6 +142,45 @@
 .step:not([data-size="1"]) .portrait {width:3.2em}
 .step:is([data-size="5"],[data-size="6"],[data-size="7"],[data-size="8"]) .honouree {width:24%;font-size:.72em}
 .occupants .crown {position:absolute;top:-1.15em;width:2.1em;height:1.55em;color:var(--gold);filter:drop-shadow(0 2px #ac5c24)}
+.profiles,.collection,.decisions,.decisions>div,.page-count {display:flex;justify-content:center;align-items:center}
+.profiles,.collection {width:85%;gap:2cqw;margin-bottom:5cqh}
+.profiles article,.collection article {
+  background:linear-gradient(160deg,#502664f5,#241547 58%,#1b1239);
+  border:.12em solid var(--trim);border-radius:1.1em;position:relative;
+  box-shadow:0 .34em .7em #1206237a,inset 0 0 0 .22em #2a123d,inset 0 0 0 .26em #ae6773;
+  display:flex;flex-direction:column;align-items:center;gap:1.5cqh;justify-content:center;
+  min-width:0;padding:3cqh 1.3cqw 3.5cqh;width:46%;
+}
+.profiles h2,.collection h2 {color:#fff3d1;line-height:1.08;max-width:100%;overflow-wrap:anywhere;text-shadow:0 .09em #783766}
+.profiles h2 {font-size:1.67em}
+.profiles .cameo {font-size:16cqh}
+.metrics {width:98%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
+.metrics>div {display:flex;gap:.45em;align-items:center;text-align:left;background:#110b2b99;border-radius:.52em;padding:.48em .7em;font-size:.93em}
+.metrics>div:only-child {grid-column:1/-1;justify-content:center;font-size:1.25em}
+.metrics b {font:1.54em RushTitle;color:var(--aqua);margin-left:auto}
+.metrics svg,.decisions svg {color:var(--trim)}
+.profiles small {color:var(--trim);text-transform:uppercase;letter-spacing:.07em}
+.matches,.matches>span {display:flex;align-items:center;justify-content:center;gap:.35em;flex-wrap:wrap}
+.matches>span {padding:.08em .4em;border:1px solid #8962a6;border-radius:2em;background:#352254;font-size:.86em}
+.matches .portrait {width:1.95em}
+.page-count {position:absolute;bottom:8.5cqh;padding:.18em 1.16em;background:#201537;border-radius:2em;color:#ffeda2}
+.collection {gap:1.3cqw;align-items:stretch}
+.collection article {padding-inline:1em;width:31%;min-height:54cqh;gap:2cqh}
+.collection .crest {font-size:13cqh}
+.collection h2 {font-size:1.35em;text-wrap:balance}
+.collection .recipients {justify-content:center;gap:.25em;margin:0}
+.collection .portrait {width:2.55em}
+.collection .recipients:has(>:nth-child(5)) .portrait {width:1.43em}
+.collection article>strong,.collection .proof {font-size:1em;overflow-wrap:anywhere;max-width:100%;line-height:1.18}
+.collection article>strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.collection .proof {font-size:.94em;text-wrap:balance}
+.collection .proof small {display:none}
+.decisions {position:absolute;top:17%;gap:1.4em;width:76%;flex-wrap:wrap}
+.decisions>div {background:#2d1948;border:1px solid var(--trim);border-radius:.85em;padding:.38em .78em;gap:.4em}
+.decisions .portrait {width:1.8em}
+.revised .portrait {position:relative;z-index:1}
+[data-beat=change] .placing:not(:has(.lower-places>div)) .podium,
+[data-beat=podium] .placing:not(:has(.lower-places>div)) .podium {width:72%;left:14%}
 .finale .interlude {grid-row:1/-1;gap:.35em;color:var(--gold);font-size:8cqh}
 .feature {align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqh;width:85%;padding-bottom:5cqh}
 .citation {display:flex;align-items:center;justify-content:center;gap:1.2em}
@@ -155,7 +194,6 @@
 .spot-portraits strong {background:#25113ad9;padding:.1em .6em;border-radius:.36em;border-bottom:.09em solid #ffdc88}
 .spot-portraits.many>div {font-size:1em}
 .spot-portraits.many .portrait {width:min(11cqh,8cqw)}
-.spot-portraits .prize {position:absolute;top:0;right:-1.35em;transform:rotate(10deg);font-size:.82em}
 .paired .spot-portraits {gap:7cqw}
 .spot-portraits.many {gap:1cqw}
 .proof {font-size:1.32em;color:var(--aqua);max-width:100%;overflow-wrap:anywhere;text-shadow:0 .09em .12em #1f0823}
@@ -235,6 +273,16 @@
 .pocket .seal {font-size:2.1em}
 .pocket .personal-show p {margin:1em auto}
 @media (prefers-reduced-motion:no-preference) {
+  .profiles article,.collection article,.metrics>div,.matches,.decisions>div {animation:rise-up .84s ease-out calc(var(--seek) + var(--wait,0s)) both}
+  .profiles article:nth-child(2) {--wait:.38s}
+  .collection article:nth-child(2) {--wait:1.2s}
+  .collection article:nth-child(3) {--wait:2.4s}
+  .metrics>div {--wait:.82s}
+  .metrics>div:nth-child(2) {--wait:1.28s}
+  .metrics>div:nth-child(3) {--wait:1.74s}
+  .metrics>div:nth-child(4) {--wait:2.2s}
+  .matches {--wait:2.65s}
+  .decisions>div {--wait:3.2s}
   .scenery i {animation:twinkle 1.6s ease-in-out calc(var(--n)*-.27s) infinite alternate}
   .drapes i:before {animation:open-stage 1.58s cubic-bezier(.55,0,.25,1) var(--seek) both}
   [data-rank="1"] .drapes i:before {animation-duration:1.98s}
@@ -246,7 +294,6 @@
   .victory .crown {animation-delay:.75s}
   .feature h2 {animation:rise-up .78s ease-out calc(.18s + var(--seek)) both}
   .spot-portraits>div {animation:rise-up .88s ease-out calc(.4s + var(--seek)) both}
-  .spot-portraits .prize {animation:rush-pop .65s ease-out calc(1s + var(--seek)) backwards}
   .paired .spot-portraits>div:first-child {animation:rush-slide 1.18s ease-out var(--seek) both;--from:-28cqw}
   .paired .spot-portraits>div:nth-child(2) {animation:rush-slide 1.18s ease-out var(--seek) both;--from:28cqw}
 }

@@ -12,7 +12,7 @@ Type a guess in the field on your phone. With hints each letter fills one slot. 
 
 Choose **Don’t Press It!** for exactly two people. In this untimed practice round, read the instruction on your phone aloud. Operate your own control according to the other player's instruction. Either repair can happen first. The game pauses if either phone disconnects and returns to the lobby after 60 seconds without a return.
 
-Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. Set the mode, spelling tolerance and categories on the host TV. After the three-second countdown, enter an answer for the category and initial on your phone. Tap **Send** or press Enter.
+Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. Set the mode, spelling tolerance and categories on the host TV. Each round draws a random category and a random playable letter for it. Categories can return before you have seen them all. The game avoids back-to-back repeats when possible and uses every eligible pair before reusing one. After the three-second countdown, enter an answer on your phone. Tap **Send** or press Enter.
 
 - **Rush** starts at 30 seconds. A miss is private and you can retry. The first correct answer earns one point and ends the round. Choose 15, 30 or 45 seconds.
 - **Classic** starts at 10 seconds and also offers 15, 30 or 45. TVs show who has sent an answer. Blue lightning marks a first save in the opening two seconds. Answers stay private until time runs out. Tap **Edit answer** to revise your last save. Sending an empty field clears it.
@@ -22,7 +22,9 @@ In both modes, read the results at your own pace. Tap **Ready** on your phone or
 
 ### Match finale
 
-After the final Ready, TVs count up each score before the curtains open, from last place to first. Tied players step into the spotlight together. Watch for up to six highlights, then match the icons on the bonus tiles to the awards. The crown goes to everyone tied for first with a positive score after bonuses. Only the host can skip the ceremony. Skipping keeps the same results.
+After the final Ready, TVs introduce the players two at a time with their match stats. The show presents the earned awards before revealing scores. Each score counts up behind closed curtains, from last place to first. Tied players take the spotlight together.
+
+The icons on the bonus tiles match the awards. Watch the extra points count up and the players move to their final podium positions. Biggest Climb and By a Whisker appear here if earned. Everyone tied for first with a positive score gets a crown. Only the host can skip the ceremony. Skipping keeps the same results.
 
 Use **Standings**, **Awards** and **Match stats** on the TV. Scroll through the list with Up and Down. On your phone you can check your own awards and matching partners independently. Final scores stay open until the host chooses Replay, Lobby or Games.
 

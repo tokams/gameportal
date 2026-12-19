@@ -116,22 +116,21 @@ export function match(prompt:Prompt,text:string,mode:Spelling):Verdict {
   return {...base,decision:'fuzzy',distance:closest,answer:best.display,group:best.group};
 }
 
-export function drawRounds(prompts:Prompt[],rounds:number) {
+export function drawRounds(prompts:Prompt[],rounds:number,choose:(limit:number)=>number=randomInt) {
   if(!prompts.length) throw Error('No eligible prompts');
-  const deck:Prompt[]=[],used=new Set<string>();
-  const pool:Prompt[]=[];
+  const deck:Prompt[]=[],pool:Prompt[]=[];
   while(deck.length<rounds) {
-    if(!pool.length) {pool.push(...prompts);used.clear();}
+    if(!pool.length) pool.push(...prompts);
     const previous=deck.at(-1);
-    const categories=[...new Set(pool.map(p=>p.category))];
-    if(categories.every(c=>used.has(c))) used.clear();
-    const available=categories.filter(c=>!used.has(c));
-    const choices=available.length>1?available.filter(c=>c!==previous?.category):available;
-    const category=choices[randomInt(choices.length)];
-    const letters=pool.filter(p=>p.category===category);
-    const fresh=letters.length>1?letters.filter(p=>p.letter!==previous?.letter):letters;
-    const prompt=fresh[randomInt(fresh.length)];
-    used.add(category);
+    // Give small categories the same chance as large ones. Sample only published pairs.
+    const differentCategory=pool.filter(p=>p.category!==previous?.category);
+    const available=differentCategory.length?differentCategory:pool;
+    const differentLetter=available.filter(p=>p.letter!==previous?.letter);
+    const choices=differentLetter.length?differentLetter:available;
+    const categories=[...new Set(choices.map(p=>p.category))];
+    const category=categories[choose(categories.length)];
+    const letters=choices.filter(p=>p.category===category);
+    const prompt=letters[choose(letters.length)];
     deck.push(prompt);
     pool.splice(pool.indexOf(prompt),1);
   }

@@ -35,9 +35,7 @@ test('only playable localized prompts and valid settings can be drawn',()=>{
     assert.equal(rush.settings.safeParse({...rush.defaults,...settings}).success,false);
   for(const locale of ['en','pl'] as const) {
     const deck=drawRounds(prompts[locale],24);
-    for(const start of [0,7,14]) {
-      assert.equal(new Set(deck.slice(start,start+7).map(p=>p.category)).size,7);
-    }
+    assert.equal(new Set(deck).size,24);
     for(let i=1;i<deck.length;i++) {
       assert.notEqual(deck[i].category,deck[i-1].category);
       assert.notEqual(deck[i].letter,deck[i-1].letter);
@@ -99,6 +97,20 @@ test('the first valid submission wins once, even when eight phones answer simult
     assert.equal(tv.view().answer,correct);
     assert.deepEqual(tv.view().ranking.map((p:{score:number})=>p.score),[1,0,0,0,0,0,0,0]);
   }
+});
+
+test('each round draws category and letter independently of a fixed category cycle',()=>{
+  const pool=prompts.en.filter(p=>['city','country','animal'].includes(p.category)).filter(p=>p.letter==='A'||p.letter==='B'||p.letter==='C');
+  const choices:number[]=[];
+  const deck=drawRounds(pool,3,n=>{choices.push(n);return 0});
+  assert.deepEqual(choices,[3,3,2,2,2,1]);
+  assert.equal(deck[0].category,deck[2].category);
+  assert.deepEqual(deck.map(p=>p.letter),['A','B','C']);
+  const sparse=[deck[0],deck[1],deck[2]];
+  const drawn=drawRounds(sparse,4,n=>n-1);
+  assert.equal(new Set(drawn.slice(0,3)).size,3);
+  assert.equal(drawn[3].category,deck[1].category);
+  assert.ok(drawn.every((p,i)=>p.letter!==drawn[i-1]?.letter));
 });
 
 test('no repeated draws, late submissions score zero, tied ranks and replay isolation',()=>{

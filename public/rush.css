@@ -317,7 +317,8 @@
 .receipt p {font-size:.89em;font-weight:600}
 .breakdown {display:flex;align-items:center;gap:.35em;color:var(--tone);padding-top:.8em;border-top:1px solid #ffffff29}
 .breakdown strong {margin-left:auto;font:400 1.2em RushTitle}
-.breakdown svg {fill:currentColor;width:1.05em}
+.breakdown svg {width:1.05em}
+.breakdown.gold svg {fill:currentColor}
 .sums {display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ffffff29;padding-top:.8em}
 .sums div+div {border-left:1px solid #ffffff29}
 .sums b,.sums strong {display:block;font:400 1.75em RushTitle;margin-top:.15em}

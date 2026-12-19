@@ -55,7 +55,7 @@ function play() {
 test('Five Polish rounds keep every original point, reveal low to high and crown Ola by one',()=>{
   const {tv,phones,rows,tick,room,now,send,match}=play();
   assert.deepEqual(rows,[[5,5,10,12],[5,12,5,10],[12,0,10,10],[7,5,10,10],[12,10,0,0]]);
-  const order=[],scenes:string[]=[];
+  const order=[],scenes:string[]=[],pages:string[]=[],stats:string[]=[],beats:string[]=[];
   assert.equal(tv.view().beat,'intro');
   for(const type of ['games','lobby','start','requestExit'])send(tv,type,{},now());
   assert.equal(tv.view().beat,'intro');
@@ -63,8 +63,23 @@ test('Five Polish rounds keep every original point, reveal low to high and crown
   while(tv.view().phase==='finale') {
     const v=tv.view();
     assert.equal(v.revision,++rev);
-    assert.ok(rev<32);
-    assert.equal(v.ranking!==undefined,v.beat==='move');
+    beats.push(v.beat);
+    assert.ok(rev<60);
+    assert.equal(v.ranking!==undefined,v.beat==='move'||v.beat==='change');
+    if(['stats','award','collection'].includes(v.beat)) {
+      assert.equal(v.revealed,undefined);
+      assert.equal(v.breakdown,undefined);
+      assert.equal(phones.some(p=>p.view().spot),false);
+      for(const p of phones) assert.ok(p.view().stats?.every((s:{id:string})=>s.id===p.view().self)??true);
+      for(const a of v.collection??(v.award?[v.award]:[])) assert.equal('points' in a,false);
+    }
+    if(v.beat==='stats') stats.push(...v.stats.map((s:{id:string})=>s.id));
+    if(v.beat==='collection') pages.push(...v.collection.map((a:{key:string})=>a.key));
+    if(v.beat==='change') {
+      assert.deepEqual(v.before.map((p:{score:number})=>p.score),[42,41,35,32]);
+      assert.deepEqual(v.ranking.map((p:{score:number})=>p.score),[46,45,35,33]);
+      pages.push(...v.decisions.map((a:{key:string})=>a.key));
+    }
     if(v.beat==='count') {
       assert.equal(v.roster.length,order.length);
       assert.ok(v.revealed.every((p:{rank:number})=>p.rank>v.rank));
@@ -94,6 +109,11 @@ test('Five Polish rounds keep every original point, reveal low to high and crown
   assert.ok(scenes.length<=6);
   for(const k of ['uniqueWords','firsts','hot'])assert.ok(scenes.includes(k));
   const final=tv.view();
+  assert.deepEqual(stats,final.stats.map((s:{id:string})=>s.id));
+  assert.deepEqual([...scenes,...pages].sort(),final.awards.map((a:{key:string})=>a.key).sort());
+  assert.ok(beats.lastIndexOf('stats')<beats.indexOf('award'));
+  assert.ok(beats.lastIndexOf('collection')<beats.indexOf('count'));
+  assert.deepEqual(beats.slice(-5),['podium','breakdown','add','move','change']);
   assert.deepEqual(final.ranking.map((p:any)=>[p.before,p.bonus,p.score,p.rank,p.movement]),
     [[41,5,46,1,1],[42,3,45,2,-1],[35,0,35,3,0],[32,1,33,4,0]]);
   assert.deepEqual(final.ranking[0].bonuses.map((b:{key:string})=>b.key).sort(),['firsts','hot','twins']);
@@ -110,10 +130,10 @@ test('Five Polish rounds keep every original point, reveal low to high and crown
 test('Losing the display pauses the same beat and only the host can skip to the frozen scores',()=>{
   const {tv,room,command,phones,send,match,now,tick}=play();
   tick(finaleRules.timing.intro+250);
-  assert.equal(tv.view().beat,'count');
+  assert.equal(tv.view().beat,'stats');
   const view=tv.view();
   send(phones[0],'displayGame',{match,input:{type:'skipFinale'}},now());
-  assert.equal(tv.view().beat,'count');
+  assert.equal(tv.view().beat,'stats');
   room.disconnect(tv.peer,now());
   tick(12000);
   const back=inbox();
@@ -183,8 +203,14 @@ test('A fourth-place speed and streak leader can join the podium without breakin
 test('A single-round eight-way tie counts once and scenes stop before the unchanged final result',()=>{
   const result=settle(seats(8),[round(Array(8).fill(5))],'classic');
   const f=new Finale(result,0,'test',['L']);
-  const start=finaleRules.timing.intro;
-  f.advance(start);
+  let start=0;
+  while(!f.finished) {
+    const beat=f.view(start);
+    assert.ok('beat' in beat);
+    if(beat.beat==='count') break;
+    start+=beat.duration;
+    f.advance(start);
+  }
   const count=f.view(start);
   assert.ok('target' in count && count.target===5);
   assert.deepEqual(count.roster,[]);
@@ -194,7 +220,7 @@ test('A single-round eight-way tie counts once and scenes stop before the unchan
   const landing=f.view(reveal);
   assert.ok('revealed' in landing && landing.revealed.length===8);
   assert.ok(landing.duration>=4000);
-  assert.equal(f.advance(90000),true);
+  assert.equal(f.advance(start+90000),true);
   assert.ok(f.finished);
   assert.equal(result.standings.every(p=>p.bonus===0),true);
   for(const labels of Object.values(catalog('rush'))) {

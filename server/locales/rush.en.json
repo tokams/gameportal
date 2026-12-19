@@ -112,6 +112,8 @@
   "noPrizes": "One round · No match bonuses",
   "classicShort": "Shared 5 · Unique 10 · Only correct 15 · First correct +2",
   "beforeBonus": "Before bonuses",
+  "podiumChange": "Final podium",
+  "prize": "Prize",
   "highlights": "Match highlights",
   "ceremony": "Match finale",
   "skip": "Skip ceremony",

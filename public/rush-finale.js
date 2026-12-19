@@ -58,12 +58,47 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
     }).join('')}</div>`;
   }
 
+
+  const pageCount=()=>v.pages>1?`<div class="page-count">${v.pageNumber} / ${v.pages}</div>`:'';
+  function metrics(s) {
+    return v.settings.mode==='rush'?[['wins',s.success,icon('trophy')]]:[
+      ['success',s.success,awardIcon('perfect')],['firstLabel',s.firsts,awardIcon('firsts')],
+      ['unique',s.unique,awardIcon('uniqueWords')],['soleLabel',s.sole,awardIcon('lone')]];
+  }
+  function profiles() {
+    return heading(label('matchStats'))+`<div class="profiles">${v.stats.map(s=>`<article>
+      <div class="cameo">${face(s.id)}</div><h2>${name(s.id)}</h2>
+      <div class="metrics">${metrics(s).map(([key,n,art])=>`<div>${art}<span>${label(key)}</span><b>${n}</b></div>`).join('')}</div>
+      ${s.partners.length?`<small>${label('partnersLabel')}</small><div class="matches">${s.partners.map(p=>
+        `<span><span class="sr-only">${name(p.id)}</span>${face(p.id)} ×${p.count}</span>`).join('')}</div>`:''}
+      </article>`).join('')}</div>`+pageCount();
+  }
+  function collection() {
+    return heading(label('browseAwards'))+`<div class="collection">${v.collection.map(a=>{
+      const people=unique(a.leaders.flatMap(l=>l.ids));
+      return `<article>${crest(awardIcon(a.key))}<h2>${title(a.key)}</h2>
+        <div class="recipients">${people.map(face).join('')}</div>
+        <strong>${names(people)}</strong><div class="proof">${proof(a.key,a.leaders[0],true)}</div></article>`;
+    }).join('')}</div>`+pageCount();
+  }
+  function seats(rows,landing) {
+    return `<div class="lower-places">${rows.filter(p=>p.rank>3).map(p=>
+      `<div data-id="${p.id}" class="${p.rank===landing?'landing':''}"><span>${p.rank}</span>${face(p.id)}<strong>${name(p.id)}</strong><b>${p.score}</b></div>`).join('')}</div>
+      ${podium(rows,false,landing)}`;
+  }
+  function podiumChange() {
+    return heading(label('podiumChange'))+`<div class="placing prior" aria-hidden="true" hidden>${seats(v.before)}</div>
+      <div class="placing revised">${seats(v.ranking)}</div>
+      <div class="decisions">${v.decisions.map(a=>`<div>${awardIcon(a.key)}${title(a.key)}
+        ${unique(a.leaders.flatMap(l=>l.ids)).map(face).join('')}</div>`).join('')}</div>`;
+  }
+
   function places() {
     const {beat,rank,revealed}=v,land=beat==='reveal',count=beat==='count';
     const onStage=land?revealed.filter(p=>p.rank===rank):[];
     const announced=land?label('landed',{n:rank,names:names(onStage.map(p=>p.id)),score:onStage[0].score}):'';
     const rankText=rank && label('rankNumber',{n:rank});
-    return `${heading(label('beforeBonus'))}
+    return `${heading(label(beat==='intro'?'ceremony':'beforeBonus'))}
       <div class="placing">
         <div class="rank-portal">
           ${v.letters?`<div class="match-letters">${beat==='intro'?crest(icon('trophy')):''}
@@ -78,14 +113,12 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
           ${count?`<div class="mystery">${crest(`<b class="counter" aria-hidden="true">${v.target}</b>`)}
             <div class="rank-label">${rankText}</div></div>`:''}
         </div>
-        <div class="lower-places">${revealed.filter(p=>p.rank>3).map(p=>
-          `<div data-id="${p.id}" class="${land&&p.rank===rank?'landing':''}"><span>${p.rank}</span>${face(p.id)}<strong>${name(p.id)}</strong><b>${p.score}</b></div>`).join('')}</div>
-        ${podium(revealed,false,land?rank:undefined)}
+        ${beat==='intro'?'':seats(revealed,land?rank:undefined)}
       </div><div class="sr-only" role="status">${announced}</div>`;
   }
 
   function awardBadge(a) {
-    return `<span class="ribbon ${a.points?'paid':''}">${label(a.points?'awardBonus':a.shared?'sharedAward':'ribbon')}${a.points?' +'+a.points:''}</span>`;
+    return `<span class="ribbon ${a.points||a.bonus?'paid':''}">${label(a.points?'awardBonus':a.bonus?'prize':a.shared?'sharedAward':'ribbon')}${a.points?' +'+a.points:''}</span>`;
   }
   function spotlight() {
     const a=v.award,people=unique(a.leaders.flatMap(l=>l.ids)),e=a.leaders[0];
@@ -93,7 +126,7 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
     return `${heading(label('highlights'))}<article class="feature ${twins?'paired':''}" data-award="${a.key}">
       <div class="citation">${crest(awardIcon(a.key))}<div>${awardBadge(a)}<h2>${title(a.key)}</h2></div></div>
       <div class="spot-portraits ${people.length>4?'many':''}">${people.map(id=>`<div>${face(id)}
-        <strong>${name(id)}</strong>${a.points?plus(a.points):''}</div>`).join('')}</div>
+        <strong>${name(id)}</strong></div>`).join('')}</div>
       <div class="proof">${proof(a.key,e,true)}</div>
       ${twins && !a.shared?`<div class="spellings">${e.samples.map(s=>`<div><span>${safe(s.typed[0])}</span>
           <span>${safe(s.typed[1])}</span><b>${safe(s.word)}</b></div>`).join('')}</div>`:''}
@@ -129,9 +162,7 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
   function personalStats() {
     return v.stats.map(s=>`<article class="player-stats" ${v.host?`tabindex="0" id="stats-${s.id}"`:''}>
       <header>${face(s.id)}<strong>${name(s.id)}</strong></header>
-      <div>${v.settings.mode==='rush'?`${icon('trophy')}${label('wins')} · ${s.success}`:
-        [['success',s.success,'perfect'],['firstLabel',s.firsts,'firsts'],['unique',s.unique,'uniqueWords'],['soleLabel',s.sole,'lone']]
-          .map(([k,n,art])=>`<span>${awardIcon(art)}${label(k)} <b>${n}</b></span>`).join(' · ')}</div>
+      <div>${metrics(s).map(([k,n,art])=>`<span>${art}${label(k)} <b>${n}</b></span>`).join(' · ')}</div>
       ${s.partners.length?`<small>${label('partnersLabel')}</small><div class="companions">${s.partners.map(p=>
         `<span>${face(p.id)} ${name(p.id)} × ${p.count}</span>`).join('')}</div>`:''}
       </article>`).join('');
@@ -159,12 +190,13 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
     return `<div class="personal-show scroll">${heading(label('ceremony'))}
       ${v.spot?`<div class="my-score">${face(v.self)}<strong>${label('yourPlace',{n:v.spot.rank})}</strong>
         <span>${label('before')} · <b>${v.spot.score}</b></span></div>`:''}
-      <p>${t('watch')}</p>${v.shown.length?awardRows(v.shown,false):''}</div>`;
+      ${v.stats?.length?personalStats():''}<p>${t('watch')}</p>${v.shown.length?awardRows(v.shown,false):''}</div>`;
   }
 
   function draw() {
     const final=v.phase==='scores';
-    const content=final?ending():phone?phoneShow():v.award?spotlight():v.beat==='highlights'?
+    const content=final?ending():phone?phoneShow():v.stats?profiles():v.collection?collection():
+      v.beat==='change'?podiumChange():v.award?spotlight():v.beat==='highlights'?
       `<h1 class="interlude">${crest(icon('unique'))}${label('highlights')}</h1>`:v.breakdown?addScores():places();
     const section=document.createElement('section');
     section.className='rush finale '+(phone?'pocket scroll ':'')+(final?'scores rush-scores':'');
@@ -219,6 +251,28 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
     find('.landing').animate([{opacity:0},{opacity:0,offset:.92},{opacity:1}],options);
   }
 
+
+  function swapPlaces() {
+    const options={duration:v.duration,delay:-v.elapsed,fill:'both'};
+    const prior=find('.prior'),revised=find('.revised');
+    prior.hidden=false;
+    // Both layouts use the server ranks, including tied ranks and moves from below third.
+    for(const player of v.ranking) {
+      const selector=`[data-id="${player.id}"] .portrait`;
+      const a=prior.querySelector(selector).getBoundingClientRect();
+      const to=revised.querySelector(selector),b=to.getBoundingClientRect();
+      const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2;
+      const from=`translate(${x}px,${y}px) scale(${a.width/b.width})`;
+      to.animate([{transform:from},{transform:from,offset:.18,easing:'ease-in-out'},
+        {transform:`translate(${x*.5}px,${y*.5-(player.movement>0?b.height:0)}px) scale(${player.movement>0?1.2:1})`,offset:.41,easing:'ease-in-out'},
+        {transform:'none',offset:.65},{transform:'none'}],options);
+    }
+    prior.animate([{opacity:1},{opacity:1,offset:.17},{opacity:0,offset:.24},{opacity:0}],options);
+    for(const el of revised.querySelectorAll('.plinth,.lower-places>div,.honouree strong')) {
+      el.animate([{opacity:0},{opacity:0,offset:.17},{opacity:1,offset:.36},{opacity:1}],options);
+    }
+  }
+
   function animate(clip) {
     const start=performance.now()-v.elapsed;
     if(v.beat==='count' && v.target) {
@@ -235,7 +289,7 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
       };
       tick();
     } else if(v.beat==='award') {
-      if(clip) cue(v.award.key==='twins'?'twins':v.award.points?'bonus':'shared');
+      if(clip) cue(v.award.key==='twins'?'twins':v.award.bonus?'bonus':'shared');
       const samples=[...screen.querySelectorAll('.spellings>div')];
       if(samples.length) {
         const length=v.duration/samples.length;
@@ -252,6 +306,9 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
             [{opacity:1},{opacity:1,offset:.35},{opacity:0,transform:'translateX('+(j?'-':'')+'50%)',offset:.5},{opacity:0}],options));
         }
       }
+    } else if(v.beat==='change') {
+      if(!motion.matches) swapPlaces();
+      if(clip) chime=setTimeout(()=>cue('land'),Math.max(0,v.duration*.63-v.elapsed));
     } else if(v.beat==='add') {
       if(clip) cue('rise');
       const targets=[...screen.querySelectorAll('.final-value')];
@@ -282,16 +339,6 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
     cue('crown');
     if(motion.matches) return;
     const stage=find('.finale');
-    for(const el of stage.querySelectorAll('.honouree')) {
-      const row=v.ranking.find(p=>p.id===el.dataset.id);
-      if(!row.movement) continue;
-      const from=stage.querySelector('.level-'+(row.rank+row.movement)) ??
-        stage.querySelector('.ledger-row[data-id="'+row.id+'"]');
-      const a=from.getBoundingClientRect(),b=el.getBoundingClientRect();
-      const x=a.left+a.width/2-b.left-b.width/2,y=a.top-b.top;
-      el.animate([{transform:'translate('+x+'px,'+y+'px) scale(.7)'},{transform:'translateY(-1.5em)',offset:.8},
-        {transform:'none'}],{duration:920,easing:'ease-out'});
-    }
     for(let i=0;i<48;i++) {
       const star=document.createElement('i');
       star.className='celebrate';
