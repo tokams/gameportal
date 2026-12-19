@@ -1,0 +1,164 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {categoryRush,classic} from '../games/category-rush/server.ts';
+import {Dictionary} from '../games/category-rush/server/dictionary.ts';
+import {match,normalize} from '../games/category-rush/server/bank.ts';
+import {enqueue,processImport,runWorker} from '../games/category-rush/server/imports.ts';
+import {csvAdapter,encode,legacy,sha,type Row} from '../games/category-rush/server/sources.ts';
+import {setup} from './fixtures.ts';
+
+test('first boot, full migration, export, worker replay, draft priority, publication and rollback survive restart',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'rush-')),path=join(dir,'test.sqlite');
+  let d=new Dictionary(path);
+  t.after(()=>{d.close();rmSync(dir,{recursive:true});});
+  assert.equal(d.version,1);
+  const coverage=d.coverage();
+  assert.equal(coverage.length,40);
+  for(const locale of ['pl','en']) assert.equal(coverage.filter(r=>r.locale===locale&&!r.letters).length,13);
+  const originals=legacy.read().rows;
+  assert.equal(Number(d.one('SELECT count(*) AS n FROM labels').n),originals.length);
+  for(const row of originals) {
+    const p=d.active[row.locale].find(p=>p.category===row.category && p.letter===normalize(row.label)[0].toUpperCase());
+    if(p) assert.equal(match(p,row.label,'strict').decision,'exact');
+  }
+  const file=d.export('legacy','pl','city','W');
+  const pkg=csvAdapter(file).read();
+  assert.ok(pkg.rows.length>3);
+  assert.ok(pkg.rows.every(r=>r.evidence_url==='legacy:repository'));
+  for(const dry of [true,false,false]) {
+    const id=enqueue(d,'test',{dry,file});
+    const report=await runWorker(path,id);
+    assert.equal(report.skipped,pkg.rows.length);
+    assert.equal(report.majorDrop,false);
+    assert.equal(d.all('SELECT * FROM changes WHERE run=?',id).length,0);
+  }
+  const {room,tv,send,join:seat}=setup([categoryRush(()=>d)]);
+  seat(0);seat(1);
+  send(tv,'language',{locale:'pl'});
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:1,seconds:15,categories:['city']}});
+  send(tv,'start');
+  room.tick(3010);
+  const city=()=>d.active.pl.find(p=>p.category==='city'&&p.letter===tv.view().letter)!;
+  const first=city().example;
+  const row=d.one("SELECT id,label FROM labels WHERE locale='pl' AND category='city' AND initial=? AND label<>? LIMIT 1",city().letter,first);
+  d.edit('test',String(row.id),String(row.label),50000,true);
+  assert.equal(city().example,first);
+  assert.equal(d.publish('test','example priority'),2);
+  assert.equal(city().example,row.label);
+  room.tick(18010);
+  assert.equal(tv.view().answer,first);
+  d.rollback('test',1);
+  assert.equal(city().example,first);
+  d.close();
+  d=new Dictionary(path);
+  assert.equal(d.seed(),1);
+  assert.equal(city().example,first);
+  assert.equal(d.one('SELECT priority FROM labels WHERE id=?',row.id).priority,50000);
+  d.rollback('test',2);
+  assert.equal(city().example,row.label);
+});
+
+test('invalid packages, explicit aliases, collisions, removal review, reimport and language-specific activation',()=>{
+  const d=new Dictionary(':memory:');
+  const exported=d.export('legacy','en','country','B');
+  const original=csvAdapter(exported).read();
+  const source_id='repository-test';
+  const rows=original.rows.map(r=>({...r,source_id,evidence_url:'https://github.com/tokams/gameportal/blob/4de1f0d/games/category-rush/server/places.ts'}));
+  const primary=rows.find(r=>r.label==='Brunei')!,alias=rows.find(r=>r.label==='Brunei Darussalam')!;
+  alias.alias_of=primary.record_id;
+  const input=(records:Row[],license='test-only')=>{
+    const csv=encode(records);
+    return {csv,manifest:{...original.manifest,source_id,source_url:primary.evidence_url,license,filters:{scope:'full'},sha256:sha(csv)}};
+  };
+  const file=input(rows);
+  assert.throws(()=>csvAdapter({...file,csv:file.csv+' '}).read(),/checksum/);
+  assert.throws(()=>csvAdapter(input([{...alias,alias_of:'missing'}])).read(),/alias 2/);
+  assert.throws(()=>csvAdapter(input([primary,primary])).read(),/duplicate 3/);
+  assert.throws(()=>csvAdapter(input([{...primary,label:''}])).read(),/row 2/);
+  assert.throws(()=>csvAdapter(input([{...primary,locale:'pl'},alias])).read(),/alias 3/);
+  assert.throws(()=>csvAdapter(input([{...primary,category:'city'},alias])).read(),/alias 3/);
+  assert.throws(()=>csvAdapter(input([{...primary,source_id:'other'}])).read(),/source 2/);
+  const stage=(pkg:typeof file)=>{
+    const id=enqueue(d,'tester',{dry:false,file:pkg});
+    processImport(d,id);
+    return d.all('SELECT id FROM changes WHERE run=? AND decision IS NULL',id).map(r=>Number(r.id));
+  };
+  const unresolved=stage(input(rows,'unknown'));
+  assert.throws(()=>d.review('tester',unresolved,'approve'),/terms/);
+  d.review('tester',unresolved,'reject');
+  d.change('tester','withhold',{},()=>d.run("UPDATE labels SET enabled=0 WHERE locale='en' AND category='country'"));
+  d.publish('tester','withhold country');
+  assert.ok(!d.active.en.some(p=>p.category==='country'));
+  assert.ok(d.active.pl.some(p=>p.category==='country'));
+  const ids=stage(file);
+  assert.deepEqual(stage(file),ids);
+  d.review('tester',ids,'approve');
+  assert.deepEqual(stage(file),[]);
+  assert.ok(!d.active.en.some(p=>p.category==='country'));
+  const nextVersion=stage({...file,manifest:{...file.manifest,version:'second-test-import'}});
+  assert.equal(nextVersion.length,rows.length);
+  d.review('tester',nextVersion,'reject');
+  d.publish('tester','restore verified records');
+  const b=d.active.en.find(p=>p.category==='country')!;
+  assert.equal(match(b,alias.label,'strict').answer,primary.label);
+  assert.deepEqual(classic(b,[primary.label,alias.label],'strict',d.reject.bind(d)).map(r=>r.points),[5,5]);
+  assert.equal(csvAdapter(d.export(source_id,'en','country','B')).read().rows.length,rows.length);
+  const removed=stage(input(rows.filter(r=>r!==primary&&r!==alias)));
+  assert.equal(removed.length,2);
+  const parent=d.one('SELECT id FROM changes WHERE run=(SELECT max(id) FROM imports) AND target LIKE ?', '%/'+primary.record_id);
+  d.review('tester',[Number(parent.id)],'approve');
+  const version=d.version;
+  assert.throws(()=>d.publish('tester','partial import'),/incomplete/);
+  d.review('tester',removed.filter(id=>id!==Number(parent.id)),'reject');
+  assert.throws(()=>d.publish('tester','broken alias'),/label/);
+  assert.equal(d.version,version);
+  assert.equal(match(b,primary.label,'strict').answer,primary.label);
+  d.close();
+});
+
+test('a storage interruption resumes from the last complete batch without exposing partial changes',()=>{
+  const d=new Dictionary(':memory:',false);
+  const job=enqueue(d,'tester',{dry:false,categories:['city'],locales:['pl']});
+  d.db.exec(`CREATE TEMP TRIGGER interrupt AFTER INSERT ON changes WHEN NEW.id=251
+    BEGIN SELECT RAISE(ABORT,'interrupted'); END`);
+  assert.throws(()=>processImport(d,job),/interrupted/);
+  assert.equal(d.one('SELECT checkpoint FROM imports WHERE id=?',job).checkpoint,250);
+  assert.throws(()=>d.review('tester',[1],'approve'),/missing/);
+  assert.equal(d.version,0);
+  d.db.exec('DROP TRIGGER interrupt');
+  const result=processImport(d,job);
+  const cities=legacy.read().rows.filter(r=>r.category==='city' && r.locale==='pl');
+  assert.equal(result.skipped,0);
+  assert.equal(d.one('SELECT count(*) AS n FROM changes WHERE run=?',job).n,cities.length);
+  assert.equal(d.version,0);
+  d.close();
+});
+
+test('a report stays separate from evidence and a reviewed correction survives an identical import',()=>{
+  const d=new Dictionary(':memory:');
+  const w=()=>d.active.pl.find(p=>p.category==='city'&&p.letter==='W')!;
+  const row=d.one("SELECT id,label FROM labels WHERE locale='pl' AND category='city' AND normalized='wroclaw'");
+  d.edit('tester',String(row.id),String(row.label),50000,false);
+  d.publish('tester','withhold');
+  assert.equal(match(w(),'Wroclaw','strict').decision,'unknown');
+  for(const key of ['wroclaw','wroclaw','<unverified>']) d.reject(w(),key);
+  const leads=d.all('SELECT * FROM rejected');
+  assert.equal(leads.length,1);
+  assert.equal(leads[0].count,1);
+  assert.equal(leads[0].normalized,'wroclaw');
+  assert.ok(!('room' in leads[0] || 'player' in leads[0]));
+  const job=enqueue(d,'tester',{dry:false,locales:['pl'],categories:['city']});
+  assert.equal(processImport(d,job).skipped,3636);
+  assert.equal(d.one('SELECT enabled FROM labels WHERE id=?',row.id).enabled,0);
+  d.edit('tester',String(row.id),String(row.label),50000,true);
+  assert.equal(match(w(),'Wroclaw','strict').decision,'unknown');
+  const draft=d.index().pl.find(p=>p.category==='city'&&p.letter==='W')!;
+  assert.equal(match(draft,'Wroclaw','strict').answer,row.label);
+  d.publish('tester','restore');
+  assert.equal(match(w(),'Wroclaw','strict').answer,row.label);
+  d.close();
+});

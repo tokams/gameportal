@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rush} from '../games/category-rush/server.ts';
-import {drawRounds,lookup,prompts,normalize,plain} from '../games/category-rush/server/bank.ts';
+import {Dictionary} from '../games/category-rush/server/dictionary.ts';
+import {drawRounds,match,normalize} from '../games/category-rush/server/bank.ts';
+const prompts=new Dictionary(':memory:').active;
 import type {Locale} from '../server/module.ts';
 import {games} from '../server/registry.ts';
 import {setup,inbox} from './fixtures.ts';
@@ -18,7 +20,7 @@ function race(locale:Locale='en',rounds=1,size=2) {
     const {category,letter}=display.view();
     const prompt=prompts[locale].find(p=>p.category===category && p.letter===letter);
     assert.ok(prompt);
-    return [...prompt.answers.values()];
+    return [...prompt.exact.values()].map(c=>c.display);
   }
   function submit(who:typeof tv,text:string,now:number,attempt=1,round=tv.view().round,match=tv.view().match) {
     send(who,'game',{match,input:{type:'answer',round,attempt,text}},now);
@@ -27,12 +29,12 @@ function race(locale:Locale='en',rounds=1,size=2) {
 }
 
 test('only playable localized prompts and valid settings can be drawn',()=>{
-  assert.deepEqual(rush.defaults,{rounds:10,seconds:30});
+  assert.deepEqual(rush.defaults,{rounds:10,seconds:30,classicSeconds:10,mode:'rush',spelling:'normal'});
   for(const seconds of [15,30,45]) rush.settings.parse({rounds:24,seconds});
   for(const settings of [{rounds:0},{rounds:25},{rounds:1.5},{seconds:14},{seconds:'30'},{extra:true}])
     assert.equal(rush.settings.safeParse({...rush.defaults,...settings}).success,false);
   for(const locale of ['en','pl'] as const) {
-    const deck=drawRounds(locale,24);
+    const deck=drawRounds(prompts[locale],24);
     for(const start of [0,7,14]) {
       assert.equal(new Set(deck.slice(start,start+7).map(p=>p.category)).size,7);
     }
@@ -41,24 +43,22 @@ test('only playable localized prompts and valid settings can be drawn',()=>{
       assert.notEqual(deck[i].letter,deck[i-1].letter);
     }
     for(const prompt of prompts[locale]) {
-      assert.ok(prompt.plain.size>=3);
+      assert.ok(prompt.groups.size>=3);
       if(locale==='en') assert.match(prompt.letter,/^[A-Z]$/);
-      for(const word of prompt.answers.keys()) {
+      for(const word of prompt.exact.keys()) {
         assert.equal(word[0].toLocaleUpperCase(locale),prompt.letter);
-        assert.ok(lookup(prompt,word,locale));
-        assert.ok(lookup(prompt,plain(word),locale));
+        assert.ok(match(prompt,word,'strict').answer);
       }
     }
-    const countries=prompts[locale].find(p=>p.category==='country' && p.letter==='P')!.answers;
+    const countries=prompts[locale].find(p=>p.category==='country' && p.letter==='P')!.exact;
     assert.equal(countries.has('polska'),locale==='pl');
     assert.equal(countries.has('poland'),locale==='en');
   }
-  assert.equal(normalize('  ŁO\u0301DZ\u0301  ','pl'),'łódź');
-  assert.equal(plain('łódź'),'lodz');
-  const city=prompts.pl.find(p=>p.category==='city' && p.letter==='Ł')!;
-  for(const word of ['łódź','lodz','łodz','lódź']) assert.equal(lookup(city,word,'pl'),'Łódź');
-  assert.equal(lookup(city,'łódż','pl'),undefined);
-  assert.equal(lookup(city,'lublin','pl'),undefined);
+  assert.equal(normalize('  ŁO\u0301DZ\u0301  '),'lodz');
+  const city=prompts.pl.find(p=>p.category==='city' && p.letter==='L')!;
+  for(const word of ['łódź','lodz','łodz','lódź']) assert.equal(match(city,word,'strict').answer,'Łódź');
+  assert.equal(match(city,'Warszawa','relaxed').decision,'initial');
+  assert.equal(match(prompts.pl.find(p=>p.category==='animal' && p.letter==='Z')!,'Zyrafa','strict').group,'zyrafa');
 });
 
 test('the first valid submission wins once, even when eight phones answer simultaneously',()=>{
@@ -114,8 +114,7 @@ test('no repeated draws, late submissions score zero, tied ranks and replay isol
     const words=answers();
     if(round>1) submit(a,words[0],now,1,round-1);
     if(round<=2) {
-      const keyboard=words.map(w=>normalize(w,'pl')).find(w=>plain(w)!==w)??normalize(words[0],'pl');
-      submit(round===1?a:b,plain(keyboard),++now);
+      submit(round===1?a:b,normalize(words[0]),++now);
     }
     else {
       submit(a,words[0],now+=15000);

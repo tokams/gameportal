@@ -6,8 +6,11 @@
     "node": ">=24"
   },
   "scripts": {
+    "dictionary": "node games/category-rush/server/cli.ts",
+    "admin:account": "node server/admin/account.ts",
     "worlds": "node worlds/build.mjs",
     "worlds:edit": "node worlds/editor.mjs",
+    "benchmark:dictionary": "node --expose-gc tests/dictionary-benchmark.mjs",
     "benchmark:world": "npm run worlds && node tests/world-benchmark.mjs",
     "prestart": "npm run worlds",
     "prelocal": "npm run worlds",
@@ -22,7 +25,7 @@
     "check": "tsc --noEmit && node server/check.ts",
     "test": "node --test tests/*.test.ts tests/race-physics.mjs tests/world.mjs",
     "test:race": "node --test tests/race-physics.mjs tests/fjord.test.ts tests/race-room.test.ts tests/world.mjs",
-    "test:browser": "node --test tests/platform-browser.mjs tests/browser.mjs tests/multi-browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs && node --test --test-concurrency=1 tests/fjord-browser.mjs tests/world-browser.mjs tests/race-room-browser.mjs",
+    "test:browser": "node --test tests/platform-browser.mjs tests/browser.mjs tests/multi-browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs tests/admin-browser.mjs && node --test --test-concurrency=1 tests/fjord-browser.mjs tests/world-browser.mjs tests/race-room-browser.mjs",
     "test:docker": "node --test tests/*.test.mjs"
   },
   "dependencies": {

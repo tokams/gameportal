@@ -31,14 +31,23 @@ export interface Match {
   dispose():void;
 }
 
+export interface Studio {
+  client:URL;
+  execute(actor:string,data:unknown):unknown;
+  close():void;
+}
+
 export interface Game {
+  openStudio?(path:string):{game:Game;studio:Studio};
   id:string;
   namespace:string;
   min:number;
   max:number;
   defaults:Record<string,unknown>;
   settings:z.ZodType<Record<string,unknown>>;
-  available(settings:Record<string,unknown>):boolean;
+  available(settings:Record<string,unknown>,locale:Locale):boolean;
+  options?(locale:Locale):object;
+  unavailableKey?:string;
   createLobby?():GameLobby;
   startBlocker?():string|undefined;
   createMatch(players:Player[], settings:Record<string,unknown>, locale:Locale, now:number,lobby?:GameLobby):Match;

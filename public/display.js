@@ -1,3 +1,4 @@
+import {cover} from './covers.js';
 import {lines} from './navigation.js';
 import {privacyArticle,privacyPath} from './privacy.js';
 import {tvControls,roomLabel} from './televisions.js';
@@ -8,7 +9,6 @@ const gear=glyph('M9 1h6l.5 2.2 2 .9 2-1.1 3 4-1.8 1.8.6 2.1L24 12l-1 5-2.6-.2-1
 const lock=glyph('M5 10V8a7 7 0 0 1 14 0v2q3 0 3 3v7q0 3-3 3H5q-3 0-3-3v-7q0-3 3-3m2.5 0h9V8a4.5 4.5 0 0 0-9 0zM10 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0');
 const scan=glyph('M1 1h9v9H1zm2 2v5h5V3zm11-2h9v9h-9zm2 2v5h5V3zM1 14h9v9H1zm2 2v5h5v-5zm11-2h4v4h-4zm6 0h3v6h-3zm-6 6h4v3h-4zm6 1h3v2h-3z');
 const digits=v=>`<b class="game-code">${v.code.slice(0,3)} ${v.code.slice(3)}</b>`;
-const cover=ns=>`<img src="/${ns}.png" width="268" height="144" alt="">`;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function placePlayers(container,v,previous,t,avatar) {
@@ -80,16 +80,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function shelf() {
     const preview=v.catalog.some(g=>g.id==='race') ? `<button class="card" data-act="race" data-game="race">
-      <svg viewBox="0 0 128 56" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" shape-rendering="crispEdges">
-        <path fill="#ed7696" d="M0 0h128v56H0z"/><circle cx="81" cy="21" r="15" fill="#ffdb86"/>
-        <path fill="#9552ab" d="M0 10l20 9 17-13 31 21 16-4 22-18 22 12v39H0z"/>
-        <path fill="#473577" d="M0 27L18 8l28 21 13-8 9 7 18-3 32-15 10 8v38H0z"/>
-        <path fill="#35c3c2" d="M0 32h128v24H0z"/><path fill="#ffede3" d="M59 31h18l51 25H0z"/>
-        <path fill="#372b53" d="M60 31h16l40 25H12z"/><path fill="none" stroke="#66ffd4" stroke-width="3" d="M50 33V23l6-6h19l6 6v10"/>
-        <path fill="#251834" d="M40 39h10v15H40zm32 0h10v15H72z"/><path fill="#ffb329" d="M50 37h22v15H50z"/>
-        <path fill="#006e78" d="M53 25h16v10H53zm3-3h10v15H56z"/><path fill="#fff6d9" d="M59 22h4v14h-4zm0 16h4v11h-4z"/>
-        <path fill="#ff3c5f" d="M35 30l21 4h11v4H51zM52 45h5v4h-5zm13 0h5v4h-5z"/>
-      </svg><span class="caption"><strong>${t('race.title')}</strong><small>${t('range',{min:1,max:8,count:8})}</small><span class="play"></span></span></button>` : '';
+      ${cover('race')}<span class="caption"><strong>${t('race.title')}</strong><small>${t('range',{min:1,max:8,count:8})}</small><span class="play"></span></span></button>` : '';
     return `<h2 class="eyebrow">${t('choose')}</h2><div class="shelf">${v.catalog.map(g=>{
       if(g.id==='race')return preview;
       const label=!g.available?'only':g.min===g.max?'exact':'range';
@@ -105,7 +96,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     return `${button('games','‹  '+t('games'))}<div class="lobby">
       ${cover(v.namespace)}
       <div class="description scroll"><h1>${t(v.namespace+'.title')}</h1>
-        <p>${t(v.namespace+'.rules')}</p><b>${game.summaryLine(v,t)}</b>
+        <p>${game.rules?.(v,t)??t(v.namespace+'.rules')}</p><b>${game.summaryLine(v,t)}</b>
         ${game.warnings?.(v,t,button)??''}</div>
       <div class="actions">${button('start',t('start'),'primary',!v.canStart)}
         ${reason?`<small>${t(reason)}</small>`:''}
@@ -260,7 +251,11 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     const settings=find('#settings');
     if(settings) {
       const game=controllers[v.game];
-      if(fields) for(const [k,value] of fields) settings.elements.namedItem(k).value=value;
+      if(fields) for(const field of settings.elements) {
+        if(field.type==='checkbox') field.checked=fields.getAll(field.name).includes(field.value);
+        else if(field.type==='radio') field.checked=fields.get(field.name)===field.value;
+        else if(fields.has(field.name)) field.value=fields.get(field.name);
+      }
       game.bindSettings(settings);
       settings.onsubmit=e=>{
         e.preventDefault();

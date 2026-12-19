@@ -1,0 +1,70 @@
+# Category Rush operator guide
+
+## Start locally
+
+Use the repository's Node 24 toolchain. Open PowerShell in the repository after `npm.cmd ci`. Use a dedicated data directory for a rehearsal. These commands work without a network dataset or provider account.
+
+```powershell
+$env:GAMEPORTAL_DATA = Join-Path $env:LOCALAPPDATA 'Gameportal-Rehearsal'
+$env:PORTAL_ORIGIN = 'http://127.0.0.1:8080'
+npm.cmd run dictionary -- init
+npm.cmd run dictionary -- migrate-legacy --dry-run
+npm.cmd run dictionary -- migrate-legacy
+npm.cmd run dictionary -- validate
+```
+
+`init` creates schema version 1. The CLI also accepts `--db <path>` for a specific SQLite file. The normal server startup seeds and validates a fresh database before it listens. Setup is idempotent. A second migration preserves existing publications and local edits. An uninitialized database has no playable index until migration.
+
+Create one account outside the checkout. Restrict the file to the operator and the service identity. Use a password of 14–256 characters. This command reads it from the terminal without echoing it or passing it on the command line.
+
+```powershell
+$env:GAMEPORTAL_ADMIN_FILE = Join-Path $env:GAMEPORTAL_DATA 'operator.json'
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+[Net.NetworkCredential]::new('', (Read-Host 'Studio password' -AsSecureString)).Password |
+    node.exe server/admin/account.ts operator $env:GAMEPORTAL_ADMIN_FILE
+npm.cmd run local
+```
+
+The account command creates a salted scrypt hash and refuses to overwrite an existing file. Rotate with a new file and restart. The account is read at startup. With no configured account, the admin pages return 503. A bad configured file fails startup. Visit [All games](http://127.0.0.1:8080/admin) in Chrome on loopback. Use HTTPS for hosted sites. The operator session expires after one hour or on sign-out or restart. Sign-in allows six attempts per minute and one password verification at a time. Writes check Origin. Authenticated writes also check the session CSRF token. Never log passwords, cookies, raw requests or uploaded packages.
+
+## Rehearse the workflow
+
+1. Open **Category Rush → Overview** and check the environment. Language in the header changes the studio UI. Dictionary language is an independent filter. Changing either leaves room language alone.
+2. Run the following with fresh output paths. The CSV and the matching manifest can also be downloaded separately from **Imports** using the same filters. Export uses the approved source spellings and evidence. Local spelling decisions and priorities live in the database. Back up SQLite to keep them.
+3. Inspect both runs. A repository subset should skip all identical rows. In **Dictionary** select Polish and City, search for `Wrocław`, inspect evidence and set example priority to 50000. Save the draft. Larger numbers win.
+4. Test `Wroclaw` with initial W in both versions. Check the approved spelling, distance and canonical group. Under **Releases**, validate coverage and publish a short description. Start a new game to use that release. Restore the earlier release and check the active ID. Existing matches keep their original prompts. The draft survives restoration.
+5. Open **Rejected answers** to investigate a lead. Use the dictionary and tester links. Stage verified source data before approving anything. An occurrence count never adds a label. Mark a report resolved after investigation.
+
+```powershell
+npm.cmd run dictionary -- export --source legacy --locale pl --category city --initial W --csv answers.csv --manifest manifest.json
+npm.cmd run dictionary -- import --csv answers.csv --manifest manifest.json --locale pl --category city --dry-run
+npm.cmd run dictionary -- import --csv answers.csv --manifest manifest.json --locale pl --category city --stage
+```
+
+## Onboard an offline source
+
+Start with the [CSV template](../dictionary/answers.csv) and [matching manifest](../dictionary/manifest.json). These files are an actual export from the repository. The legacy marker `legacy:repository` means the original provider and terms are unknown. The reserved `legacy` source accepts only exact original memberships. Its record IDs are SHA-256 digests of unchanged labels. Original list order determines the initial example priorities. No adjacent spellings are inferred to be aliases.
+
+Use a distinct stable `source_id` and stable provider `record_id` for a new package. The exact header is
+
+```csv
+source_id,record_id,category,locale,label,alias_of,evidence_url
+```
+
+Use UTF-8, one label per physical line, and quote fields with commas or double quotes. Preserve provider spelling and explicit `pl` or `en` membership. Select category keys from [categories.ts](../../games/category-rush/server/categories.ts). Every alias needs its own ID and the referenced primary in the same package, source, language and category. Use HTTP(S) source and evidence URLs. The service never fetches them. Keep CSV files within 4 MiB and manifests within 64 KiB.
+
+Supply provider, source URL, dataset version, ISO timestamp with offset, license, attribution, filters and the lowercase SHA-256 of the exact CSV bytes. On Windows use `(Get-FileHash -Algorithm SHA256 -LiteralPath answers.csv).Hash.ToLowerInvariant()`. Resolve unclear terms before approval. Choose `filters.scope` equal to `full` only when the package replaces the entire selected scope. Otherwise omissions leave draft records untouched. Explicitly select languages and categories for partial coverage. A drop of over 20 percent in a full scope is flagged for review. Removal requires explicit approval and disables the label.
+
+Preview first. Staging preserves live gameplay. Inspect additions, changes, collisions, local overrides, missing languages and removals. Select individual proposals or a page to approve, reject or keep local decisions. Finish every review in which you approved part of a batch before validating and publishing. Link verified aliases using the complete primary ID shown under Dictionary. Restore a primary before publishing dependent aliases. A category needs an enabled rule and three distinct canonical answers on at least one permitted initial. Rules and exclusions apply independently by language. Use the category filter to edit them.
+
+Use Retry after interruption. The same validated input replays from the saved checkpoint in batches of 250. If the draft changed, start a fresh run. A checksum, CSV line or alias failure needs a corrected package. Failed and preview jobs cannot be approved. For another reader implement `Adapter.read(): Package` in [sources.ts](../../games/category-rush/server/sources.ts) and route the validated package through [the import worker](../../games/category-rush/server/imports.ts). Keep provider access outside the running service.
+
+## Deployment and recovery
+
+- Local storage defaults to `.gameportal/local/category-rush.sqlite`. The image uses `GAMEPORTAL_DATA=/var/lib/gameportal` and separates `dev`, `production` and `local` by origin. Compose supplies a project-scoped volume for developer tests. The hosted controller checks the `no.hereme.gameportal.storage=dictionary-v1` image label against the Gameportal storage policy. It mounts the environment’s private `data` directory at that path and its separate `operator.json` read-only via `GAMEPORTAL_ADMIN_FILE`. Provision both through relay-platform before the first release. Check ownership for the image's `node` user. Verify the mount and retained release after replacing the container. Never copy development credentials or data into production.
+- Use one writer service. Back up before an image or schema change. Stop the service and any importer, copy the entire environment directory including SQLite sidecars to restricted storage and separately protect the account file. To restore, stop all writers, retain the failed directory for investigation and restore the complete matching backup into an empty directory. Run `npm.cmd run dictionary -- validate --db <restored-file>` with the matching image, start the service and verify the active ID, coverage and match tester before reopening play. Never restore individual WAL files over a newer database.
+- Monitor free space, job checkpoints, unresolved reports and audit history. The release history and import inputs consume disk. The live pointer can be rolled back without a restart. Image rollback alone does not roll back SQLite.
+
+## Register another studio
+
+Add `openStudio(path)` to the registered game. Return a game bound to the same store as the studio. Implement `Studio.execute(actor, input)` with a typed command schema, `close()` and a private client directory containing `client.js`, `en.json` and `pl.json`. The shell provides the session, localized title, navigation, environment and checked HTTP transport. The catalog and admin cards share the cover renderer in `public/covers.js`. Games with no factory remain disabled.

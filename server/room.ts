@@ -143,7 +143,7 @@ export class Room {
   private get capacity() { return this.selected?.max ?? 8; }
   private get settings() { return this.selected && (this.prefs.get(this.selected.id) ?? this.selected.defaults); }
   private get adult() { return this.settings?.adult === true; }
-  private get available() { return !!this.selected?.available(this.settings!); }
+  private get available() { return !!this.selected?.available(this.settings!,this.language); }
   private get hasSpace() { return !this.closed && !!this.host.peer && this.seats.length < this.capacity; }
   private get canJoin() { return this.hasSpace && !this.match; }
   private get ready() {
@@ -293,6 +293,7 @@ export class Room {
       phase:this.selected?'lobby':'browse',role:display?'display':'player',self:player?.id,
       host,localRoom:local.number,highlight:this.highlight,
       setup:this.lobby?.view(),
+      options:!this.match?this.selected?.options?.(this.language):undefined,
       rooms:[...this.displays.values()].map(d=>({number:d.number,host:d===this.host,online:!!d.peer})),
       rosterRev:host?this.rosterRev:undefined,
       pairing:pair && {request:pair.request,code:pair.code,remaining:pair.expires-now},
@@ -417,7 +418,10 @@ export class Room {
         this.lobby.reopen(true);
         this.rev++;
       }
-      else if(input.type==='start' && this.ready) {
+      else if(input.type==='start' && this.selected?.unavailableKey && !this.available) {
+        this.snapshot(peer,now);
+        return this.notify(peer,this.selected.unavailableKey);
+      } else if(input.type==='start' && this.ready) {
         const blocked=this.selected!.startBlocker?.();
         if(blocked)return this.notify(peer,blocked);
         let match:Match;
@@ -453,6 +457,8 @@ export class Room {
       } else if(input.type==='apply' && this.selected && !this.lobby) {
         const result=this.selected.settings.safeParse(input.settings);
         if(!result.success) return this.notify(peer,'error');
+        if(this.selected.unavailableKey && !this.selected.available(result.data,this.language))
+          return this.notify(peer,this.selected.unavailableKey);
         this.prefs.set(this.selected.id,result.data);
         this.agreed.clear();
         this.rev++;

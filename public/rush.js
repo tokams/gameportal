@@ -1,29 +1,58 @@
+const seconds=v=>v.settings.mode==='classic'?v.settings.classicSeconds:v.settings.seconds;
+export const rules=(v,t)=>t(v.settings.mode==='classic'?'rush.classicRules':'rush.rules');
+export const warnings=(v,t)=>v.available?'':'<em>'+t('rush.selection')+'</em>';
 export function summaryLine(v,t) {
-  return t('rush.length',{count:v.settings.rounds})+' · '+t('rush.duration',v.settings);
+  return [t('rush.'+v.settings.mode),t('rush.length',{count:v.settings.rounds}),t('rush.duration',{seconds:seconds(v)})].join(' · ');
 }
 export function summary(v,t) {
-  return `<p class="summary">${t('rush.rules')}<b>${summaryLine(v,t)}</b></p>`;
+  return `<p class="summary">${rules(v,t)}<b>${summaryLine(v,t)}</b></p>`;
 }
 export function settings(v,t,button) {
+  const choices=(name,title,values)=>`<div class="setting" role="radiogroup" aria-labelledby="${name}">
+    <span id="${name}">${t('rush.'+title)}</span>
+    <div>${values.map(value=>`<label><input id="${name}-${value}" type="radio" name="${name}" value="${value}" ${value===v.settings[name]?'checked':''}>
+      <span>${typeof value==='number'?t('rush.duration',{seconds:value}):t('rush.'+value)}</span></label>`).join('')}</div></div>`;
+  const {categories,playable,spelling}=v.options;
+  const selected=v.settings.categories??playable;
   return `<section class="scroll preferences"><header>${button('cancel','← '+t('lobby'))}
     <h2>${t('rush.title')}</h2><b>${t('settings')}</b></header>
     <form id="settings" class="tile">
       <div class="setting">${t('sessionLanguage')}<b>${t(v.locale)}</b></div>
+      ${choices('mode','mode',['rush','classic'])}
       <div class="setting"><label for="rounds">${t('rush.rounds')}</label>
         <div class="stepper"><button type="button" data-step="-1" aria-label="${t('rush.fewer')}">−</button>
         <input type="number" id="rounds" name="rounds" inputmode="numeric" required min="1" max="24" value="${v.settings.rounds}">
         <button type="button" data-step="1" aria-label="${t('rush.more')}">+</button></div></div>
-      <div class="setting" role="radiogroup" aria-labelledby="seconds"><span id="seconds">${t('rush.time')}</span>
-        <div>${[15,30,45].map(seconds=>`<label><input type="radio" id="seconds-${seconds}" value="${seconds}" name="seconds"
-          ${seconds===v.settings.seconds?'checked':''}><span>${t('rush.duration',{seconds})}</span></label>`).join('')}</div></div>
+      ${choices('seconds','time',[15,30,45])}
+      ${choices('classicSeconds','time',[10,15,30,45])}
       <div class="setting"><small>${t('rush.keyboard')}</small><button class="primary">${t('apply')}</button></div>
+      ${choices('spelling','spelling',spelling)}
+      <div class="setting"><strong>${t('rush.categories')} · <output></output></strong>
+        <div><button type="button" id="all">${t('rush.all')}</button><button type="button" id="clear">${t('rush.clear')}</button></div></div>
+      <div class="setting rush-categories">${categories.map(c=>`<label><input type="checkbox" id="pick-${c}" name="categories" value="${c}"
+        ${playable.includes(c)?selected.includes(c)?'checked':'':'disabled'}><span>${t('rush.'+c)}
+        ${playable.includes(c)?'':'<small>'+t('rush.awaiting')+'</small>'}</span></label>`).join('')}</div>
     </form></section>`;
 }
 export function bindSettings(form) {
   for(const el of form.querySelectorAll('[data-step]')) el.onclick=()=>form.elements.rounds.stepUp(Number(el.dataset.step));
+  const boxes=[...form.querySelectorAll('[type=checkbox]:enabled')];
+  const refresh=()=>{
+    const classic=form.elements.mode.value==='classic';
+    form.querySelector('#seconds').parentElement.hidden=classic;
+    form.querySelector('#classicSeconds').parentElement.hidden=!classic;
+    form.querySelector('output').textContent=boxes.filter(b=>b.checked).length+' / '+boxes.length;
+  };
+  form.onchange=refresh;
+  for(const id of ['all','clear']) form.querySelector('#'+id).onclick=()=>{
+    for(const box of boxes) box.checked=id==='all';
+    refresh();
+  };
+  refresh();
 }
 export function read(fields) {
-  return {rounds:Number(fields.get('rounds')),seconds:Number(fields.get('seconds'))};
+  return {rounds:Number(fields.get('rounds')),seconds:Number(fields.get('seconds')),classicSeconds:Number(fields.get('classicSeconds')),
+    spelling:fields.get('spelling'),categories:fields.getAll('categories'),mode:fields.get('mode')};
 }
 
 const shapes={
@@ -39,7 +68,7 @@ const shapes={
   trophy:'M6 3h12v5q0 7-6 7T6 8Z M6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-4 0h8'
 };
 const icon=shape=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[shape]}"/></svg>`;
+  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[shape]??shapes.bolt}"/></svg>`;
 const meter='<div class="rush-meter"><i></i></div>';
 
 export function mount({screen,t,button,avatar,action,send}) {
@@ -48,12 +77,12 @@ export function mount({screen,t,button,avatar,action,send}) {
   const round=v=>t('rush.round',{n:v.round,total:v.total});
   function clock() {
     const left=Math.max(0,deadline-performance.now());
-    const seconds=Math.ceil(left/1000);
+    const ticks=Math.ceil(left/1000);
     const target=find('time');
-    if(target && target.textContent!==String(seconds)) target.textContent=seconds;
+    if(target && target.textContent!==String(ticks)) target.textContent=ticks;
     const bar=find('.rush-meter i');
-    if(bar) bar.style.transform='scaleX('+Math.min(1,left/(view.settings.seconds*1000))+')';
-    find('.rush')?.classList.toggle('urgent',view.phase==='play' && seconds<=5);
+    if(bar) bar.style.transform='scaleX('+Math.min(1,left/(seconds(view)*1000))+')';
+    find('.rush')?.classList.toggle('urgent',view.phase==='play' && ticks<=5);
   }
   function scores(v,host) {
     const best=v.ranking[0];
@@ -69,6 +98,12 @@ export function mount({screen,t,button,avatar,action,send}) {
       `<div class="${p.name===v.winner?'leader':''}">${avatar(p.avatar)}<span>${p.name}</span><b>${p.score}</b></div>`).join('')}</div>`;
   }
   function result(v) {
+    if(v.awards) return `<div class="rush-reveal classic">
+      <div class="rush-tag">${t('rush.'+v.category)} · ${v.letter}</div>
+      <div class="awards">${v.awards.map(a=>`<div><strong>${a.name}</strong><b>${a.answer??'—'}</b>
+        <span>${t('rush.'+a.reason)}</span><b>+${a.points}</b><strong>${a.score}</strong></div>`).join('')}</div>
+      ${v.answer?`<strong>${t('rush.example')} · ${v.answer}</strong>`:''}
+      <small>${t(v.round===v.total?'rush.final':'rush.next')} · <time></time></small></div>`;
     const word=v.answer;
     return `<div class="rush-reveal">
       <span class="rush-tag">${t('rush.'+v.category)} · ${v.letter}</span>
@@ -88,9 +123,9 @@ export function mount({screen,t,button,avatar,action,send}) {
         <div class="rush-dial"><span class="rush-tile">${ready?'<time></time>':v.letter}</span></div>
       </div>`;
     return `<section class="rush rush-stage" data-phase="${v.phase}" data-category="${v.category??''}" data-letter="${v.letter??''}">
-      <header><strong>${icon('bolt')}${t('rush.title')}</strong><span>${round(v)}</span></header>
+      <header><strong>${icon('bolt')}${t('rush.'+v.settings.mode)}</strong><span>${round(v)}</span></header>
       ${content}
-      ${ready?`<p>${t('rush.rules')}</p>`:`<footer>${v.phase==='play'?`<div class="rush-clock">${icon('time')}<time></time>${meter}</div>`:''}${standing(v)}</footer>`}
+      ${ready?`<p>${rules(v,t)}</p>`:`<footer>${v.phase==='play'?`<div class="rush-clock">${icon('time')}<time></time>${meter}</div>`:''}${v.ranking?standing(v):''}</footer>`}
     </section>`;
   }
   function phone(v) {
@@ -122,6 +157,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     const submit=find('.submit');
     const feedback=find('[role=status]');
     const update=()=>submission(submit,v.phase!=='play'||!input.value.trim());
+    if(v.confirmed!==undefined && !feedback.textContent) feedback.textContent=t('rush.saved');
     if(input.value!==draft) input.value=draft;
     input.oninput=()=>{
       draft=input.value;
@@ -143,7 +179,7 @@ export function mount({screen,t,button,avatar,action,send}) {
     const display=v.role==='display';
     const answering=!display && (v.phase==='countdown'||v.phase==='play');
     const keep=answering && view?.round===v.round && find('#rush-answer');
-    if(view?.round!==v.round || v.phase==='result') draft='';
+    if(view?.round!==v.round || view?.match!==v.match || v.phase==='result') draft=v.confirmed??'';
     view=v;
     deadline=performance.now()+v.remaining;
     clearInterval(timer);
@@ -177,7 +213,7 @@ export function mount({screen,t,button,avatar,action,send}) {
       submission(submit,!input.value.trim());
       find('[role=status]').textContent=t(data.key);
       input.focus({preventScroll:true});
-      input.select();
+      if(data.key!=='rush.saved') input.select();
     },
     destroy(){stop();screen.onclick=null}
   };

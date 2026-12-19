@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the bilingual Admin Studio with operator sign-in and a private Category Rush studio for offline imports, evidence review, testing, publication and rollback. SQLite storage now needs a persistent volume per environment. See the [operator guide](docs/runbooks/dictionary.md).
+- Added Classic scoring across linked rooms alongside Rush. Hosts can choose categories, independent timers and spelling rules. Matches keep their starting release. The privacy copy describes grouped unrecognized guesses.
+
 - Added a 24-hour Android TV download at `/gameportal.apk` for each site. Operators publish the signed Dev and Production installers independently after verifying the web release.
 
 - Added the Gameportal privacy policy in English and Polish at `/privacy` and `/privacy/pl`. TV Settings opens a scrollable copy without leaving the session. Phones link to the public pages before joining.

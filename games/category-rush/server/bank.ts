@@ -1,76 +1,113 @@
-import { randomInt } from 'node:crypto';
-import type { Locale } from '../../../server/module.ts';
-import { country, city } from './places.ts';
-import { animal, fruit, vegetable, profession, name } from './words.ts';
+import {randomInt} from 'node:crypto';
+import type {Locale} from '../../../server/module.ts';
+import {alphabet,locales,type Category,type Rule} from './categories.ts';
 
-const bank={country,city,animal,fruit,vegetable,profession,name};
-// Skip initials that mostly have technical terms, colour variants or obscure place names.
-const skip={
-  en:{city:'QX',animal:'QUXY',fruit:'HJY',vegetable:'DJNY',profession:'KQXY',name:'QUXY'},
-  pl:{city:'ĆY',animal:'EUŹ',vegetable:'NTŻ',profession:'Ł',name:'Ż'}
-};
+export const spelling=['strict','normal','relaxed'] as const;
+export type Spelling=typeof spelling[number];
+const limits={strict:[0,0,0,0,0],normal:[0,1,2,3,4],relaxed:[0,1,3,4,5]};
+export const validLabel=/^\p{L}[\p{L}\p{M}\p{N} .’‘'‐‑–—&()-]{0,95}$/u;
+export function normalize(text:string) {
+  return text.trim().replace(/\s+/gu,' ').replace(/[’‘]/gu,"'").replace(/[‐‑–—]/gu,'-')
+    .toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
+}
+export type Label={category:Category;locale:Locale;label:string;canonical:string;priority:number};
+type Candidate={key:string;display:string;group:string};
 export type Prompt={
-  category:string;
-  letter:string;
-  answers:Map<string,string>;
-  plain:Map<string,string>;
+  category:Category;locale:Locale;letter:string;example:string;priority:number;
+  exact:Map<string,Candidate>;lengths:Map<number,Candidate[]>;groups:Set<string>;
 };
-
-export function normalize(text:string,locale:Locale) {
-  return text.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘]/gu,"'")
-    .replace(/[‐‑]/gu,'-').toLocaleLowerCase(locale);
-}
-
-// Keep distinct initials in the draw. A plain keyboard can still type Lodz for Łódź on Ł.
-export function plain(text:string) {
-  return text.normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
-}
-
-function build(locale:Locale) {
-  const result:Prompt[]=[];
-  const alphabet=locale==='en'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ';
-  const excluded:Record<string,string>=skip[locale];
-  for(const [category,words] of Object.entries(bank)) {
-    const groups=new Map<string,Prompt>();
-    for(const answer of words[locale]) {
-      if(!/^[\p{L}][\p{L}\p{M} .’'‐‑-]{0,95}$/u.test(answer))
-        throw Error('Invalid '+locale+' '+category+' entry: '+answer);
-      const key=normalize(answer,locale);
-      const letter=key[0].toLocaleUpperCase(locale);
-      if(!groups.has(letter)) groups.set(letter,{category,letter,answers:new Map(),plain:new Map()});
-      const group=groups.get(letter)!;
-      group.answers.set(key,answer);
-      group.plain.set(plain(key),answer);
+export type Index=Record<Locale,Prompt[]>;
+export function buildIndex(labels:Iterable<Label>,rules:Rule[]):Index {
+  const result:Index={en:[],pl:[]};
+  const buckets=new Map<string,Prompt>();
+  for(const row of labels) {
+    const {category,locale,label,canonical,priority}=row;
+    if(!validLabel.test(label)||!validLabel.test(canonical)) throw Error('Invalid label');
+    const key=normalize(label),group=canonical===label?key:normalize(canonical);
+    const letter=key[0].toUpperCase();
+    const id=locale+category+letter;
+    let p=buckets.get(id);
+    if(!p) {
+      p={category,locale,letter,example:'',priority:-1,exact:new Map(),lengths:new Map(),groups:new Set()};
+      buckets.set(id,p);
     }
-    // A rare initial with only one obscure answer makes for a poor speed round.
-    const playable=[...groups.values()].filter(p=>
-      alphabet.includes(p.letter) && !excluded[category]?.includes(p.letter) && p.plain.size>=3);
-    if(!playable.length) throw Error('No playable letters for '+locale+' '+category);
-    result.push(...playable);
+    const display=key[0]===group[0]?canonical:label;
+    if(priority>p.priority) {p.example=display;p.priority=priority;}
+    p.groups.add(group);
+    const candidate={key,display,group};
+    const existing=p.exact.get(key);
+    // Prefer an exact primary over a colliding alias. Break homonym ties in stable order.
+    if(!existing || (existing.group!==key && (group===key || group<existing.group))) p.exact.set(key,candidate);
+    if(existing?.group===group) continue;
+    const length=key.length;
+    if(!p.lengths.has(length)) p.lengths.set(length,[]);
+    p.lengths.get(length)!.push(candidate);
   }
-  if(result.length<24) throw Error('Not enough prompts for a full match');
+  for(const {category,locale,enabled,excluded} of rules) if(enabled) {
+    for(const letter of alphabet[locale]) {
+      const p=buckets.get(locale+category+letter);
+      if(p && !excluded.includes(letter) && new Set([...p.exact.values()].map(c=>c.group)).size>=3)
+        result[locale].push(p);
+    }
+  }
+  for(const locale of locales) if(!result[locale].length) throw Error('No playable prompts for '+locale);
   return result;
 }
 
-export const prompts={en:build('en'),pl:build('pl')};
-
-// An accent may be omitted even if a different one was typed, e.g. Łodz.
-// Keep incorrect accented letters distinct, e.g. Ż is never a substitute for Ź.
-export function lookup(prompt:Prompt,key:string,locale:Locale) {
-  const match=prompt.answers.get(key)??prompt.plain.get(key);
-  if(match) return match;
-  const candidate=prompt.plain.get(plain(key));
-  if(!candidate) return;
-  const expected=normalize(candidate,locale);
-  if(expected.length===key.length && [...expected].every((ch,i)=>key[i]===ch || key[i]===plain(ch))) return candidate;
+// Banded Damerau–Levenshtein. Last occurrences allow a transposed character to be edited again.
+export function distance(a:string,b:string,limit:number) {
+  const n=a.length,m=b.length,over=limit+1;
+  if(Math.abs(n-m)>limit) return over;
+  const width=m+2,d=new Uint16Array((n+2)*width).fill(over);
+  for(let i=0;i<=n;i++) d[(i+1)*width+1]=i;
+  for(let j=0;j<=m;j++) d[width+j+1]=j;
+  const last=new Map<string,number>();
+  for(let i=1;i<=n;i++) {
+    const start=Math.max(1,i-limit),end=Math.min(m,i+limit);
+    let match=start>1?b.lastIndexOf(a[i-1],start-2)+1:0;
+    for(let j=start;j<=end;j++) {
+      const x=last.get(b[j-1])??0,y=match;
+      const cost=a[i-1]===b[j-1]?0:1;
+      if(!cost) match=j;
+      const offset=(i+1)*width+j+1;
+      d[offset]=Math.min(d[offset-width-1]+cost,d[offset-1]+1,d[offset-width]+1,
+        d[x*width+y]+i-x+j-y-1);
+    }
+    last.set(a[i-1],i);
+  }
+  return Math.min(over,d[(n+1)*width+m+1]);
 }
 
-// Give every category a turn in random order, then draw a fresh letter within it.
-export function drawRounds(locale:Locale,rounds:number) {
-  const pool=prompts[locale].slice();
-  const deck:Prompt[]=[];
-  const used=new Set<string>();
-  for(let i=0;i<rounds;i++) {
+type Verdict={key:string;initial:string;letter:string;decision:string;distance?:number;answer?:string;group?:string};
+export function match(prompt:Prompt,text:string,mode:Spelling):Verdict {
+  const key=normalize(text),initial=key[0]?.toUpperCase();
+  const base={key,initial,letter:prompt.letter};
+  if(initial!==prompt.letter) return {...base,decision:'initial'};
+  if(!validLabel.test(key)) return {...base,decision:'invalid'};
+  const exact=prompt.exact.get(key);
+  if(exact) return {...base,decision:'exact',distance:0,answer:exact.display,group:exact.group};
+  let closest=Infinity,best:Candidate|undefined,tie=false;
+  if(mode!=='strict') for(const [length,items] of prompt.lengths) {
+    const bound=Math.min(closest,limits[mode][Math.min(4,Math.floor(length/5))]);
+    if(!bound || Math.abs(length-key.length)>bound) continue;
+    for(const item of items) {
+      const edits=distance(item.key,key,bound);
+      if(edits>bound) continue;
+      if(edits<closest) {closest=edits;best=item;tie=false;}
+      else if(edits===closest && best?.group!==item.group) tie=true;
+    }
+  }
+  if(!best) return {...base,decision:'unknown'};
+  if(tie) return {...base,decision:'ambiguous',distance:closest};
+  return {...base,decision:'fuzzy',distance:closest,answer:best.display,group:best.group};
+}
+
+export function drawRounds(prompts:Prompt[],rounds:number) {
+  if(!prompts.length) throw Error('No eligible prompts');
+  const deck:Prompt[]=[],used=new Set<string>();
+  const pool:Prompt[]=[];
+  while(deck.length<rounds) {
+    if(!pool.length) {pool.push(...prompts);used.clear();}
     const previous=deck.at(-1);
     const categories=[...new Set(pool.map(p=>p.category))];
     if(categories.every(c=>used.has(c))) used.clear();

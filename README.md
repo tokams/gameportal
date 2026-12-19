@@ -12,9 +12,14 @@ Type a guess in the field on your phone. With hints each letter fills one slot. 
 
 Choose **Don’t Press It!** for exactly two people. In this untimed practice round, read the instruction on your phone aloud. Operate your own control according to the other player's instruction. Either repair can happen first. The game pauses if either phone disconnects and returns to the lobby after 60 seconds without a return.
 
-Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. After a three-second countdown the TV reveals a random category and starting letter. Type on your phone and tap **Send** or press Enter. The first answer the server accepts earns one point and ends the round. A miss is private and you can retry immediately. If time runs out, the TV shows an example and nobody scores.
+Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. Set the mode, spelling tolerance and categories on the host TV. After the three-second countdown, enter an answer for the category and initial on your phone. Tap **Send** or press Enter.
 
-The room language selects the answer lists for countries, cities, animals, fruit, vegetables, occupations and first names. For example, **City · W** accepts **Warsaw** in English and **Miasto · W** accepts **Warszawa** in Polish. You can omit accents and use any capitalization. Only answers in the built-in lists count. The default is 10 rounds of 30 seconds. The host can choose 1–24 rounds and 15, 30 or 45 seconds per round. Play pauses if the host TV disconnects or fewer than two phones remain online.
+- **Rush** starts at 30 seconds. A miss is private and you can retry. The first correct answer earns one point and ends the round. Choose 15, 30 or 45 seconds.
+- **Classic** starts at 10 seconds and also offers 15, 30 or 45. Send revisions until the deadline. Your last confirmed entry counts. Score 15 as the only correct player, 10 for a unique correct answer when others also scored, 5 for a shared answer and 0 for an incorrect or missing one. Linked rooms score together.
+
+The room language selects the published dictionary. Accents and capitalization are optional. **Łódź** plays under L. Strict requires an exact normalized label or approved alias. Normal and Relaxed allow limited typos when the closest match is unique. A match defaults to 10 rounds, adjustable from 1 to 24. Play pauses if the host TV disconnects or fewer than two phones remain online. The TV shows an example when nobody scores.
+
+See [Admin Studio and dictionary setup](docs/runbooks/dictionary.md) for operator access, offline sources, release management and backups. The first launch seeds seven categories per language. The other thirteen show **Awaiting data**.
 
 Choose **Race** (PL **Wyścigi**) for up to eight people, with two drivers per TV. Press **Left** from the first game to find it. Pick a kart and tap **Ready** on each phone, then select **Start race** on the host TV. See [shared racing](docs/race.md#shared-racing) for controls and spectators.
 

@@ -8,6 +8,8 @@ services:
         REVISION: ${REVISION:?Set REVISION to the full Git commit}
     environment:
       PORTAL_ORIGIN: ${PORTAL_ORIGIN:-https://gameportal.hereme.no}
+    volumes:
+      - dictionary:/var/lib/gameportal
     mem_limit: 128m
     cpus: 0.5
     restart: unless-stopped
@@ -19,6 +21,9 @@ services:
     networks:
       ingress:
         aliases: ["${COMPOSE_PROJECT_NAME}-web"]
+
+volumes:
+  dictionary:
 
 networks:
   ingress:

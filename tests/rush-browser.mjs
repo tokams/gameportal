@@ -7,12 +7,13 @@ import {createPortal} from '../server/main.ts';
 import {catalogs} from '../server/catalog.ts';
 import {games} from '../server/registry.ts';
 import {translator} from '../public/i18n.js';
-import {prompts} from '../games/category-rush/server/bank.ts';
+import {Dictionary} from '../games/category-rush/server/dictionary.ts';
 import {controlledMedia} from './controlled-media.mjs';
 import {checkKeyboard,checkTargets} from './keyboard.mjs';
 
-for(const locale of ['en','pl']) {
-  test('Category Rush on linked TVs and two phones, '+locale,{timeout:45000},async t=>{
+const prompts=new Dictionary(':memory:').active;
+for(const locale of ['en','pl']) for(const classic of [false,true]) {
+  test((classic?'Classic on linked TVs and eight phones, ':'Category Rush on linked TVs and two phones, ')+locale,{timeout:80000},async t=>{
     const origin=liveOrigin??'http://127.0.0.1:18105';
     const translate=translator(catalogs(games),locale);
     if(!liveOrigin) {
@@ -44,7 +45,7 @@ for(const locale of ['en','pl']) {
     const guestCode=await guest.locator('.game-code').textContent();
     assert.notEqual(guestCode,code);
     const phones=[];
-    for(const name of ['Mia','Leo']) {
+    for(const name of (classic?['Mia','Leo','Ana','Ben','Ewa','Max','Ola','Jan']:['Mia','Leo'])) {
       const p=await open(true);
       await p.locator('#code').fill(phones.length?guestCode:code);
       await p.locator('#code').press('Enter');
@@ -56,7 +57,7 @@ for(const locale of ['en','pl']) {
     }
     const [a,b]=phones;
     await b.setViewportSize({width:320,height:844});
-    const all=[tv,guest,a,b];
+    const all=[tv,guest,...phones];
     const phase=value=>Promise.all(all.map(p=>p.locator('.rush[data-phase='+value+']').waitFor()));
     await shot(tv,'shelf');
     await tv.locator('[data-game=category-rush]').click();
@@ -68,6 +69,16 @@ for(const locale of ['en','pl']) {
     assert.equal(await tv.evaluate(()=>document.activeElement.id),'seconds-30');
     await tv.keyboard.press('ArrowLeft');
     assert.equal(await tv.locator('#seconds-15').isChecked(),true);
+    if(classic) {
+      await tv.locator('#mode-classic').check();
+      assert.ok(await tv.locator('#classicSeconds-10').isChecked());
+      await tv.locator('#mode-rush').check();
+      assert.ok(await tv.locator('#seconds-15').isChecked());
+      await tv.locator('#mode-classic').check();
+      await tv.locator('#clear').click();
+      await tv.locator('#pick-city').check();
+      assert.equal(await tv.locator('#settings [type=checkbox]:disabled').count(),13);
+    }
     await tv.locator('#rounds').fill('1');
     await tv.locator('#settings .primary').click();
     await tv.locator('#settings').waitFor({state:'hidden'});
@@ -81,9 +92,38 @@ for(const locale of ['en','pl']) {
     const {category,letter}=await tv.locator('.rush[data-category]').evaluate(el=>el.dataset);
     const prompt=prompts[locale].find(p=>p.category===category && p.letter===letter);
     assert.ok(prompt);
-    const word=prompt.answers.values().next().value;
+    const word=prompt.example;
     await shot(tv,'play');
     await shot(a,'phone');
+    if(classic) {
+      assert.equal(category,'city');
+      await Promise.all(phones.map(async p=>{
+        await p.fill('#rush-answer',word);
+        await p.press('#rush-answer','Enter');
+        await p.getByText(translate('rush.saved')).waitFor();
+      }));
+      for(const screen of [tv,guest]) {
+        assert.equal(await screen.locator('.rush').getAttribute('data-phase'),'play');
+        assert.equal(await screen.locator('.awards').count(),0);
+      }
+      await a.reload();
+      await a.locator('#rush-answer').waitFor();
+      assert.equal(await a.inputValue('#rush-answer'),word);
+      await a.fill('#rush-answer','<unverified>');
+      await a.press('#rush-answer','Enter');
+      await tv.locator('.awards').waitFor({timeout:14000});
+      await phase('result');
+      for(const screen of [tv,guest]) {
+        assert.equal(await screen.locator('.awards>div').count(),8);
+        assert.equal(await screen.getByText('+5',{exact:true}).count(),7);
+        assert.ok(await screen.locator('.rush-stage').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+        assert.ok(!(await screen.locator('.awards').innerText()).includes('unverified'));
+      }
+      for(const p of phones) assert.equal(await p.locator('.awards>div').count(),1);
+      await shot(tv,'classic');
+      assert.deepEqual(errors,[]);
+      return;
+    }
     const feedback=translate('rush.unknown');
     await Promise.all(phones.map(async p=>{
       const answer=p.locator('#rush-answer');

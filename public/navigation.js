@@ -174,7 +174,7 @@ export function navigation(screen) {
       }
       return;
     }
-    const editing=el.isContentEditable || el.matches('textarea, input:not([type=range],[type=radio])');
+    const editing=el.isContentEditable || el.matches('textarea, input:not([type=range],[type=radio],[type=checkbox])');
     if(['Escape','BrowserBack','GoBack','Backspace'].includes(e.key) && !(editing && e.key==='Backspace')) {
       if(!scope.back) return;
       e.preventDefault();

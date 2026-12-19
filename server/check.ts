@@ -1,7 +1,11 @@
 import {readFileSync,readdirSync} from 'node:fs';
-import {catalog,catalogs} from './catalog.ts';
+import {catalog,catalogs,pair} from './catalog.ts';
 import {games} from './registry.ts';
 
+for(const directory of ['./admin/','../games/category-rush/server/studio/']){
+  const read=(locale:string)=>JSON.parse(readFileSync(new URL(directory+locale+'.json',import.meta.url),'utf8'));
+  pair(read('en'),read('pl'));
+}
 const bundle=catalogs(games);
 bundle.race=catalog('race');
 const root=new URL('../public/',import.meta.url);

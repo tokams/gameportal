@@ -1,3 +1,4 @@
+import {admin,adminConfig} from './admin.ts';
 import { createServer } from 'node:http';
 import { randomInt } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -44,12 +45,14 @@ const raceAssets = new Set([
   'race.js','vehicle.js','tune.js','islands.js',...islands.map(world=>'island-'+world.id+'.gz'),
 ].map(name=>'/fjord-run/'+name));
 
-export function createPortal(origin: string, revision: string, modules:Game[]) {
+export function createPortal(origin: string, revision: string, modules:Game[],options?:Parameters<typeof admin>[2]) {
   const allowTools = origin === 'https://dev-gameportal.hereme.no' ||
     ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
   const allowRace = allowTools || origin === 'https://gameportal.hereme.no';
   let fjord: typeof files | undefined;
   if(allowRace) modules=[...modules,raceGame];
+  const portal=admin(origin,modules,options);
+  modules=portal.games;
   const messages = catalogs(modules);
   const policies = privacyPages(messages);
   const apk = installer(origin);
@@ -81,8 +84,9 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
-    if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url!.split('?')[0];
+    if(path==='/admin'||path.startsWith('/admin/')) return portal.route(req,res);
+    if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     if (apk && path === '/gameportal.apk') return apk.serve(res);
     const policy = policies.get(path);
     if (policy) return res.writeHead(200, {'Content-Type':mime['.html']}).end(policy);
@@ -243,6 +247,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   },50);
   server.on('close', () => {
     clearInterval(sweep);
+    portal.close();
     if(cleanup)clearInterval(cleanup);
     if(frames)clearInterval(frames);
     for(const room of rooms.values())room.shutdown();
@@ -253,5 +258,5 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
 if (import.meta.main) {
   const origin = process.env.PORTAL_ORIGIN ?? 'https://gameportal.hereme.no';
   const { games } = await import('./registry.ts');
-  createPortal(origin, process.env.REVISION ?? 'development',games).listen(8080);
+  createPortal(origin, process.env.REVISION ?? 'development',games,adminConfig(origin)).listen(8080);
 }

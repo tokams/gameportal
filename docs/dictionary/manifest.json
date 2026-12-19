@@ -1,0 +1,19 @@
+{
+  "source_id": "legacy",
+  "provider": "Gameportal",
+  "source_url": "legacy:repository",
+  "version": "4de1f0d",
+  "retrieved_at": "2026-12-19T00:00:00Z",
+  "license": "legacy-unknown",
+  "attribution": "places.ts + words.ts",
+  "filters": {
+    "scope": "subset",
+    "locale": "pl",
+    "category": "country",
+    "initial": "W",
+    "original": {
+      "scope": "repository"
+    }
+  },
+  "sha256": "8398772716ae78f55ea9798ee1e21deb9544f7a05e4b11d6ef09167be0ab57e6"
+}

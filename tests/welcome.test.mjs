@@ -32,7 +32,7 @@ test('production uses private ingress only', () => {
   const { web } = config.services;
   assert.equal(web.image, 'gameportal-web:' + revision);
   assert.equal(web.ports?.length ?? 0, 0);
-  assert.equal(web.volumes?.length ?? 0, 0);
+  assert.deepEqual(web.volumes.map(v=>[v.type,v.target]),[['volume','/var/lib/gameportal']]);
   assert.equal(config.networks.ingress.external, true);
   assert.equal(config.networks.ingress.name, 'gameportal_ingress');
   assert.ok(web.networks.ingress.aliases.includes('gameportal-web'));
@@ -48,7 +48,7 @@ test('a shortened commit cannot produce a release image', () => {
 
 test('a healthy build serves the catalog and identifies its revision', async t => {
   local('build', 'web');
-  t.after(() => local('down', '--rmi', 'all'));
+  t.after(() => local('down', '--volumes', '--rmi', 'all'));
   local('up', '-d', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '90');
   const base = 'http://' + local('port', 'web', '8080');
 
@@ -59,6 +59,8 @@ test('a healthy build serves the catalog and identifies its revision', async t =
     return response;
   }
 
+  await get('/admin',503);
+  await get('/admin/category-rush/client.js',503);
   const ready = await get('/ready', 200, 'application/json');
   assert.equal(ready.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await ready.json(), { service: 'gameportal', revision });
@@ -70,7 +72,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   await get('/fjord-run/portal.js',200,'text/javascript');
   await get('/fjord-run/playground',404);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
-  for(const script of ['app','display','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
+  for(const script of ['app','display','covers','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
     'portal-host','portal-current',
     'draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
@@ -105,6 +107,11 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   }
   await get('/missing.css', 404);
   await get('/.env', 404);
+  const readVersion="const d=new (require('node:sqlite').DatabaseSync)('/var/lib/gameportal/production/category-rush.sqlite');";
+  local('exec','-T','web','node','-e',readVersion+"d.exec(\"INSERT INTO audit(actor,action) VALUES('tester','replace')\")");
+  local('up','-d','--no-build','--force-recreate','--pull','never','--wait','--wait-timeout','90');
+  assert.equal(local('exec','-T','web','node','-e',readVersion+
+    "console.log(d.prepare(\"SELECT count(*) AS n FROM audit WHERE action='replace'\").get().n)"),'1');
 });
 
 for(const origin of ['https://dev-gameportal.hereme.no','https://gameportal.hereme.no'])

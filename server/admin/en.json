@@ -1,0 +1,16 @@
+{
+  "studio": "Studio",
+  "all": "All games",
+  "login": "Studio sign in",
+  "user": "Operator",
+  "password": "Password",
+  "enter": "Sign in",
+  "logout": "Sign out",
+  "open": "Open studio",
+  "later": "Coming later",
+  "failed": "Invalid credentials.",
+  "throttle": "Try again in a minute.",
+  "production": "Production",
+  "dev": "Development",
+  "local": "Local"
+}

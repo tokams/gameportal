@@ -1,0 +1,16 @@
+{
+  "studio": "Studio",
+  "all": "Wszystkie gry",
+  "login": "Panel administratora",
+  "user": "Operator",
+  "password": "Hasło",
+  "enter": "Zaloguj się",
+  "logout": "Wyloguj",
+  "open": "Otwórz studio",
+  "later": "Wkrótce",
+  "failed": "Nieprawidłowe dane logowania.",
+  "throttle": "Spróbuj ponownie za minutę.",
+  "production": "Produkcja",
+  "dev": "Testy",
+  "local": "Lokalnie"
+}
