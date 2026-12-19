@@ -1,11 +1,14 @@
+import {spiral,wrap} from './portal-spiral.js';
+import paths from './portal-paths.js';
+
 // Orbit | Gameportal invitation renderer. One instance per active invitation.
 // Both supported versions have three finders and one small alignment target.
 export default {
   id: 'orbit',
-  settledAt: 0,
+  settledAt: 3.8,
   transparent: true,
   lobbyScale: 0.835,
-  supports(n) { return n === 37 || n === 41; },
+  supports(n) { return Object.hasOwn(paths,n); },
   create(canvas, matrix) {
     if (!this.supports(matrix.length)) throw new RangeError('Unsupported QR size');
     if (canvas.width !== canvas.height) throw new RangeError('Expected a square canvas');
@@ -21,11 +24,19 @@ export default {
 function makeSwarm(canvas,qr) {
   const c=canvas.getContext('2d',{willReadFrequently:true});
   const {PI,sin,cos,round,sqrt,hypot,atan2,log,max,min,abs,floor,exp}=Math, tau=PI*2;
-  const n=qr.length, h=(n-1)/2, K=h-3, R=(h+.5)*1.46+1.7, field=R+6.2;
+  const n=qr.length;
+  const {h,K,R,active,particles,tiles,sources,wells,nearMark,metric,qturn,dk,v1,flow,bend}=spiral(n);
+  const field=R+6.2;
+  if(paths[n].length!==particles.length)throw Error('Invalid Orbit path count');
+  for(const [i,q] of particles.entries()){
+    q.src=sources[paths[n][i]];
+    q.correct=wrap(q.end-q.src.projected)-.22;
+  }
+  for(const q of active)q.sign=qr[q.y+h][q.x+h]?-1:1;
   const cap=t=>min(1,max(0,t)), mix=(a,b,t)=>a+(b-a)*t, frac=x=>x-floor(x);
   function step(a,b,x) {const k=cap((x-a)/(b-a));return k*k*(3-2*k)}
   function rand(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296}
-  let seed=-1852583677;
+  let seed=436728;
   function sheet(n) {
     const cv=typeof OffscreenCanvas==='function' ? new OffscreenCanvas(n,n) : document.createElement('canvas');
     cv.width=cv.height=n;
@@ -35,46 +46,23 @@ function makeSwarm(canvas,qr) {
     return cv;
   }
   const rgb=(r,g,b)=>'rgb('+max(0,min(255,round(r)))+','+max(0,min(255,round(g)))+','+max(0,min(255,round(b)))+')';
+  function color(L,hue){
+    const B=min(255,L+119), A=min(254,max(3,205-199*cap(hue)+.45*(L-124)));
+    return rgb(A,(L-.2126*A-.0722*B)/.7152,B);
+  }
+  function halo(rgb) {
+    const tile=sheet(128),ctx=tile.getContext('2d');
+    let g=ctx.createRadialGradient(64,64,0,64,64,64);
+    for(const [p,a] of [[0,1],[.13,.74],[.33,.32],[.64,.075],[1,0]])g.addColorStop(p,'rgba('+rgb+','+a+')');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);return tile;
+  }
+  const lilac=halo('158,68,255'), ice=halo('90,253,255');
+  function light(tile,x,y,r,a){c.globalAlpha=cap(a);c.drawImage(tile,x-r,y-r,r*2,r*2);c.globalAlpha=1}
   function tintAt(a,r){
     const f=step(0,.24,r),w=(.5+.5*cos(4*a))**3.1;
     return {L:mix(105,115+76*w,f),H:cap(.58+f*(.395*cos(4*a)+.15*cos(2*a+r*18)))};
   }
 
-  const active=[],tiles=[];
-  function mote(x,y,sign){
-    return {x,y,sign,r:hypot(x,y),a:atan2(y,x),ph:tau*rand(),j:rand()};
-  }
-  // The three targets and the small alignment target are occupied by orbiting arc segments.
-  const wells=[[-K,-K],[K,-K],[-K,K],[K-3,K-3]];
-  const metric=(x,y,b)=>mix(hypot(x,y),(x**6+y**6)**(1/6),b);
-  function nearMark(x,y){
-    for(let i=0;i<wells.length;i++){
-      let [a,b]=wells[i];if(abs(x-a)>4.7||abs(y-b)>4.7)continue;
-      if(metric(x-a,y-b,i===3?.56:.35)<(i===3?2.89:4.08))return true;
-    }
-    return false;
-  }
-  for(let y=-h;y<=h;y++)for(let x=-h;x<=h;x++){
-    if(nearMark(x,y))continue;
-    active.push(mote(x,y,qr[y+h][x+h]?-1:1));
-  }
-  // Each polar segment has a separate path and independent colour. No marker bitmap.
-  for(let wi=0;wi<wells.length;wi++){
-    const [x,y]=wells[wi],small=wi===3;
-    for(let b=0;b<=(small?3:4);b++){
-      const count=[1,7,14,21,27][b],pitch=tau/count;
-      for(let i=0;i<count;i++){
-        const a=i*pitch+wi*.9+b*.72,sign=small?(b%2?1:-1):(b===0||b%2?-1:1);
-        const q=mote(x+b*cos(a),y+b*sin(a),sign);
-        Object.assign(q,{wi,b,count,pitch,ax:x,ay:y,aa:a,small});
-        tiles.push(q);
-      }
-    }
-  }
-
-  // Begin in the reference's continuous, formed state.
-  const qturn=PI/2, bend=r=>2.5*log(.13+r/R), v1=.31;
-  const flow=t=>-4.12-v1*t;
   let stream=0;
   function oval(x,y,angle,a,b,col){
     c.fillStyle=col;c.beginPath();c.ellipse(x,y,max(.001,a),max(.001,b),angle,0,tau);c.fill();
@@ -99,6 +87,33 @@ function makeSwarm(canvas,qr) {
     c.bezierCurveTo(x+a*arc-u,y+b*arc-v,x+a-u*arc,y+b-v*arc,x+a,y+b);
     c.closePath();c.fillStyle=col;c.fill();
   }
+  function flight(q,t,x,y,angle,major,minor,L,H,k){
+    const u=cap(k),ease=step(.05,1,u**1.27),f=step(.44,1,k);
+    const s=q.src;
+    const base=s.rc+.85*sin(s.ph+2*t)+(.5-s.j)*.6*t;
+    const ra=mix(base,hypot(x,y),ease);
+    const ph=s.init+.23*(.5-s.z)*min(t,dk)+.07*sin(s.ph+3*t)*(1-ease);
+    const da=atan2(y*q.x-x*q.y,x*q.x+y*q.y);
+    const ang=bend(ra)+ph+stream+ease*(q.correct+da+flow(q.t1)-stream+min(0,t-q.t1)*(-.52));
+    const land=step(.946,1,k);
+    const px=mix(ra*cos(ang),x,land),py=mix(ra*sin(ang),y,land);
+    const spark=.5+.5*sin(s.ph+t*5.4);
+    const a=ang-1.73;
+    const bank=sin(PI*step(.34,.92,u))**2;
+    const dir=a+.5*atan2(sin(2*(angle-a)),cos(2*(angle-a)))*f-.46*bank;
+    const front=s.z>.86;
+    const lu=mix(97+90*s.z+27*spark+25*front,L,f)+25*bank;
+    const hue=mix(.5+.47*cos(4*ang-8*ra/R+2*t+s.j*2),H,f);
+    const tail=(1-f)*(.48+1.2*s.z)*(.46+.49*step(.55,1.6,t));
+    const size=(.11+.23*s.z)*(.97+.18*spark);
+    const cl=k<.35?color(lu,hue):ocean(lu,hue,f);
+    if(front&&f<.98)light(s.j>.5?ice:lilac,px,py,1.75,.36*(1-f));
+    const stretch=step(1,.915,k);
+    const wide=mix(size*1.42+.18*tail,major,f);
+    const high=mix(size*.77,minor,f)*(1-.22*bank);
+    drop(px,py,dir,wide,high*(1-.34*f*stretch),stretch,cl,-.27);
+  }
+
   function ocean(L,hue,f=1){
     const tone=mix(1,cap(L/113),f);
     const B=min(255,L+119*tone), A=min(254,max(3,(205-199*cap(hue)+.45*(L-124))*tone));
@@ -107,7 +122,7 @@ function makeSwarm(canvas,qr) {
   // Every data point has an independent queue. Each member has one address
   // and one stay, with an uninterrupted approach and an open-ended exit.
   const far=[],near=[],held=[],cuts=[];
-  const overlap=.112, wavePeriod=qturn/v1, cycle=1.5*wavePeriod, anchor=.32;
+  const overlap=.112, wavePeriod=qturn/v1, cycle=1.5*wavePeriod, anchor=4.12;
   const hash=x=>frac(sin(x*132.74+39.2)*31731.3109);
   function smoother(x){x=cap(x);return x*x*x*(10+x*(-15+6*x))}
   function sweep(s){
@@ -163,7 +178,6 @@ function makeSwarm(canvas,qr) {
   // outside that field is in the same pitch, colour wave and shape family.
   // Thin and bend the last two rows by distance to the common centre.
   const fringe=[],limit=R-2.72;
-  seed=436728;
   for(let j=-floor(limit);j<=floor(limit);j++)for(let i=-floor(limit);i<=floor(limit);i++){
     const d=max(abs(i),abs(j))-h;
     if(d<1)continue;
@@ -183,14 +197,22 @@ function makeSwarm(canvas,qr) {
       w:w*(1+.10*bendOut-.07*taper), h:b*(1-.08*bendOut-.24*taper),
       k:(1-.38*taper),bright:rand()>.49});
   }
-  function border(g,phase){
+  function border(g,phase,amount=1){
     for(const q of fringe){
       const z=tintAt(q.a-bend(q.r)-phase,q.r/R);
-      const L=q.bright?z.L:16,H=q.bright?z.H:.5;
+      const open=amount<1?step(.09+.08*cos(q.ph),.92+.08*sin(q.ph),amount):1;
+      g.globalAlpha=q.k*step(0,.85,open);
       const shape=contour(q,phase);
-      g.globalAlpha=q.k;
-      g.fillStyle=ocean(L,H);
-      g.beginPath();g.ellipse(q.x,q.y,shape.w,shape.h,shape.dir,0,tau);g.fill();
+      g.fillStyle=q.bright?ocean(z.L,z.H):ocean(16,.5);
+      if(open<1){
+        const flight=1-open,da=flight*(.26+.028*cos(q.ph));
+        const r=q.r+(R-.36-q.r)*.62*flight;
+        const x=r*cos(q.a+da)+open*(q.x-q.r*cos(q.a));
+        const y=r*sin(q.a+da)+open*(q.y-q.r*sin(q.a));
+        drop(x,y,shape.dir-PI+da,shape.w,shape.h*(1-.52*flight),step(0,.44,flight),g.fillStyle,-.13);
+      }else{
+        g.beginPath();g.ellipse(q.x,q.y,shape.w,shape.h,shape.dir,0,tau);g.fill();
+      }
     }
     g.globalAlpha=1;
   }
@@ -211,7 +233,18 @@ function makeSwarm(canvas,qr) {
     q.l=round(res/2+(q.x-.5)*unit);q.t=round(res/2+(q.y-.5)*unit);
     q.bw=round(res/2+(q.x+.5)*unit)-q.l;q.bh=round(res/2+(q.y+.5)*unit)-q.t;
   }
-  function drawRest(){
+  function drawRest(t){
+    if(t<3.64){
+      border(c,stream,step(2.72,3.58,t));
+      for(const q of cuts)q.free=true;
+      for(const q of active){
+        if(q.free)continue;
+        const m=surface(q,t);
+        oval(q.x,q.y,m.dir,m.w,m.h,ocean(m.lum,m.hue));
+      }
+      for(const q of cuts)q.free=false;
+      return;
+    }
     const u=frac(stream/PI)*phases,i=floor(u),part=u-i;
     rest.globalCompositeOperation='copy';
     rest.globalAlpha=1-part;
@@ -251,13 +284,18 @@ function makeSwarm(canvas,qr) {
   }
   const largeEye=medallion(false),smallEye=medallion(true);
   function drawWells(t){
-    for(let j=0;j<4;j++){
-      const [cx,cy]=wells[j];
-      c.drawImage(j===3?smallEye:largeEye,cx-range,cy-range,range*2,range*2);
+    const progress=step(3.11,3.50,t);
+    if(progress>0){
+      c.globalAlpha=progress;
+      for(let j=0;j<4;j++){
+        const [cx,cy]=wells[j];
+        c.drawImage(j===3?smallEye:largeEye,cx-range,cy-range,range*2,range*2);
+      }
+      c.globalAlpha=1;
     }
     for(const q of tiles){
       const {ax,ay,wi,b,aa,small,ph,sign}=q;
-      const a=aa-.36*(t+.7)/(1+b*.24)+.017*sin(1.7*t+wi+.39*b);
+      const a=aa-.36*(t-3.1)/(1+b*.24)+.017*sin(1.7*t+wi+.39*b);
       const co=cos(a),si=sin(a);
       const radius=b/metric(co,si,roundness(small));
       const x=ax+radius*co,y=ay+radius*si;
@@ -267,7 +305,8 @@ function makeSwarm(canvas,qr) {
       const ell=.051*sin(ph+2.5*t)+.016*cos(1.34*t+wi+b*.8);
       const w=(.396+.031*cos(ph))*(1+ell),minor=(.371+.019*sin(ph))/(1+ell);
       const angle=a+1.45+.24*sin(q.ph+1.74*t);
-      oval(x,y,angle,w,minor,ocean(lum,hue));
+      if(t<q.t1) flight(q,t,x,y,angle,w,minor,lum,hue,(t-q.t0)/(q.t1-q.t0));
+      else oval(x,y,angle,w,minor,ocean(lum,hue));
     }
   }
 
@@ -293,7 +332,7 @@ function makeSwarm(canvas,qr) {
   // Neither the angle field nor the small lateral correction picks a
   // neighbour to visit. The derivatives stay continuous across tile edges.
   function swimmer(q,i,t,base){
-    const acq=i===0?-1:start(q,i-1)+overlap,hit=start(q,i);
+    const acq=i===0?q.t1:start(q,i-1)+overlap,hit=start(q,i);
     const inbound=t<acq,escape=t>hit;
     const dt=inbound?acq-t:escape?t-hit:0;
     if(inbound&&dt>=approach || escape&&dt>=release)return null;
@@ -421,11 +460,12 @@ function makeSwarm(canvas,qr) {
   function queue(t){
     far.length=near.length=held.length=cuts.length=0;
     for(const q of active){
+      const assembling=t<q.t1;
       const latest=floor((t-q.first)/cycle);
       const hit=latest>=0?start(q,latest):-1;
       const next=start(q,latest+1);
-      const lifting=t-hit<=overlap+.36;
-      if(lifting)cuts.push(q);
+      const lifting=t-hit<=overlap+.36||!assembling&&t-q.t1<.36;
+      if(assembling||lifting)cuts.push(q);
       let base;
       const queueOne=i=>{
         if(!base)base=surface(q,t);
@@ -457,7 +497,11 @@ function makeSwarm(canvas,qr) {
     stream=flow(t);
     queue(t);
     school(far);
-    drawRest();
+    for(const q of active)if(t<q.t1){
+      const m=surface(q,t);
+      flight(q,t,q.x,q.y,m.dir,m.w,m.h,m.lum,m.hue,(t-q.t0)/(q.t1-q.t0));
+    }
+    if(t>2.72)drawRest(t);
     school(held);
     drawWells(t);
     school(near);

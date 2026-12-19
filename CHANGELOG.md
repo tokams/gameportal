@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Loop pre-rendered water and sparks while the TV prepares the QR. Fade directly to the complete invitation as soon as it is ready. Limit QR drawing to 30 fps and generate the plain image on demand.
+- Restored the original Orbit swirl on opening, reload and invitation reset. The loading foam fades into circling droplets that settle into the QR while the water keeps moving. Precomputed paths and water layers reduce startup work. QR drawing is capped at 30 fps and the plain image is available on demand.
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 

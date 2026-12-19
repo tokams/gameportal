@@ -39,7 +39,7 @@ export function portal(screen) {
 
   let link, matrix, plain, worker, canvas, socket, plainTarget;
   let frame, watchdog, last, time, scale, paused, failed, busy, still;
-  let opening, current;
+  let opening, current, intro = false, settled;
 
   if (screen && !reduced.matches) {
     opening = document.createElement('section');
@@ -79,7 +79,7 @@ export function portal(screen) {
     }
     canvas?.remove();
     canvas = undefined;
-    busy = still = false;
+    busy = still = intro = false;
   }
   function detach() {
     paused = true;
@@ -140,11 +140,12 @@ export function portal(screen) {
   function tick(now) {
     frame = undefined;
     if (!worker || paused || busy) return;
-    // The water runs independently. Limit QR drawing to 30 fps and
-    // advance by elapsed time without queuing catch-up draws.
+    // The water runs independently. Cap QR draws at 30 fps and limit
+    // the intro step so a stalled frame cannot skip the spiral.
     if (last !== undefined) {
       if (now-last < 1000/30-1) return schedule();
-      time += (now-last)/1000;
+      const delta = (now-last)/1000;
+      time += settled ? delta : Math.min(.08, delta);
     }
     last = now;
     busy = true;
@@ -174,16 +175,18 @@ export function portal(screen) {
           canvas.dataset.renderer = data.id;
           fit();
           fallback.remove();
-          canvas.dataset.settled = 'true';
           art.append(canvas);
           current.reveal(canvas,data.transparent);
         } else if (data.type === 'unsupported') return fault('unsupported matrix size');
         else if (data.type !== 'drawn') return fault('unexpected worker response');
+        settled = data.settled;
+        if (settled && !canvas.dataset.settled) canvas.dataset.settled = 'true';
         schedule();
       };
       busy = true;
       watchdog = setTimeout(fault, 10000, 'startup timeout');
-      active.postMessage({type:'start', canvas:offscreen, matrix}, [offscreen]);
+      active.postMessage({type:'start', canvas:offscreen, matrix, intro}, [offscreen]);
+      intro = false;
     } catch (error) { fault('startup ' + error.name); }
   }
   function refresh() {
@@ -207,6 +210,9 @@ export function portal(screen) {
         if (link) stop();
         link = v.link;
         matrix = v.qr;
+        // Reloading can resume the room without a new activation. Network
+        // reconnects within this page should restore the readable code.
+        intro = (!!opening || !!v.activate) && !reduced.matches;
         layout.observe(art);
         document.addEventListener('visibilitychange',refresh);
         reduced.addEventListener?.('change',refresh);
