@@ -5,13 +5,17 @@ import {createPortal} from '../server/main.ts';
 import {games} from '../server/registry.ts';
 import {attach,back,click,observePage} from './tv-pairing.mjs';
 import {checkTargets} from './keyboard.mjs';
+import {liveOrigin} from './live.mjs';
 
 test('Race keeps the room from carousel through a shared grid, local split and garage return', {timeout:120000},async t=>{
-  const origin='http://127.0.0.1:18169';
-  const server=createPortal(origin,'room-test',games).listen(18169,'127.0.0.1');
+  const origin=liveOrigin??'http://127.0.0.1:18169';
+  if(!liveOrigin){
+    const server=createPortal(origin,'room-test',games).listen(18169,'127.0.0.1');
+    t.after(()=>server.close());
+  }
   const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const errors=[],frames=new Map();
-  t.after(async()=>{await browser.close();server.close();assert.deepEqual(errors,[]);});
+  t.after(async()=>{await browser.close();assert.deepEqual(errors,[]);});
   async function open(phone=false){
     const p=await browser.newPage({locale:'en-US',...(phone?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{})});
     p.setDefaultTimeout(18000);

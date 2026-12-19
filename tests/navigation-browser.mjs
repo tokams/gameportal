@@ -76,8 +76,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await tv.keyboard.down('ArrowRight');
   await tv.keyboard.up('ArrowRight');
   await focused(tv,rush);
-  if(!liveOrigin || process.env.GAMEPORTAL_LIVE==='dev') await go(['ArrowRight','race']);
-  await go(['ArrowRight',draw]);
+  await go(['ArrowRight','race'],['ArrowRight',draw]);
   await go(['ArrowUp','tvs'],['ArrowLeft','lang-pl']);
   if(lang==='pl') await go(['ArrowLeft','lang-en']);
   await go(['Enter']);
@@ -145,8 +144,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await go(['ArrowRight',rush],['Enter','start'],['ArrowDown','settings'],['Enter',minus],
     ['ArrowDown','#seconds-30'],['ArrowRight','#seconds-45'],['ArrowDown','#settings .primary'],
     ['Enter','settings'],['Escape',rush]);
-  if(!liveOrigin || process.env.GAMEPORTAL_LIVE==='dev') await go(['ArrowRight','race']);
-  await go(['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
+  await go(['ArrowRight','race'],['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
   for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
   await tv.locator('.member').nth(6).waitFor();
   await tv.setViewportSize({width:320,height:375});

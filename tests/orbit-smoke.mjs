@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
-import {createServer} from 'node:http';
+import {renderInvitation} from '../server/invitation-gif.ts';
 import QRCode from 'qrcode';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
@@ -38,7 +38,14 @@ test('Water loops through loading, then gives way to the swirl before the code s
   page.setDefaultTimeout(10000);
   const catalog=Promise.withResolvers(), renderer=Promise.withResolvers();
   await page.route('**/catalog.json',async route=>{await catalog.promise; await route.continue()});
-  await page.route('**/portal-orbit.js',async route=>{await renderer.promise; await route.continue()});
+  const requests=[],workers=[],errors=[];
+  page.on('worker',worker=>workers.push(worker.url()));
+  page.on('pageerror',error=>errors.push(error.name));
+  await page.route('**/invitation*.gif',async route=>{
+    requests.push(route.request());
+    await renderer.promise;
+    await route.continue();
+  });
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   const water=page.locator('.portal-current');
   const original=await water.elementHandle();
@@ -92,6 +99,16 @@ test('Water loops through loading, then gives way to the swirl before the code s
   assert.ok(await spray.evaluate(el=>el.offsetWidth>el.closest('.aperture').offsetWidth),
     'Spray does not reach beyond the portal');
   await page.locator('.pattern[data-settled=true]').waitFor();
+  const image=await page.locator('img.pattern').elementHandle();
+  assert.equal(await page.locator('.arcane canvas,video').count(),0);
+  await page.locator('[data-act=enlarge]').click();
+  await page.locator('[data-act=plain]').click();
+  await page.keyboard.press('Escape');
+  assert.ok(await image.evaluate(el=>el===document.querySelector('.expanded .pattern')));
+  await page.keyboard.press('Escape');
+  assert.deepEqual(requests.map(r=>r.url()),[origin+'/invitation-intro.gif',origin+'/invitation.gif']);
+  const authorization=await requests[0].headerValue('authorization');
+  assert.ok(authorization);
   const digits=await page.locator('.game-code').textContent();
   await page.reload();
   await page.locator('.pattern').waitFor();
@@ -108,6 +125,12 @@ test('Water loops through loading, then gives way to the swirl before the code s
   await page.locator('.pattern:not([data-settled])').waitFor();
   assert.notEqual(await page.locator('.game-code').textContent(),digits,'Reset reused the old invitation');
   await page.locator('.pattern[data-settled=true]').waitFor();
+  for(const url of ['/invitation.gif','/invitation-intro.gif']){
+    assert.equal((await fetch(origin+url,{headers:{authorization}})).status,404);
+    assert.equal((await fetch(origin+url)).status,404);
+  }
+  assert.deepEqual(workers,[]);
+  assert.deepEqual(errors,[]);
   const quiet=await browser.newPage({reducedMotion:'reduce'});
   const phone=await browser.newPage({reducedMotion:'no-preference'});
   await quiet.goto(origin);
@@ -127,43 +150,24 @@ test('Default encoder preserves the existing URL, mask selection, ECC M and row 
   }
 });
 
-test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fallback', {timeout:60000}, async t => {
-  const modules = new Map(['host','current','worker','active','orbit','spiral','paths'].map(id => {
-    const name = '/portal-'+id+'.js';
-    return [name,readFileSync(new URL('../public'+name,import.meta.url))];
-  }));
-  for(const name of ['water','stream']){
-    const path='/portal-'+name+'.webp';
-    modules.set(path,readFileSync(new URL('../public'+path,import.meta.url)));
-  }
-  const server = createServer((request,response) => {
-    response.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'");
-    if(request.url==='/') return response.writeHead(200,{'Content-Type':'text/html'}).end(
-      '<!doctype html><main><div class="aperture"></div></main><aside class="expanded"><div class="aperture"></div></aside><nav><img class="plain-qr"></nav>');
-    if(!modules.has(request.url)) return response.writeHead(404).end();
-    const type=request.url.endsWith('.webp')?'image/webp':'text/javascript';
-    response.writeHead(200,{'Content-Type':type}).end(modules.get(request.url));
+test('The GIFs preserve the rotating arms, gradual landing and scannable moving grid',{timeout:90000}, async t=>{
+  const browser=await openBrowser(t);
+  const page=await browser.newPage();
+  await page.route('http://localhost/**',async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
+    if(/^\/portal-(water|stream)\.webp$/.test(path))
+      return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../public'+path,import.meta.url))});
+    const match=/^\/(0|1)-(intro|loop)\.gif$/.exec(path);
+    if(!match)return route.fulfill({status:404});
+    const bytes=Buffer.concat(await Array.fromAsync(renderInvitation(fixtures[match[1]].qr,match[2])));
+    assert.equal(bytes.includes(Buffer.from('NETSCAPE2.0')),match[2]==='loop');
+    return route.fulfill({contentType:'image/gif',body:bytes});
   });
-  server.listen(0,'127.0.0.1');
-  t.after(()=>server.close());
-  await once(server,'listening');
-  const browser = await openBrowser(t);
-  const page = await browser.newPage({reducedMotion:'no-preference'});
-  page.setDefaultTimeout(15000);
-  const errors = [];
-  page.on('pageerror', e=>errors.push(e.message));
-  await page.goto('http://127.0.0.1:'+server.address().port);
-  await page.evaluate(async fixtures=>{
-    const {portal}=await import('/portal-host.js');
-    window.p=portal();
-    window.show=(id,selector='main',activate=false)=>window.p.show(
-      {...fixtures[id],activate}, key=>key, document.querySelector(selector));
-  },fixtures);
-
-  for (const {link,qr} of fixtures.slice(0,2)) {
+  await page.goto('http://localhost/');
+  for (const [id,{link,qr}] of fixtures.slice(0,2).entries()) {
     const sizes = [276,416,640,896];
-    const {motion,frames}=await page.evaluate(async ({matrix,sizes})=>{
-      const {default:style}=await import('/portal-orbit.js');
+    const {motion,frames}=await page.evaluate(async ({id,matrix,sizes})=>{
       const layers=await Promise.all(['water','stream'].map(async name=>{
         const img=new Image();
         img.src='/portal-'+name+'.webp';
@@ -171,12 +175,20 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
         return img;
       }));
       const canvas=document.createElement('canvas');
-      canvas.width=canvas.height=640;
-      const renderer=style.create(canvas,matrix);
-      // Track the orientation of the four arms in a band away from the centre.
-      // A crossfade directly to the finished grid has no travelling arms.
-      function sample(seconds){
-        renderer.draw(seconds);
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      async function open(part) {
+        const response=await fetch('/'+id+'-'+part+'.gif');
+        const decoder=new ImageDecoder({type:'image/gif',data:await response.arrayBuffer()});
+        await decoder.tracks.ready;
+        return decoder;
+      }
+      async function draw(decoder,frameIndex) {
+        const {image}=await decoder.decode({frameIndex});
+        canvas.width=canvas.height=image.displayWidth;
+        ctx.drawImage(image,0,0);
+        image.close();
+      }
+      function sample(){
         const half=canvas.width/2;
         const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
         let re=0,im=0,weight=0;
@@ -190,7 +202,7 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
           weight+=opacity;
         }
         // Measure the light/dark contrast at the expected QR cell centres.
-        const cell=canvas.getContext('2d').getTransform().a;
+        const cell=canvas.width/(matrix.length*1.46+15.8);
         const centre=(matrix.length-1)/2;
         let contrast=0;
         matrix.forEach((row,y)=>row.forEach((dark,x)=>{
@@ -199,12 +211,19 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
         }));
         return {phase:Math.atan2(im,re),strength:Math.hypot(re,im)/weight,contrast:contrast/matrix.length**2};
       }
-      const shots=[];
+      const motion=[],shots=[];
+      const intro=await open('intro');
+      for (const i of [0,8,16,63]) {
+        await draw(intro,i);
+        motion.push(sample());
+      }
+      intro.close();
+      const loop=await open('loop');
       try {
-        const motion=[0,.4,.8,3.14,style.settledAt].map(sample);
-        // Vary the positions of both currents under the actual QR pixels.
-        for(const seconds of [0,.18,1,3.8,7.9,15.5,26]){
-          renderer.draw(style.settledAt+seconds);
+        for(const i of [0,3,14,27,42,60,loop.tracks.selectedTrack.frameCount-1]){
+          await draw(loop,i);
+          if(!i)motion.push(sample());
+          const seconds=i*.07;
           const grid=canvas.toDataURL();
           const images=sizes.map(side=>{
             const output=document.createElement('canvas');
@@ -223,8 +242,8 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
           shots.push({grid,images});
         }
         return {motion,frames:shots};
-      } finally { renderer.dispose(); }
-    },{matrix:qr,sizes});
+      } finally { loop.close(); }
+    },{id,matrix:qr,sizes});
     const [start,turn,swirl,landing,settled]=motion;
     for(const [a,b] of [[start,turn],[turn,swirl]]){
       const delta=b.phase-a.phase;
@@ -246,38 +265,24 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
     }
   }
 
-  await page.evaluate(()=>window.show(0,'main',true));
-  await page.locator('main canvas[data-renderer="orbit"][data-settled="true"]').waitFor();
-  await page.evaluate(()=>{
-    window.old=document.querySelector('main .pattern');
-    window.show(0,'aside');
-  });
-  assert.ok(await page.evaluate(()=>window.old===document.querySelector('aside .pattern')));
-  await page.evaluate(()=>window.show(0,'nav'));
-  assert.ok(decode(await page.locator('nav img').getAttribute('src'))===fixtures[0].link);
-  await page.evaluate(()=>window.show(0));
-  assert.ok(await page.evaluate(()=>window.old===document.querySelector('main .pattern')));
-  await page.evaluate(()=>{ window.p.hide(); window.show(0,'main',true); window.show(1); });
-  await page.locator('main canvas[data-settled="true"]').waitFor();
-  assert.ok(await page.evaluate(()=>window.old!==document.querySelector('main .pattern')));
-  await page.evaluate(()=>window.show(1,'nav'));
-  assert.ok(decode(await page.locator('nav img').getAttribute('src'))===fixtures[1].link);
-  await page.evaluate(link=>window.p.show({link,qr:[[1]]},key=>key,document.querySelector('nav')), fixtures[1].link);
-  assert.equal(await page.locator('nav img').getAttribute('src'),null);
-  assert.equal(await page.locator('.arcane').count(),0);
-  await page.evaluate(()=>window.show(2));
-  const fallback=page.locator('main .arcane > img');
-  await fallback.waitFor();
-  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[2].link);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.evaluate(()=>window.show(1,'main',true));
-  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[1].link);
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.route('**/portal-worker.js',route=>route.abort());
-  await page.evaluate(()=>window.show(0,'main',true));
-  await fallback.waitFor();
-  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[0].link);
-  await page.evaluate(()=>window.p.show({},key=>key,document.querySelector('main')));
-  assert.equal(await page.locator('.arcane').count(),0);
-  assert.deepEqual(errors,[]);
+});
+
+test('Blocked GIFs leave a readable server PNG and plain joining',async t=>{
+  const origin='http://127.0.0.1:18127';
+  const server=createPortal(origin,'orbit-still',games).listen(18127,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const browser=await openBrowser(t);
+  for (const path of ['invitation-intro.gif','invitation.gif']) {
+    const page=await browser.newPage({reducedMotion:'no-preference'});
+    await page.route('**/'+path,route=>route.abort());
+    await page.goto(origin);
+    const fallback=page.locator('.arcane > img:not(.pattern)');
+    await fallback.waitFor();
+    await page.locator('[data-act=enlarge]').click();
+    const link=await page.locator('.invite a').getAttribute('href');
+    assert.ok(decode(await fallback.getAttribute('src'))===link);
+    assert.equal(await page.locator('.pattern,.portal-current').count(),0);
+    await page.close();
+  }
 });

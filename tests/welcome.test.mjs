@@ -66,12 +66,16 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.race[lang].title && catalog.shared[lang].join);
+  await get('/fjord-run/portal.js',200,'text/javascript');
+  await get('/fjord-run/playground',404);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   for(const script of ['app','display','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
-    'portal-host','portal-current','portal-worker','portal-active','portal-orbit','portal-spiral','portal-paths',
+    'portal-host','portal-current',
     'draw','reactor','rush'])
     await get('/'+script+'.js',200,'text/javascript');
+  for (const path of ['/invitation.gif','/invitation-intro.gif','/orbit-41-loop.orbit','/portal-worker.js','/portal-orbit.js','/invitation.mp4'])
+    await get(path,404);
   await get('/rush.png',200,'image/png');
   await get('/rush.css',200,'text/css');
   for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
@@ -103,8 +107,8 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   await get('/.env', 404);
 });
 
-test('Dev can start an eight-kart race within relay limits and keep a second room usable',async t=>{
-  const origin='https://dev-gameportal.hereme.no';
+for(const origin of ['https://dev-gameportal.hereme.no','https://gameportal.hereme.no'])
+test(origin+' can start an eight-kart race within relay limits and keep a second room usable',async t=>{
   local('build','web');
   const id=docker(['run','-d','--memory=128m','--cpus=0.5','--cap-drop=ALL',
     '--security-opt=no-new-privileges:true','-p','127.0.0.1::8080','-e','PORTAL_ORIGIN='+origin,project+':local']);
@@ -114,7 +118,7 @@ test('Dev can start an eight-kart race within relay limits and keep a second roo
     const state=JSON.parse(docker(['inspect','-f','{{json .State}}',id]));
     docker(['rm','-f',id]);
     docker(['image','rm',project+':local']);
-    assert.ok(!state.OOMKilled && state.Running,'Dev container must survive the race');
+    assert.ok(!state.OOMKilled && state.Running,'Web container must survive the race');
   });
   const host=docker(['port',id,'8080/tcp']);
   for(let i=0;i<40;i++) {
@@ -135,7 +139,11 @@ test('Dev can start an eight-kart race within relay limits and keep a second roo
   async function waitFor(check,label){
     const end=performance.now()+20000;
     while(!check()){
-      assert.ok(performance.now()<end && peers.every(p=>p.ws.readyState===WebSocket.OPEN),label);
+      if(peers.some(p=>p.ws.readyState!==WebSocket.OPEN)){
+        const state=JSON.parse(docker(['inspect','-f','{{json .State}}',id]));
+        assert.fail(label+': connection closed, container '+state.Status+', OOMKilled='+state.OOMKilled);
+      }
+      assert.ok(performance.now()<end,label);
       await sleep(40);
     }
   }
@@ -173,6 +181,19 @@ test('Dev can start an eight-kart race within relay limits and keep a second roo
   await waitFor(()=>a.frame?.tick>120,'moving field');
   assert.equal(a.frame.cars.length,8);
   assert.ok(a.frame.cars.some(car=>car.speed>1));
+  const tick=a.frame.tick;
+  for(const path of ['/invitation-intro.gif','/invitation.gif']) {
+    const gif=await fetch('http://'+host+path,{
+      headers:{Authorization:'Bearer '+b.view.qr.gif},signal:AbortSignal.timeout(18000)
+    });
+    assert.equal(gif.status,200);
+    assert.equal(gif.headers.get('content-type'),'image/gif');
+    assert.equal(gif.headers.get('cache-control'),'no-store');
+    const data=Buffer.from(await gif.arrayBuffer());
+    assert.equal(data.toString('ascii',0,6),'GIF89a');
+    assert.equal(data.at(-1),0x3b);
+  }
+  assert.ok(a.frame.tick>tick,'The race must keep moving during encoding');
   start(b);
   await waitFor(()=>b.notice,'capacity notice');
   assert.equal(b.notice,'race.busy');

@@ -16,7 +16,12 @@ npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Apply
 .\deploy\deploy-online.ps1 -Environment Dev -Action Verify -Apply
 $env:GAMEPORTAL_LIVE='dev'
-try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+try {
+    node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs
+    if ($LASTEXITCODE) { throw 'Dev portal checks failed' }
+    node.exe --test tests/race-room-browser.mjs
+    if ($LASTEXITCODE) { throw 'Dev Race check failed' }
+} finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 Stop on failure. Test https://dev-gameportal.hereme.no and record the verified revision. Only after explicit production acceptance, fast-forward main to that SHA and compare it to the live dev status.
@@ -28,6 +33,13 @@ git rev-parse HEAD
 .\deploy\deploy-online.ps1 -Environment Production -Action Promote -Plan
 .\deploy\deploy-online.ps1 -Environment Production -Action Promote -Apply
 .\deploy\deploy-online.ps1 -Environment Production -Action Verify -Apply
+$env:GAMEPORTAL_LIVE='yes'
+try {
+    node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs
+    if ($LASTEXITCODE) { throw 'Production portal checks failed' }
+    node.exe --test tests/race-room-browser.mjs
+    if ($LASTEXITCODE) { throw 'Production Race check failed' }
+} finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 ## Routine application updates
@@ -44,11 +56,11 @@ For releases with background music, check that `/music.json` lists only recordin
 
 ## Orbit invitations
 
-Deploy the server encoder, host, current, worker, selector, renderer and stylesheet together. Check the seven `/portal-*.js` files and four `/portal-*.webp` images against the release. Run the [local checks](../../README.md#local-development) with `GAMEPORTAL_LIVE` unset before deployment. The Orbit smoke test delays the loopback catalog and renderer, checks spiral rotation and gradual cell alignment and decodes synthetic invitations over the water. For a renderer or encoder change, restart after each [module swap](../../README.md#invitation-modules), check the actual lobby and restore the selected release pair before building.
+Deploy the server encoder and four private Orbit templates with the display scripts and stylesheet. Check `/portal-host.js`, `/portal-current.js`, `/style.css` and the four `/portal-*.webp` images against the release. Both GIF endpoints must return 404 without credentials. Run the [local checks](../../README.md#local-development) with `GAMEPORTAL_LIVE` unset. The Orbit smoke test checks spiral rotation, gradual landing, real GIF frame scans and ticket expiry. The Docker test requests both GIFs while an eight-kart race runs. Rebuild the [templates](../../README.md#invitation-modules) when changing the artwork.
 
-1. Check 720p and 1080p on the host and a paired TV. Verify compact and enlarged framing, movement beyond 30 seconds, and one active worker per visible animated display. Open plain during the intro, press Back twice from the nested view, change language and join. Reset during startup and after formation. Check that retired links fail and filling the room hides the digits and artwork. Free a seat and check the formed code returns. Repeat with reduced motion and a blocked worker.
+1. Check 720p and 1080p on the host and a paired TV. Verify compact and enlarged framing and movement beyond 30 seconds. Expect two private GIF responses per new invitation and no QR worker, canvas or video controls. Open plain during the intro, press Back twice from the nested view, change language and join. Reset during startup and after formation. Check that retired links fail and filling the room hides the digits and artwork. Free a seat and check the formed code returns. Repeat with reduced motion and a blocked GIF.
 2. Scan each TV into its own room. Compare compact, enlarged and plain on two phones with fresh codes, up close and at seating distance. Record device, build, display size, lighting, distance, time to first read and misses. Aim for nine correct destinations within two seconds in ten attempts. Keep codes, links and active session screenshots out of the report. Software decoding only checks pixels.
-3. On the slowest TV measure cold startup, frame pacing, input latency, memory after repeated resets, hidden-tab work and audio over several minutes. On cold load and refresh, check that the spiral loops until the worker is ready, then blends into live droplets that turn and settle into the QR over 3.8 seconds. Watch for jumps, pauses, contraction or bursts. A network reconnect should restore the formed code. Verify manual entry. Record hardware results separately from Chrome.
+3. On the slowest TV measure cold startup, frame pacing, input latency, memory after repeated resets, hidden-tab work and audio over several minutes. On cold load and refresh, check that the spiral loops until the opening GIF loads, then blends into droplets that turn and settle into the QR over 3.8 seconds. Watch for jumps, pauses, contraction or bursts. A network reconnect should restore the formed code. Verify manual entry. Record hardware results separately from Chrome.
 
 ## Directional navigation checks
 
@@ -62,13 +74,17 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 4. Change Draw & Guess settings. Complete and replay all three games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
 5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
 
-## Fjord Run on dev
+## Shared Race on both sites
 
-The Docker checks boot the Dev image under the relay memory and CPU limits, start an eight-kart field and verify admission and recovery for a second independent group. Cold builds include every route and have the same ten-minute timeout as the relay build. Check that the generated collision data stays outside the public tree.
+Compare the two live `/catalog.json` responses after promotion. Check that both sites show Race / Wyścigi, load the shared assets and island geometry and stream matching kart positions to linked TVs. The race room test above uses two displays and four phones, starts eight karts and returns the group to the shelf. Run it while the site's race slot is free. Both sites keep the portal's original content policy and the private collision data stays outside the public tree.
+
+The Docker checks start a race under each site's relay limits. A second independent group must keep its setup and be able to retry after the first worker stops. Cold builds include every route and have the same ten-minute timeout as the relay build.
+
+## Fjord Run on dev
 
 For the island build, run `npm.cmd run test:race` before local browser checks. Follow [the Solvik checks](../solvik.md#checks-and-measurements) for map selection, race and split driving. The image build exports the catalog and compressed island assets. Verify `/fjord-run/islands.js` and each linked island gzip in addition to the scripts. A local build does not authorize a hosted rollout. Keep the editor on loopback.
 
-1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 across the demo prefix. The desktop post-release test exercises the reference in software Chrome.
+1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 for the standalone pages, their separate catalog and browser Rapier package. The desktop post-release test exercises the reference in software Chrome.
 
    ```powershell
    $env:GAMEPORTAL_LIVE = 'dev'

@@ -1,5 +1,5 @@
 // These plates contain only water and foam. The browser composites them
-// independently while the worker prepares the display's actual invitation.
+// independently while the server prepares the display's actual invitation.
 export function startCurrent(art) {
   const pool = document.createElement('span');
   pool.className = 'portal-pool';
@@ -39,14 +39,13 @@ export function startCurrent(art) {
     pool.remove();
     spray.remove();
   }
-  function reveal(canvas,transparent) {
+  function reveal(image) {
     const options = {duration:180,easing:'ease-out'};
     fade = foam.animate([{opacity:1},{opacity:0}],{...options,fill:'forwards'});
-    const show = canvas.animate([{opacity:0},{opacity:1}],options);
+    const show = image.animate([{opacity:0},{opacity:1}],options);
     animations.add(fade);
     animations.add(show);
     fade.onfinish = ()=>{
-      if (!transparent) return stop();
       foam.remove();
       spin.cancel();
       fade.cancel();

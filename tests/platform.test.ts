@@ -114,10 +114,13 @@ test('concurrent final seat, full lobby, incompatible module, expiry and authent
 
 test('the shelf, roster and lobby share one stable invitation and occupied Ludeks',()=>{
   const {tv,room,guest,join,send}=setup([duel]);
-  const {link,code,activate}=tv.view();
+  const {link,code,activate,qr}=tv.view();
   assert.equal(activate,true);
+  assert.ok(qr.gif && room.invitationMatrix(qr.gif));
   const mia=join(0);
   const waiting=guest();
+  assert.equal(mia.view().qr,undefined);
+  assert.equal(waiting.view().qr,undefined);
   assert.deepEqual(waiting.view().owners,[{name:'P0',avatar:0}]);
   send(mia,'identify');
   assert.equal(tv.latest().id,mia.view().self);
@@ -130,6 +133,7 @@ test('the shelf, roster and lobby share one stable invitation and occupied Ludek
   const leo=join(1);
   assert.equal(waiting.view().open,false);
   assert.equal(tv.view().qr,undefined);
+  assert.equal(room.invitationMatrix(qr.gif),undefined);
   const full=inbox();
   assert.equal(room.resolve({code},full.peer,11),'fullCode');
   assert.deepEqual(full.latest(),{type:'unavailable',locale:'pl'});
@@ -138,7 +142,10 @@ test('the shelf, roster and lobby share one stable invitation and occupied Ludek
   assert.equal(tv.view().activate,false);
   assert.equal(leo.view().players[0].slot,1);
   assert.equal(waiting.view().open,true);
+  assert.ok(room.invitationMatrix(qr.gif));
   send(tv,'reset',{},13);
+  assert.equal(room.invitationMatrix(qr.gif),undefined);
+  assert.ok(room.invitationMatrix(tv.view().qr.gif));
   assert.equal(waiting.latest().reason,'invalid');
   assert.equal(tv.view().activate,true);
   assert.notEqual(tv.view().link,link);

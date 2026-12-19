@@ -1,6 +1,6 @@
 // Rebuild the two room-independent permutations after changing spiral geometry.
 import {writeFile} from 'node:fs/promises';
-import {spiral,wrap} from '../public/portal-spiral.js';
+import {spiral,wrap} from './orbit/portal-spiral.js';
 
 function assignment(side){
   const {particles,sources}=spiral(side);
@@ -36,4 +36,4 @@ for(const n of [37,41]){
   lines.push('  ],');
 }
 lines.push('};','');
-await writeFile(new URL('../public/portal-paths.js',import.meta.url),lines.join('\n'));
+await writeFile(new URL('./orbit/portal-paths.js',import.meta.url),lines.join('\n'));
