@@ -42,7 +42,7 @@ function network(){
   }
   const {tv,room}=create();
   function send(who:Client,type:string,fields:object={},session=room){
-    session.dispatch(who.peer,action.parse({type,...(type==='game'?{}:{rev:who.view().rev}),...fields}),++now);
+    session.dispatch(who.peer,action.parse({type,...(type==='game'||type==='displayGame'?{}:{rev:who.view().rev}),...fields}),++now);
   }
   function invite(source={tv,room}){
     send(source.tv,'inviteTV',{request:randomUUID()},source.room);
@@ -70,6 +70,31 @@ function network(){
     enter(code:string,who:Client){return room.resolve({code},who.peer,++now)},
     resume(key:string,who:Client){return room.resume(key,who.peer,++now)}};
 }
+
+test('Linked displays share one finale but only the host can skip or change the results page',()=>{
+  const {tv,link,join,send,advance}=network();
+  const other=link(),a=join(tv,0),b=join(other,1);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:1,mode:'classic'}});
+  send(tv,'start');
+  const {match}=tv.view(),skip={match,input:{type:'skipFinale'}};
+  advance(3000);advance(10000);
+  for(const p of [a,b])send(p,'game',{match,input:{type:'roundReady',round:1,ready:true}});
+  send(other,'displayGame',skip);
+  assert.equal(tv.view().phase,'finale');
+  advance(1600);
+  assert.equal(other.view().beat,'count');
+  assert.equal(other.view().revision,tv.view().revision);
+  assert.equal(other.view().started,tv.view().started);
+  send(tv,'displayGame',skip);
+  assert.equal(other.view().phase,'scores');
+  const stats={match,input:{type:'resultsPage',page:'stats'}};
+  send(other,'displayGame',stats);
+  assert.equal(other.view().page,'standings');
+  send(tv,'displayGame',stats);
+  assert.equal(other.view().page,'stats');
+  assert.equal(a.view().page,undefined);
+});
 
 test('Category Rush restores an offline seat in a full linked room only with host approval',()=>{
   const {tv,link,join,send,advance,disconnect,enter,resume}=network();

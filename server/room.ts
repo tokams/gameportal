@@ -413,7 +413,7 @@ export class Room {
     if(input.type==='displayGame') {
       const display=[...this.displays.values()].find(d=>d.peer===peer);
       if(!display || input.match!==this.matchId || this.exitRequestedAt!==undefined)return;
-      if(this.match?.displayAction?.(display.number,input.input,now-this.pausedMs)==='changed')this.broadcast(now);
+      if(this.match?.displayAction?.(display.number,input.input,now-this.pausedMs,host)==='changed')this.broadcast(now);
       return;
     }
     if(input.type==='game') {
@@ -491,7 +491,7 @@ export class Room {
           this.rev++;
           this.advance(now);
         } else return;
-      } else if(input.type==='requestExit' && this.match) {
+      } else if(input.type==='requestExit' && this.match && !this.match.navigationLocked) {
         this.match.pause?.();
         this.exitRequestedAt=now;
         this.rev++;

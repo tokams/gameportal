@@ -163,7 +163,7 @@ export function mount(controllers,bundle,invitation) {
       exit.title=t('exitGame');
       const scores=v.phase==='scores';
       exit.parentElement.querySelector('nav').innerHTML=tvControls(v,t)+playerControls(v,t);
-      exit.hidden=!v.host || scores;
+      exit.hidden=!v.host || scores || v.phase==='finale';
       exit.onclick=()=>action('requestExit');
       exit.parentElement.hidden=scores && v.rooms.length===1 && !v.playerControls;
       exit.parentElement.inert=!decision.hidden;
@@ -174,9 +174,11 @@ export function mount(controllers,bundle,invitation) {
       activeGame.render(v);
       if(nav) {
         const scores=v.phase==='scores';
-        nav.show({root:screen,name:scores?'scores':'match',depth:v.host?2:0,
-          initial:!v.host?'[data-act=tvs]':scores?'.scores button':'[data-act=requestExit]',
-          back:v.host?()=>action(scores?'lobby':'requestExit'):null});
+        const finale=v.phase==='finale';
+        nav.show({root:screen,name:scores?'scores':finale?'finale':'match',depth:v.host?2:0,
+          initial:!v.host?'[data-act=tvs]':scores?'.scores button':finale?'[data-act=skipFinale]':'[data-act=requestExit]',
+          back:!v.host?null:finale?nav.refresh:()=>action(scores?'lobby':'requestExit'),
+          ...(scores && activeGame.scoreNavigation?.(v))});
       }
       return;
     }

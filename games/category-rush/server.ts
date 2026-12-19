@@ -4,6 +4,8 @@ import type {Effect,Game,Locale,Match,Player,Result} from '../../server/module.t
 import {drawRounds,match,spelling,type Prompt,type Spelling} from './server/bank.ts';
 import {categories,type Category} from './server/categories.ts';
 import {Dictionary,type DictionaryView} from './server/dictionary.ts';
+import {finaleRules,settle,type Round} from './server/highlights.ts';
+import {Finale} from './server/finale.ts';
 
 const settings=z.strictObject({
   rounds:z.int().min(1).max(24),
@@ -20,7 +22,7 @@ type Config=z.infer<typeof settings>;
 const roundReady=z.strictObject({
   type:z.literal('roundReady'),round:z.int().positive(),ready:z.boolean(),eligibility:z.int().nonnegative().optional()
 });
-type Save={text:string;attempt:number;elapsed:number;sequence:number};
+type Save={text:string;attempt:number;elapsed:number;sequence:number;revised:boolean};
 type Award=Readonly<ReturnType<typeof classic>[number] & {
   id:string;name:string;avatar:number;base:number;bonus:number;score:number;elapsed?:number
 }>;
@@ -47,7 +49,7 @@ export function classic(prompt:Prompt,submissions:string[],mode:Spelling,reject:
   });
 }
 
-class CategoryMatch implements Match {
+export class CategoryMatch implements Match {
   private players:Player[];
   private rounds:Prompt[];
   private config:Config;
@@ -62,7 +64,9 @@ class CategoryMatch implements Match {
   private eligibility=0;
   private online:string[];
   private round=1;
-  private phase:'countdown'|'play'|'result'|'scores'='countdown';
+  private phase:'countdown'|'play'|'result'|'finale'|'scores'='countdown';
+  private history:Round[]=[];
+  private finale?:Finale;
   private started:number;
   private pausedAt?:number;
   private winner?:Player;
@@ -71,7 +75,8 @@ class CategoryMatch implements Match {
   constructor(players:Player[],config:Config,now:number,prompts:Prompt[],reject:Report) {
     this.players=players;
     this.config=config;
-    this.rounds=drawRounds(prompts,config.rounds);
+    if(prompts.length!==config.rounds) throw Error('Expected one prompt per round');
+    this.rounds=prompts;
     this.reject=reject;
     this.started=now;
     this.online=this.onlineIds();
@@ -79,6 +84,13 @@ class CategoryMatch implements Match {
   }
 
   get finished() { return this.phase==='scores'; }
+  get navigationLocked() {return this.phase==='finale';}
+  displayAction(_number:number,input:unknown,_now:number,host:boolean):Result {
+    if(!host || !this.finale || this.pausedAt!==undefined) return;
+    const result=this.finale.control(input);
+    if(this.finale.finished) this.phase='scores';
+    return result;
+  }
   private get prompt() { return this.rounds[this.round-1]; }
   private get classic() {return this.config.mode==='classic';}
   private get duration() {
@@ -112,8 +124,11 @@ class CategoryMatch implements Match {
       this.awards.clear();
       this.solution=undefined;
       this.winner=undefined;
-      if(this.round===this.rounds.length) this.phase='scores';
-      else {
+      if(this.round===this.rounds.length) {
+        this.finale=new Finale(settle(this.players,this.history,this.config.mode),now,crypto.randomUUID(),
+          this.history.map(r=>r.letter));
+        this.phase='finale';
+      } else {
         this.round++;
         this.phase='countdown';
         this.started=now;
@@ -123,6 +138,9 @@ class CategoryMatch implements Match {
   }
 
   private reveal(now:number,player?:Player,solution?:string) {
+    const {category,letter,example}=this.prompt;
+    const record:Round={category,letter,example,limit:this.duration,entries:[]};
+    const elapsed=now-this.started;
     this.phase='result';
     this.started=now;
     this.attempts.clear();
@@ -135,6 +153,11 @@ class CategoryMatch implements Match {
         const base=results[i].points,bonus=first && saves[i]===first?2:0;
         const points=base+bonus,score=this.scores.get(id)!+points;
         this.scores.set(id,score);
+        const {reason,group,size,answer:word,typed}=results[i];
+        const s=saves[i];
+        if(bonus) record.first=id;
+        record.entries.push({id,reason,points,group,size,word,ms:s?.elapsed,sequence:s?.sequence,revised:s?.revised,
+          typed:word?typed:undefined,spelling:word?typed!.trim().normalize().toLowerCase():undefined});
         this.awards.set(id,Object.freeze({id,name,avatar,...results[i],base,bonus,points,score,elapsed:saves[i]?.elapsed}));
       });
       this.solution=first?undefined:this.prompt.example;
@@ -144,21 +167,31 @@ class CategoryMatch implements Match {
       this.winner=player;
       this.solution=solution??this.prompt.example;
       if(player) this.scores.set(player.id,this.scores.get(player.id)!+1);
+      record.first=player?.id;
+      record.entries=this.players.map(({id})=>id===player?.id?
+        {id,reason:'win',word:solution,points:1,ms:elapsed}:{id,reason:'none',points:0});
     }
+    this.history.push(record);
   }
 
   advance(now:number,display:boolean):Result {
     if(this.finished) return;
-    const ready=display && this.players.filter(p=>p.online).length>=2;
+    const ready=display && (!!this.finale || this.players.filter(p=>p.online).length>=2);
     if(this.pausedAt!==undefined) {
       if(now-this.pausedAt>=60000) return 'expired';
       if(!ready) return;
       this.started+=now-this.pausedAt;
+      this.finale?.resume(now-this.pausedAt);
       this.pausedAt=undefined;
       return 'changed';
     }
     if(!ready) {
       this.pausedAt=now;
+      return 'changed';
+    }
+    if(this.finale) {
+      if(!this.finale.advance(now)) return;
+      if(this.finale.finished) this.phase='scores';
       return 'changed';
     }
     if(this.phase==='result' || now-this.started<this.duration) return;
@@ -190,7 +223,7 @@ class CategoryMatch implements Match {
       if(text.trim() && !this.firstSaves.has(id)) this.firstSaves.set(id,elapsed);
       if(!text.trim() && this.firstSaves.has(id)) this.firstSaves.set(id,undefined);
       const same=old && text.trim().normalize()===old.text.trim().normalize();
-      this.confirmed.set(id,same?{...old,text,attempt}:{text,attempt,elapsed,sequence:++this.sequence});
+      this.confirmed.set(id,same?{...old,text,attempt}:{text,attempt,elapsed,sequence:++this.sequence,revised:!!old});
       return 'changed';
     }
     const result=adjudicate(this.prompt,text,this.config.spelling,this.reject);
@@ -208,7 +241,7 @@ class CategoryMatch implements Match {
   private view(now:number,id?:string) {
     const base={round:this.round,total:this.rounds.length};
     if(this.pausedAt!==undefined) return {...base,phase:'paused',remaining:this.pausedAt+60000-now};
-    if(this.finished) return {...base,phase:'scores',ranking:this.ranking()};
+    if(this.finale) return {...base,...this.finale.view(now,id)};
     const elapsed=now-this.started;
     const state={...base,phase:this.phase};
     const remaining=Math.max(0,this.duration-elapsed);
@@ -252,7 +285,7 @@ class CategoryMatch implements Match {
       this.confirmed.delete(id);
       this.awards.delete(id);
     }
-    return this.players.length>=2;
+    return !!this.finale || this.players.length>=2;
   }
   dispose() {
     this.firstSaves.clear();
@@ -263,6 +296,8 @@ class CategoryMatch implements Match {
     this.attempts.clear();
     this.players=[];
     this.rounds=[];
+    this.history=[];
+    this.finale=undefined;
     this.phase='scores';
   }
 }
@@ -272,7 +307,7 @@ export function categoryRush(dictionary:()=>DictionaryView):Game {
   return {
     id:'category-rush',namespace:'rush',min:2,max:8,playerControls:true,
     defaults:settings.parse({rounds:10}),settings,
-    options:locale=>({categories,playable:playable(locale),spelling}),
+    options:locale=>({categories,playable:playable(locale),spelling,points:finaleRules.points,minimum:finaleRules.minimum}),
     unavailableKey:'rush.selection',
     available(config,locale) {
       const pool=playable(locale);
@@ -282,7 +317,7 @@ export function categoryRush(dictionary:()=>DictionaryView):Game {
     createMatch(players,config,locale,now) {
       const frozen=settings.parse(config),store=dictionary();
       const pool=store.active[locale].filter(p=>!frozen.categories || frozen.categories.includes(p.category));
-      return new CategoryMatch(players,frozen,now,pool,store.reject.bind(store));
+      return new CategoryMatch(players,frozen,now,drawRounds(pool,frozen.rounds),store.reject.bind(store));
     }
   };
 }

@@ -16,7 +16,8 @@ export interface GameLobby {
 }
 
 export interface Match {
-  displayAction?(number:number,input:unknown,now:number):Result;
+  displayAction?(number:number,input:unknown,now:number,host:boolean):Result;
+  readonly navigationLocked?:boolean;
   presence?(members:Member[],screens:Screen[]):void;
   canSpeak?(id:string):boolean;
   takeFrame?(now:number):object|undefined;

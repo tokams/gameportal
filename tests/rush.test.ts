@@ -125,6 +125,8 @@ test('no repeated draws, late submissions score zero, tied ranks and replay isol
     for(const p of [a,b]) send(p,'game',{match:old,input:{type:'roundReady',round,ready:true}},++now);
   }
   assert.equal(seen.size,24);
+  assert.equal(tv.view().phase,'finale');
+  send(tv,'displayGame',{match:old,input:{type:'skipFinale'}},++now);
   assert.equal(tv.view().phase,'scores');
   for(const p of tv.view().ranking) assert.deepEqual([p.rank,p.score],[1,1]);
   send(tv,'start',{},++now);
@@ -176,8 +178,10 @@ test('votes are per connected seat, set-based and scoped to the current review',
   assert.deepEqual(tv.view().readyIds,[]);
   vote(a,142503,true,2);
   vote(b,142504,true,2);
+  room.tick(222504);
   assert.equal(tv.view().phase,'scores');
-  assert.deepEqual(tv.view().ranking,ranking);
+  assert.deepEqual(tv.view().ranking.map(({id,rank,score}:{id:string;rank:number;score:number})=>({id,rank,score})),
+    ranking.map(({id,rank,score}:{id:string;rank:number;score:number})=>({id,rank,score})));
 });
 
 test('lost quorum requires current Continue, preserves returning votes and rejects superseded peers',()=>{
@@ -206,6 +210,7 @@ test('lost quorum requires current Continue, preserves returning votes and rejec
   vote(b,18021,rev);
   assert.equal(tv.view().phase,'result');
   vote(back,18022,tv.view().eligibility);
+  room.tick(98022);
   assert.equal(tv.view().phase,'scores');
 });
 

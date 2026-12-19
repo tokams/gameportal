@@ -16,7 +16,7 @@ export function setup(games:Game[]){
   const tv=inbox();
   const room=new Room('https://example.org',tv.peer,0,old=>old?'876543':'001234','en',games);
   function send(who:Client,type:string,fields:object={},now=10){
-    room.dispatch(who.peer,action.parse({type,...(type==='game'?{}:{rev:who.view().rev}),...fields}),now);
+    room.dispatch(who.peer,action.parse({type,...(type==='game'||type==='displayGame'?{}:{rev:who.view().rev}),...fields}),now);
   }
   function guest(){
     const phone=inbox();

@@ -249,6 +249,9 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       assert.equal(await tv.locator('.match-players .member').count(),7);
       await remote('Escape');
       await ready(a,'readyContinue');
+      await tv.locator('[data-act=skipFinale]').waitFor();
+      assert.equal(await guest.locator('[data-act=skipFinale]').count(),0);
+      await press('skipFinale');
       await tv.locator('.rush-scores').waitFor();
       assert.equal(await guest.locator('.scores button').count(),0);
       await press('games');
@@ -296,6 +299,9 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
     await progress(tv,0,2);
     await ready(a);
     await ready(b);
+    await phase('finale');
+    assert.equal(await tv.locator('.rank-portal .portrait').count(),0);
+    await press('skipFinale');
     await phase('scores');
     await shot(tv,'scores');
     for(const p of all) assert.ok((await p.locator('.rush').textContent()).includes(translate('rush.win',{name:'Mia'})));

@@ -44,7 +44,9 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
-Release the Category Rush server, both controllers, player menu, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. These features use the existing SQLite schema. Refresh previously opened tabs after deployment.
+Release the Category Rush server, both controllers, player menu, finale module, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. These features use the existing SQLite schema. Refresh previously opened tabs after deployment.
+
+Run `node --test tests/finale.test.ts tests/finale-browser.mjs` locally. For a recording set `PREVIEW` to a local output folder before starting the browser test. The five-round Polish fixture uses the actual game with a fixed deck. Recording starts after the last review table appears, outside the invitation flow. Verify the 720p broadcast, 320px phone, reduced motion, linked reloads, D-pad traversal and replay. The live Rush checks exercise the host skip after the Ready gate. Confirm that both sites serve `rush-finale.js`, `rush-finale.css` and the five new WAV files.
 
 Check that Classic reveals stay visible for 2–3 seconds each. Disconnect a phone in a full room. Only its local TV should show the room code. From a new tab, use that code and the same nickname. Match the request number on the host TV, allow the return and verify the original score and hidden code. Test the remote on both TVs. Only the host can kick. Cancel once, confirm and check the remaining vote count.
 

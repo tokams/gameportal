@@ -1,7 +1,14 @@
 import {review} from './rush-review.js';
+import {finaleUI} from './rush-finale.js';
 
 const seconds=v=>v.settings.mode==='classic'?v.settings.classicSeconds:v.settings.seconds;
-export const rules=(v,t)=>t(v.settings.mode==='classic'?'rush.classicRules':'rush.rules');
+export function rules(v,t) {
+  const classic=v.settings.mode==='classic';
+  if(v.match) return t(classic?'rush.classicRules':'rush.rules');
+  const guide=v.settings.rounds===1?t('rush.noPrizes'):
+    t(classic?'rush.classicPrizes':'rush.rushPrizes',v.options.points)+' '+t(classic?'rush.prizeRule':'rush.soloRule');
+  return t(classic?'rush.classicShort':'rush.rules')+'<span class="prize-guide">'+guide+'</span>';
+}
 export const warnings=(v,t)=>v.available?'':'<em>'+t('rush.selection')+'</em>';
 export function summaryLine(v,t) {
   return [t('rush.'+v.settings.mode),t('rush.length',{count:v.settings.rounds}),t('rush.duration',{seconds:seconds(v)})].join(' · ');
@@ -79,7 +86,7 @@ const icon=shape=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" strok
   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[shape]??shapes.bolt}"/></svg>`;
 const meter='<div class="rush-meter"><i></i></div>';
 
-export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled}) {
+export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled,displaySend}) {
   let view,deadline,timer,reviewUI,interrupted=false;
   let attempt=0,pending,draft='',editing=false;
   const find=selector=>screen.querySelector(selector);
@@ -129,15 +136,7 @@ export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled})
     }
   }
 
-  function scores(v,host) {
-    const best=v.ranking[0];
-    const headline=!best.score?t('rush.noPoints'):v.ranking[1].rank===1?t('rush.tie'):t('rush.win',best);
-    return `<section class="rush scores rush-scores center scroll" data-phase="scores">
-      <div class="rush-tag">${icon('trophy')}${t('rush.final')}</div><h1>${headline}</h1>
-      <ol>${v.ranking.map(p=>`<li class="${p.rank===1 && p.score?'leader':''}">
-        ${p.rank}. ${avatar(p.avatar)}<span>${p.name}</span><b>${p.score}</b></li>`).join('')}</ol>
-      ${host?`<nav>${button('start',t('again'),'primary',!v.canStart)}${button('lobby',t('lobby'))}${button('games',t('games'))}</nav>`:t('watch')}</section>`;
-  }
+  const finale=finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence});
   function standing(v) {
     return `<div class="rush-standing">${v.ranking.map(p=>
       `<div class="${p.name===v.winner?'leader':''}">${avatar(p.avatar)}<span>${p.name}</span><b>${p.score}</b></div>`).join('')}</div>`;
@@ -260,7 +259,7 @@ export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled})
     clearInterval(timer);
     reviewUI?.stop();
     reviewUI=undefined;
-    silence();
+    finale.stop();
     lastCue=-Infinity;
   }
   function interrupt() {
@@ -282,11 +281,8 @@ export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled})
       editing=false;
       pending=undefined;
     }
-    if(!phone && live && previous.phase==='result' && ['countdown','scores'].includes(v.phase)) cue('allready');
-    if(v.phase==='scores') {
-      screen.innerHTML=scores(v,v.host);
-      return;
-    }
+    if(v.phase==='finale' || v.phase==='scores') return finale.render(v,live && (v.phase==='finale' || previous.phase==='finale'));
+    if(!phone && live && previous.phase==='result' && v.phase==='countdown') cue('allready');
     if(v.phase==='result') {
       pending=undefined;
       if(reviewUI && v.players.length===previous.players.length) return reviewUI.update(v);
@@ -322,6 +318,7 @@ export function mount({screen,t,button,avatar,action,send,phone,effectsEnabled})
     if(type) action(type);
   };
   return {render,pause:interrupt,offline:interrupt,
+    scoreNavigation:finale.navigation,
     event(data) {
       if(data.type!=='feedback' || !pending || view.phase!=='play' || data.round!==view.round || data.attempt!==pending.attempt) return;
       const unchanged=draft===pending.text;

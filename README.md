@@ -18,7 +18,22 @@ Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. Set the mode
 - **Classic** starts at 10 seconds and also offers 15, 30 or 45. TVs show who has sent an answer. Blue lightning marks a first save in the opening two seconds. Answers stay private until time runs out. Tap **Edit answer** to revise your last save. Sending an empty field clears it.
 - At the Classic deadline the TVs group matching words across rooms and show the original spelling, the match and the points. Your phone shows your own answer. A shared answer earns 5, a unique one earns 10, and the only correct player earns 15. An incorrect answer or a blank earns 0. The earliest correct final answer earns **2 extra points**, even after the opening two seconds. Changing a word resets its time.
 
-In both modes, read the results at your own pace. Tap **Ready** on your phone or **Undo ready** to take more time. The last online player to confirm starts the next three-second countdown or opens final scores. If a disconnection leaves everyone else ready, tap **Continue**. A returning player keeps their vote and score. The host controls replay and exit.
+In both modes, read the results at your own pace. Tap **Ready** on your phone or **Undo ready** to take more time. The last online player to confirm starts the next three-second countdown or the match finale. If a disconnection leaves everyone else ready, tap **Continue**. A returning player keeps their vote and score.
+
+### Match finale
+
+After the final Ready, TVs count up from last place to first, show up to six highlights, add the bonuses and crown everyone tied for first. Only the host can skip the ceremony. Skipping keeps the same results. Use **Standings**, **Awards** and **Match stats** on the TV. Scroll through the list with Up and Down. On your phone you can check your own awards and matching partners independently. Final scores stay open until the host chooses Replay, Lobby or Games.
+
+Each match bonus pays once. Tied contenders share recognition. A one-round match has no match bonuses.
+
+| Mode | Achievement | Points |
+| --- | --- | --- |
+| Classic | Twins, the pair with the most matching correct answers, at least twice with 3+ players | +1 each |
+| Classic | Most unique words, at least two, excluding sole correct answers | +3 |
+| Classic | Most first correct finishes, at least two | +2 |
+| Classic | Longest correct streak, at least two | +2 |
+| Rush | Fastest win, with two or more different winners | +1 |
+| Rush | Longest winning streak, at least two | +1 |
 
 If you disconnect, reopen your original tab. If you lost it, go to the join address on your TV, enter the six digits and use your original nickname. Show the four-digit number on your phone to the host. The host opens **Players** on their TV and selects **Allow** for the matching number. Each TV shows its own room code while a local seat is offline.
 
