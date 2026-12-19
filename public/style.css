@@ -547,6 +547,28 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 /* Shared controls stay in the same order on the shelf and in a match. */
 .matchbar nav {gap:.5em;flex-wrap:nowrap}
 .matchbar nav button {background:#191638;display:flex;align-items:center;justify-content:center}
+.matchbar [data-act=matchPlayers] {position:relative}
+.matchbar [data-act=matchPlayers] svg {width:60%;height:60%}
+.matchbar [data-act=matchPlayers] b {
+  position:absolute;top:-.55em;right:-.55em;display:grid;place-items:center;
+  background:#ffda82;color:var(--ink);border-radius:50%;font-size:.62em;width:1.55em;height:1.55em;
+}
+.return-code {
+  position:fixed;top:3.5vh;left:4vw;display:flex;align-items:center;gap:1em;
+  font-size:min(2.1vh,1.27vw);line-height:1.15;text-align:left;white-space:nowrap;
+}
+.return-code small,.match-players .member small {display:block;text-align:left}
+.return-code b {font-size:2em;letter-spacing:.045em;font-variant-numeric:tabular-nums}
+.match-players .televisions {width:min(94vw,34em);padding:.85em 1.3em}
+.match-players header {margin-bottom:.4em}
+.match-players p {margin:.45em auto;max-width:100%}
+.match-players .member {
+  margin:0 .3em;padding:.16em 0;border-top:1px solid #ffffff26;text-align:left;gap:.9em;border-radius:.3em;
+}
+.match-players .member .portrait {width:2.35em}
+.match-players .member button {margin-left:auto;padding:.32em 1em;color:#ffbec6;border-color:#ab647e;background:#482440}
+.seat-request {display:flex;align-items:center;justify-content:flex-end;gap:.6em;padding:.3em}
+.seat-request strong {margin-right:auto;color:#ffda82;font-size:1.5em;letter-spacing:.12em}
 .top nav [data-act=tvs],.matchbar [data-act=tvs] {
   aspect-ratio:auto;gap:.35em;padding-inline:.55em;font-variant-numeric:tabular-nums;
 }

@@ -123,6 +123,24 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     theme=(theme+step+themes.length)%themes.length;
     refresh();
   }
+  function recover() {
+    const {number}=v.rejoin;
+    if(number) {
+      screen.innerHTML=`<section class="center recovery">${brand}<h2>${t('rejoinSeat')}</h2>
+        <strong class="tv-code">${number}</strong><p>${t('showNumber')}</p>
+        ${button('manual',t('cancel'),'back')}</section>`;
+      return;
+    }
+    if(find('#return-name')) return;
+    screen.innerHTML=`<section class="entry scroll">${brand}<form>
+      <h2>${t('rejoinSeat')}</h2><label for="return-name">${t('originalName')}</label>
+      <input id="return-name" required maxlength="16" autocomplete="nickname" autocorrect="off">
+      <button class="primary">${t('requestSeat')}</button></form>${button('manual',t('cancel'),'back')}</section>`;
+    find('form').onsubmit=e=>{
+      e.preventDefault();
+      action('requestSeat',{name:find('#return-name').value,match:v.rejoin.match});
+    };
+  }
   function waiting() {
     const me=self();
     const portrait=button('identify',avatar(me.avatar)+(v.game?me.name:''),'identity back');
@@ -158,6 +176,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     t=translate;
     screen.onclick=click;
     if(v.phase==='waiting') {
+      if(v.rejoin) return recover();
       screen.innerHTML=`<section class="center">${brand}<h2>${t(v.displayOnline?'inProgress':'tvAway')}</h2>
         <p>${t('waitLobby')}</p>${button('manual',t('cancel'),'back')}</section>`;
     } else if(v.phase==='join' && !v.open) screen.innerHTML=full();

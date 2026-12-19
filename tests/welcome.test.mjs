@@ -74,7 +74,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
   for(const script of ['app','display','covers','navigation','televisions','voice','microphone','phone','arcane','arcane-worker',
     'portal-host','portal-current',
-    'draw','reactor','rush','rush-review'])
+    'draw','reactor','rush','rush-review','match-players'])
     await get('/'+script+'.js',200,'text/javascript');
   for (const path of ['/invitation.gif','/invitation-intro.gif','/orbit-41-loop.orbit','/portal-worker.js','/portal-orbit.js','/invitation.mp4'])
     await get(path,404);

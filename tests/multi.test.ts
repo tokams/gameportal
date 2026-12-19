@@ -65,8 +65,109 @@ function network(){
     send(p,'join',{name:'Name'+id,avatar:id});
     return p;
   }
-  return {room,tv,create,send,link,join,invite,redeem,advance(ms:number){room.tick(now+=ms)},disconnect(){room.disconnect(tv.peer,++now)}};
+  return {room,tv,create,send,link,join,invite,redeem,advance(ms:number){room.tick(now+=ms)},
+    disconnect(who=tv){room.disconnect(who.peer,++now)},
+    enter(code:string,who:Client){return room.resolve({code},who.peer,++now)},
+    resume(key:string,who:Client){return room.resume(key,who.peer,++now)}};
 }
+
+test('Category Rush restores an offline seat in a full linked room only with host approval',()=>{
+  const {tv,link,join,send,advance,disconnect,enter,resume}=network();
+  const guest=link(),code=guest.view().code,other=tv.view().code;
+  const original=join(guest,0);
+  for(let i=1;i<8;i++)join(tv,i);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:2,mode:'classic'}});
+  send(tv,'start');
+  advance(3000);
+  const {match,self}=original.view();
+  assert.equal(original.view().playerControls,undefined);
+  advance(10000);
+  send(original,'game',{match,input:{type:'roundReady',round:1,ready:true}});
+  disconnect(original);
+  assert.equal(guest.view().playerControls.code,code);
+  assert.equal(tv.view().playerControls.code,undefined);
+  assert.equal(enter(other,inbox()),'fullCode');
+  const p=inbox();
+  assert.equal(enter(code,p),undefined);
+  assert.equal(p.view().players,undefined);
+  send(p,'requestSeat',{match,name:'Name1'});
+  assert.equal(p.latest().key,'seatUnavailable');
+  send(p,'requestSeat',{match,name:'name0'});
+  const [request]=tv.view().playerControls.requests;
+  assert.equal(request.number,p.view().rejoin.number);
+  assert.equal(guest.view().playerControls.requests,undefined);
+  const approval={match,request:request.id,accept:true};
+  for(const who of [p,guest])send(who,'decideSeat',approval);
+  assert.equal(p.view().phase,'waiting');
+  send(tv,'decideSeat',approval);
+  assert.equal(p.view().self,self);
+  assert.deepEqual(p.view().awards,original.view().awards);
+  assert.deepEqual(p.view().readyIds,[self]);
+  assert.notEqual(p.key(),original.key());
+  assert.equal(resume(original.key(),inbox()),'lost');
+  assert.equal(guest.view().playerControls.code,undefined);
+  assert.deepEqual(tv.view().playerControls.requests,[]);
+});
+
+test('Expired, rejected and superseded requests cannot claim a player or override a reconnect',()=>{
+  const {tv,join,send,advance,disconnect,enter,resume}=network();
+  const code=tv.view().code,original=join(tv,0),p=inbox();
+  join(tv,1);join(tv,2);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'start');
+  const {match}=tv.view();
+  disconnect(original);
+  assert.equal(enter(code,p),undefined);
+  function request(){
+    send(p,'requestSeat',{match,name:'Name0'});
+    return {match,request:tv.view().playerControls.requests[0].id,accept:true};
+  }
+  const expired=request();
+  advance(45000);
+  assert.equal(p.view().rejoin.number,undefined);
+  const rejected=request();
+  send(tv,'decideSeat',{...rejected,accept:false});
+  const pending=request();
+  for(const old of [expired,rejected])send(tv,'decideSeat',old);
+  assert.equal(p.view().phase,'waiting');
+  const back=inbox();
+  assert.equal(resume(original.key(),back),undefined);
+  send(tv,'decideSeat',pending);
+  assert.equal(p.view().rejoin,undefined);
+  assert.equal(back.view().self,original.view().self);
+  assert.deepEqual(tv.view().playerControls.requests,[]);
+});
+
+test('Only the host can kick a current seat, pruning votes and ending below the game minimum',()=>{
+  const {tv,link,join,send,advance,disconnect,resume}=network();
+  const guest=link(),a=join(tv,0),b=join(tv,1),c=join(guest,2);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:1,mode:'classic'}});
+  send(tv,'start');
+  advance(3000);advance(10000);
+  const {match,rosterRev}=tv.view();
+  const kick={match,rosterRev,player:c.view().self};
+  for(const who of [guest,b])send(who,'removePlayer',kick);
+  assert.equal(tv.view().players.length,3);
+  send(c,'game',{match,input:{type:'roundReady',round:1,ready:true}});
+  disconnect(c);
+  const back=inbox();
+  assert.equal(resume(c.key(),back),undefined);
+  send(tv,'removePlayer',kick);
+  assert.equal(tv.latest().key,'stale');
+  send(tv,'removePlayer',{...kick,rosterRev:tv.view().rosterRev});
+  assert.equal(back.latest().reason,'removed');
+  assert.equal(resume(c.key(),inbox()),'lost');
+  assert.deepEqual(tv.view().readyIds,[]);
+  assert.equal(tv.view().awards.length,2);
+  assert.equal(tv.view().playerControls.endsMatch,true);
+  disconnect(b);
+  send(tv,'removePlayer',{match,rosterRev:tv.view().rosterRev,player:b.view().self});
+  assert.equal(tv.view().phase,'lobby');
+  assert.equal(tv.view().playerControls,undefined);
+  assert.equal(a.view().players.length,1);
+});
 
 test('Category Rush preserves a round after guest departure while two players remain',()=>{
   const {room,tv,send,link,join}=network();

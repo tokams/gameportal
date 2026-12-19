@@ -174,7 +174,7 @@ export function review({screen,t,avatar,send,icon,header,saveTime,cue},initial,l
     if(!animate) return;
     const start=performance.now();
     function roll() {
-      const fraction=Math.min(1,(performance.now()-start)/650);
+      const fraction=Math.min(1,(performance.now()-start)/1100);
       for(const {total,award:a} of rows.values()) total.textContent=a.score-a.points+Math.round(a.points*fraction);
       if(fraction<1) frame=requestAnimationFrame(roll);
     }
@@ -188,9 +188,9 @@ export function review({screen,t,avatar,send,icon,header,saveTime,cue},initial,l
     const shared=groups.filter(g=>g[0].reason==='duplicate');
     const uniques=groups.filter(g=>g[0].reason==='unique');
     const beats=[];
-    if(shared.length) beats.push(['shared',1670,()=>cards(shared,true)]);
-    if(uniques.length) beats.push(['unique',1670,()=>cards(uniques,false)]);
-    beats.push(['bonus',1880,()=>bonus(first)],['totals',0,()=>board(true)]);
+    if(shared.length) beats.push(['shared',2800,()=>cards(shared,true)]);
+    if(uniques.length) beats.push(['unique',2800,()=>cards(uniques,false)]);
+    beats.push(['bonus',3000,()=>bonus(first)],['totals',0,()=>board(true)]);
     const next=()=>{
       const [key,ms,paint]=beats.shift();
       find('.scenes').dataset.beat=key;

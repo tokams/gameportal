@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Category Rush slows the Classic score reveals. A disconnected player can use their TV’s room code and host approval to return from a new tab. The in-game Players menu lets the host remove a player with the TV remote.
+
 - Category Rush now waits for phone confirmations after each round in both modes. Classic shows live submission status, groups matching words on the TV, and gives the first correct final answer a two-point bonus. Phones can edit saved answers, review their own points and undo readiness. The English and Polish interfaces use the supplied sounds, Nunito and Titan One.
 
 - Category Rush can verify and stage the private Polish Full dictionary as one reviewable draft. Studio shows provenance, conflicts and confirmed bulk additions. Extended words use release-scoped exact lookup. Back up the v1 database before the schema upgrade and follow the [staging guide](docs/runbooks/dictionary.md#stage-the-polish-full-bundle).

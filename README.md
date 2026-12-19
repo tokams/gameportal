@@ -20,6 +20,10 @@ Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. Set the mode
 
 In both modes, read the results at your own pace. Tap **Ready** on your phone or **Undo ready** to take more time. The last online player to confirm starts the next three-second countdown or opens final scores. If a disconnection leaves everyone else ready, tap **Continue**. A returning player keeps their vote and score. The host controls replay and exit.
 
+If you disconnect, reopen your original tab. If you lost it, go to the join address on your TV, enter the six digits and use your original nickname. Show the four-digit number on your phone to the host. The host opens **Players** on their TV and selects **Allow** for the matching number. Each TV shows its own room code while a local seat is offline.
+
+On the TV, select the people icon with the remote and use **Up / Down** to browse players. Only the host can kick a player. Select **Kick**, check the nickname, then press **Right** and **OK** to confirm. Dropping below two seats returns everyone to the lobby.
+
 The room language selects the published dictionary. Accents and capitalization are optional. **Łódź** plays under L. Strict requires an exact normalized label or approved alias. Normal and Relaxed allow limited typos when the closest match is unique. A match defaults to 10 rounds, adjustable from 1 to 24. Play pauses if the host TV disconnects or fewer than two phones remain online. The TV shows an example when nobody scores.
 
 See [Admin Studio and dictionary setup](docs/runbooks/dictionary.md) for operator access, offline sources, release management and backups. The first launch seeds seven categories per language. The other thirteen show **Awaiting data**.

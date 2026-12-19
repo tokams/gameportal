@@ -1,5 +1,6 @@
 import { navigation } from './navigation.js';
 import { televisions, tvControls } from './televisions.js';
+import { matchPlayers, playerControls } from './match-players.js';
 import { voice } from './voice.js';
 import { display } from './display.js';
 import { controller } from './phone.js';
@@ -138,6 +139,7 @@ export function mount(controllers,bundle,invitation) {
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
+  const players=phone?null:matchPlayers({...shared,nav,t:(...args)=>t(...args),markSpeakers:()=>audio.markSpeakers()});
   const tv=phone?null:display({...shared,speaker,nav,invitation,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
@@ -160,10 +162,10 @@ export function mount(controllers,bundle,invitation) {
       exit.setAttribute('aria-label',t('exitGame'));
       exit.title=t('exitGame');
       const scores=v.phase==='scores';
-      exit.parentElement.querySelector('nav').innerHTML=tvControls(v,t);
+      exit.parentElement.querySelector('nav').innerHTML=tvControls(v,t)+playerControls(v,t);
       exit.hidden=!v.host || scores;
       exit.onclick=()=>action('requestExit');
-      exit.parentElement.hidden=scores && v.rooms.length===1;
+      exit.parentElement.hidden=scores && v.rooms.length===1 && !v.playerControls;
       exit.parentElement.inert=!decision.hidden;
     }
     screen.querySelector('.playfield').hidden=!decision.hidden;
@@ -218,6 +220,7 @@ export function mount(controllers,bundle,invitation) {
       screen.onclick=null;
       if(!previous?.match) tv?.hide();
       match(v,previous);
+      players?.(v);
       return tvs?.update(v,previous);
     }
     activeGame?.destroy();

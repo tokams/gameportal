@@ -38,6 +38,8 @@ export interface Studio {
 }
 
 export interface Game {
+  /** Allow host-managed seat recovery and permanent departures during a match. */
+  playerControls?:boolean;
   openStudio?(path:string):{game:Game;studio:Studio};
   id:string;
   namespace:string;

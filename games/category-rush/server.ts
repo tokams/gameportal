@@ -270,7 +270,7 @@ class CategoryMatch implements Match {
 export function categoryRush(dictionary:()=>DictionaryView):Game {
   const playable=(locale:Locale)=>[...new Set(dictionary().active[locale].map(p=>p.category))];
   return {
-    id:'category-rush',namespace:'rush',min:2,max:8,
+    id:'category-rush',namespace:'rush',min:2,max:8,playerControls:true,
     defaults:settings.parse({rounds:10}),settings,
     options:locale=>({categories,playable:playable(locale),spelling}),
     unavailableKey:'rush.selection',

@@ -20,6 +20,7 @@
 }
 .rush-stage header {position:relative;font-size:1.1em;font-weight:700}
 .rush-stage header strong {position:absolute;left:0;display:flex;align-items:center;gap:.28em}
+.matchbar:has(.return-code)+.playfield .rush-stage header strong {display:none}
 .rush-stage header svg {fill:var(--gold);color:var(--gold);transform:rotate(5deg)}
 .rush-stage header span {padding:.4em 1.1em;border-radius:2em;color:var(--aqua);background:#090a2585;border:1px solid #8bd7ff38}
 .rush-stage>p {font-size:1.22em;max-width:36em;margin:0 auto 4cqh;text-wrap:balance}
@@ -289,9 +290,9 @@
 .arithmetic strong {color:var(--gold)}
 @media (prefers-reduced-motion:no-preference) {
   .rush-seat.fast b {animation:rush-pop .35s ease-out}
-  .reveal-cards article,.spotlight .rush-tile {animation:rush-pop .36s ease-out}
-  .faces-row>div:first-child {animation:rush-slide .42s ease-out}
-  .faces-row>div:nth-child(even) {animation:rush-slide .42s ease-out;--from:28%}
+  .reveal-cards article,.spotlight .rush-tile,.scenes h1 {animation:rush-pop .8s ease-out}
+  .faces-row>div:first-child {animation:rush-slide .9s ease-out}
+  .faces-row>div:nth-child(even) {animation:rush-slide .9s ease-out;--from:28%}
 }
 @keyframes rush-slide {from {transform:translateX(var(--from,-28%));opacity:0}}
 

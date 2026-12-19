@@ -135,6 +135,11 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       assert.equal(await a.inputValue('#rush-answer'),word);
       await save(a,'<unverified>');
       await shot(tv,'sent');
+      await tv.evaluate(()=>{
+        window.beats=[];
+        new MutationObserver(()=>beats.push(performance.now())).observe(document.querySelector('.playfield'),
+          {subtree:true,attributes:true,attributeFilter:['data-beat']});
+      });
       await phase('result');
       await guest.locator('.awards').waitFor();
       await ready(b);
@@ -146,6 +151,9 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       await tv.locator('[data-beat=bonus]').waitFor();
       await shot(tv,'bonus');
       await tv.locator('.awards').waitFor();
+      const beats=await tv.evaluate(()=>window.beats);
+      assert.equal(beats.length,4);
+      for(let n=1;n<beats.length;n++) assert.ok(beats[n]-beats[n-1]>=2500,'Score reveals should stay readable');
       await tv.waitForFunction(()=>document.querySelector('.awards .total').textContent==='7');
       for(const screen of [tv,guest]) {
         const rows=screen.locator('.awards tbody tr');
@@ -201,6 +209,45 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
       await progress(tv,7,8);
       await phones.at(-1).close();
       await progress(tv,7,7);
+      const digits=guest.locator('.return-code b');
+      assert.equal((await digits.innerText()).replace(' ',''),guestCode.replace(' ',''));
+      assert.equal(await tv.locator('.return-code').count(),0);
+      if(process.env.PREVIEW) await guest.screenshot({mask:[digits],path:process.env.PREVIEW+'/offline-'+locale+'.png'});
+      await guest.locator('[data-act=matchPlayers]').click();
+      assert.equal(await guest.locator('.match-players .member').count(),8);
+      assert.equal(await guest.locator('.match-players [data-act^="kick-"]').count(),0);
+      await guest.keyboard.press('Escape');
+      const returning=await open(true);
+      await returning.fill('#code',guestCode);
+      await returning.press('#code','Enter');
+      await returning.fill('#return-name','Jan-Longlastname');
+      await returning.press('#return-name','Enter');
+      const number=await returning.locator('.tv-code').innerText();
+      await tv.locator('[data-act=matchPlayers] b').waitFor();
+      const remote=async(...keys)=>{for(const key of keys) await tv.keyboard.press(key)};
+      await remote('ArrowLeft','ArrowLeft');
+      await tv.locator('[data-act=matchPlayers]:focus').waitFor();
+      await remote('Enter');
+      const request=tv.locator('.seat-request strong');
+      assert.equal(await request.innerText(),number);
+      if(process.env.PREVIEW) await tv.screenshot({mask:[request],path:process.env.PREVIEW+'/players-'+locale+'.png'});
+      await remote('Enter');
+      await tv.locator('#decline:focus').waitFor();
+      await remote('ArrowRight','Enter');
+      await returning.locator('.receipt').waitFor();
+      await progress(tv,7,8);
+      await digits.waitFor({state:'hidden'});
+      await remote('Escape','Enter');
+      await tv.locator('.match-players [data-act=back]:focus').waitFor();
+      for(let n=0;n<8;n++) await remote('ArrowDown');
+      await tv.locator('.member').filter({hasText:'Jan-Longlastname'}).locator('button:focus').waitFor();
+      await remote('Enter','Enter');
+      assert.equal(await tv.locator('.match-players .member').count(),8);
+      await remote('Enter','ArrowRight','Enter');
+      await returning.getByText(translate('removed'),{exact:true}).waitFor();
+      await progress(tv,7,7);
+      assert.equal(await tv.locator('.match-players .member').count(),7);
+      await remote('Escape');
       await ready(a,'readyContinue');
       await tv.locator('.rush-scores').waitFor();
       assert.equal(await guest.locator('.scores button').count(),0);

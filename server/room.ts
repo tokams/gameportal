@@ -14,6 +14,9 @@ export const action = z.discriminatedUnion('type', [
   z.strictObject({type:z.literal('pair'),code:z.string().regex(/^\d{8}$/),rosterRev:rev,rev}),
   z.strictObject({type:z.enum(['inviteTV','cancelTV']),request:z.uuid(),rev}),
   z.strictObject({type:z.literal('removeTV'),room:z.int(),count:z.int(),rev}),
+  z.strictObject({type:z.literal('removePlayer'),match:z.string(),player:z.string(),rosterRev:rev,rev}),
+  z.strictObject({type:z.literal('requestSeat'),match:z.string(),name,rev}),
+  z.strictObject({type:z.literal('decideSeat'),match:z.string(),request:z.uuid(),accept:z.boolean(),rev}),
   z.strictObject({type:z.literal('highlight'),game:z.string(),rev}),
   z.strictObject({type:z.literal('join'),name,avatar,rev}),
   z.strictObject({type:z.literal('avatar'),avatar,rev}),
@@ -32,6 +35,7 @@ type Display = {number:number;key:string;peer?:Peer;left:number;player?:never;
   invitation:ReturnType<typeof invite>;digits:string;activate:boolean};
 type Pairing = {source:Room;code:string;expires:number;request:string};
 type Seat = { room:Display; key:string; peer?:Peer; left:number; player:Player };
+type SeatRequest = {seat:Seat;id:string;number:string;expires:number};
 type NextCode = (previous?:string)=>string;
 const token = () => randomBytes(24).toString('base64url');
 
@@ -55,6 +59,7 @@ export class Room {
   private highlight?:string;
   private nextCode:NextCode;
   private guests = new Map<Peer,Display>();
+  private requests=new Map<Peer,SeatRequest>();
   private seats:Seat[]=[];
   private games:Game[];
   private selected?:Game;
@@ -133,10 +138,12 @@ export class Room {
       this.guests.delete(peer);
       peer.end('invalid');
     }
-    const departing=this.seats.filter(s=>s.room===display);
+    this.removeSeats(this.seats.filter(s=>s.room===display),'ended');
+  }
+  private removeSeats(departing:Seat[],reason:string) {
     if(!departing.length) return;
-    for(const seat of departing) seat.peer?.end('ended');
-    this.seats=this.seats.filter(s=>s.room!==display);
+    for(const seat of departing) seat.peer?.end(reason);
+    this.seats=this.seats.filter(s=>!departing.includes(s));
     if(this.match && !this.match.depart?.(new Set(departing.map(s=>s.player.id)))) this.select(this.selected);
     this.rosterChanged();
   }
@@ -146,6 +153,45 @@ export class Room {
   private get available() { return !!this.selected?.available(this.settings!,this.language); }
   private get hasSpace() { return !this.closed && !!this.host.peer && this.seats.length < this.capacity; }
   private get canJoin() { return this.hasSpace && !this.match; }
+  private get playerControls() {return !!(this.match && this.selected?.playerControls);}
+  private canRecover(display:Display) {
+    return this.playerControls && this.seats.some(s=>s.room===display && !s.peer);
+  }
+  private allowAttempt(now:number) {
+    this.attempts=this.attempts.filter(at=>now-at<60000);
+    if(this.attempts.length>=64) return false;
+    this.attempts.push(now);
+    return true;
+  }
+  private requestSeat(peer:Peer,name:string,now:number) {
+    const local=this.guests.get(peer);
+    if(!local || !this.host.peer || this.requests.has(peer)) return;
+    if(!this.allowAttempt(now)) return this.notify(peer,'throttle');
+    const seat=this.seats.find(s=>s.room===local && !s.peer && s.player.name.toLowerCase()===name.toLowerCase());
+    if(!seat) return this.notify(peer,'seatUnavailable');
+    // The number is a visual cross-check. Only the host can authorize the specific request.
+    let number:string;
+    do {number=String(randomInt(1000,10000));} while([...this.requests.values()].some(r=>r.number===number));
+    this.requests.set(peer,{seat,id:crypto.randomUUID(),number,expires:now+45000});
+    this.preview(peer);
+    this.snapshot(this.host.peer,now);
+  }
+  private decideSeat(id:string,accept:boolean,now:number) {
+    const entry=[...this.requests].find(([,r])=>r.id===id);
+    if(!entry) return this.notify(this.host.peer!,'stale');
+    const [peer,{seat}]=entry;
+    this.requests.delete(peer);
+    if(!accept) {
+      this.notify(peer,'seatDeclined');
+      this.preview(peer);
+      return this.snapshot(this.host.peer!,now);
+    }
+    // Transfer the existing player object. Revoke the lost tab's key before publishing the seat.
+    this.guests.delete(peer);
+    seat.key=token();
+    this.credential(peer,seat.key);
+    this.attachSeat(seat,peer,now);
+  }
   private get ready() {
     return !!this.host.peer && !!this.selected && this.available && (!this.match || this.match.finished) &&
       (!this.lobby || this.lobby.ready) && this.seats.length>=this.selected.min && this.seats.every(s=>s.peer && (!this.adult || this.agreed.has(s.player.id)));
@@ -161,10 +207,8 @@ export class Room {
     this.tick(now);
     const display=[...this.displays.values()].find(d=>'code' in input ? input.code===d.digits : input.key===d.invitation.key);
     if(this.closed || !display) return 'badCode';
-    this.attempts=this.attempts.filter(at=>now-at<60000);
-    if(this.attempts.length>=64 || this.guests.size>=16) return 'throttle';
-    this.attempts.push(now);
-    if(this.seats.length>=this.capacity) {
+    if(this.guests.size>=16 || !this.allowAttempt(now)) return 'throttle';
+    if(this.seats.length>=this.capacity && !this.canRecover(display)) {
       peer.send({type:'unavailable',locale:this.language});
       return 'fullCode';
     }
@@ -174,7 +218,11 @@ export class Room {
 
   private preview(peer:Peer) {
     const state={type:'view',localRoom:this.displays.size>1?this.guests.get(peer)!.number:undefined,rev:this.rev,version:++this.version,locale:this.language};
-    if(!this.host.peer || this.match) return peer.send({...state,phase:'waiting',displayOnline:!!this.host.peer});
+    if(!this.host.peer || this.match) {
+      const rejoin=this.host.peer && this.canRecover(this.guests.get(peer)!)?
+        {match:this.matchId,number:this.requests.get(peer)?.number}:undefined;
+      return peer.send({...state,phase:'waiting',displayOnline:!!this.host.peer,rejoin});
+    }
     peer.send({...state,phase:'join',owners:this.seats.map(({player:{name,avatar}})=>({name,avatar})),adult:this.adult,open:this.canJoin});
   }
 
@@ -184,21 +232,34 @@ export class Room {
     if(this.closed || !seat) return 'lost';
     if(!seat.player && seat.peer) return 'occupied';
     seat.peer?.end('occupied');
+    this.attachSeat(seat,peer,now);
+  }
+  private attachSeat(seat:Seat|Display,peer:Peer,now:number) {
     seat.peer=peer;
-    if(seat.player) seat.player.online=true;
+    if(seat.player) {
+      seat.player.online=true;
+      if(this.playerControls) this.rosterRev++;
+    }
     this.advance(now);
     this.broadcast(now);
   }
 
   disconnect(peer:Peer, now:number) {
-    if(this.guests.delete(peer) || this.closed) return;
+    if(this.closed) return;
+    if(this.guests.delete(peer)) {
+      if(this.requests.delete(peer) && this.host.peer) this.snapshot(this.host.peer,now);
+      return;
+    }
     this.tick(now);
     const seat=[...this.displays.values()].find(d=>d.peer===peer) ?? this.seats.find(s=>s.peer===peer);
     if(!seat || this.closed) return;
     if(seat===this.host) this.cancelPair();
     seat.peer=undefined;
     seat.left=now;
-    if(seat.player) seat.player.online=false;
+    if(seat.player) {
+      seat.player.online=false;
+      if(this.playerControls) this.rosterRev++;
+    }
     this.advance(now);
     this.broadcast(now);
   }
@@ -209,6 +270,7 @@ export class Room {
     if(this.adult) this.rev++;
   }
   private retire() {
+    this.requests.clear();
     this.match?.dispose();
     this.match=undefined;
     this.matchId=undefined;
@@ -264,6 +326,11 @@ export class Room {
     if(this.closed) return;
     if(!this.host.peer && now-this.host.left>=60000) return this.close(now);
     let changed=false;
+    for(const [peer,r] of this.requests) if(now>=r.expires) {
+      this.requests.delete(peer);
+      this.notify(peer,'seatExpired');
+      changed=true;
+    }
     if(this.pairing && this.pairing.expires<=now) {
       this.cancelPair();
       changed=true;
@@ -296,6 +363,11 @@ export class Room {
       options:!this.match?this.selected?.options?.(this.language):undefined,
       rooms:[...this.displays.values()].map(d=>({number:d.number,host:d===this.host,online:!!d.peer})),
       rosterRev:host?this.rosterRev:undefined,
+      playerControls:display && this.playerControls?{
+        code:this.canRecover(local)?local.digits:undefined,
+        requests:host?[...this.requests.values()].map(({seat,id,number})=>({player:seat.player.id,id,number})):undefined,
+        endsMatch:this.seats.length<=this.selected!.min
+      }:undefined,
       pairing:pair && {request:pair.request,code:pair.code,remaining:pair.expires-now},
       players:this.seats.map(s=>({...s.player,room:s.room.number})),capacity:this.capacity,catalog,
       game:this.selected?.id, namespace:this.selected?.namespace, settings:this.settings, available:this.available,
@@ -306,6 +378,9 @@ export class Room {
     });
   }
   private broadcast(now:number) {
+    for(const [peer,{seat}] of this.requests) {
+      if(seat.peer || !this.seats.includes(seat) || !this.guests.has(peer)) this.requests.delete(peer);
+    }
     if(this.lobby || this.match?.presence) {
       const members=this.seats.map(s=>({...s.player,room:s.room.number}));
       const screens=[...this.displays.values()].map(d=>({number:d.number,online:!!d.peer}));
@@ -362,7 +437,16 @@ export class Room {
       return this.snapshot(peer,now);
     }
     if(input.rev!==this.rev) return this.notify(peer,'stale');
-    if(input.type==='configure') {
+    if(input.type==='requestSeat' || input.type==='decideSeat' || input.type==='removePlayer') {
+      if(!this.playerControls || input.match!==this.matchId) return this.notify(peer,'stale');
+      if(input.type==='requestSeat') return this.requestSeat(peer,input.name,now);
+      if(!host || this.exitRequestedAt!==undefined) return;
+      if(input.type==='decideSeat') return this.decideSeat(input.request,input.accept,now);
+      const target=this.seats.find(s=>s.player.id===input.player);
+      if(!target || input.rosterRev!==this.rosterRev) return this.notify(peer,'stale');
+      this.removeSeats([target],'removed');
+      this.advance(now);
+    } else if(input.type==='configure') {
       const display=[...this.displays.values()].find(d=>d.peer===peer);
       if(this.match || !this.lobby || (!display && !seat))return;
       if(!this.lobby.change({player:seat?.player.id,display:display?.number,host},input.input))

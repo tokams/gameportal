@@ -44,7 +44,9 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
-Release the Category Rush server, both controllers, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. Round review uses the existing SQLite schema. Refresh previously opened tabs after deployment so phones have Ready controls.
+Release the Category Rush server, both controllers, player menu, styles, catalogs, sounds and fonts together. Follow the [backup procedure](dictionary.md#deployment-and-recovery) on each site and verify the retained active release. These features use the existing SQLite schema. Refresh previously opened tabs after deployment.
+
+Check that Classic reveals stay visible for 2–3 seconds each. Disconnect a phone in a full room. Only its local TV should show the room code. From a new tab, use that code and the same nickname. Match the request number on the host TV, allow the return and verify the original score and hidden code. Test the remote on both TVs. Only the host can kick. Cancel once, confirm and check the remaining vote count.
 
 During Classic, check both TVs for blue receipt flashes without words, then distinguish a revised miss, shared spellings, the +2 bonus and a blank after timeout. Each phone sees only its own award. Check that Ready and Undo leave scores fixed, including during the reveal. Leave a phone waiting for two minutes. Disconnect it and verify Continue before the next countdown or final scores. Test reduced motion, mute and active voice. In Rush use repeated letters to test private retries without adding synthetic reports to the operator queue.
 
