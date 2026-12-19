@@ -6,11 +6,15 @@
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 
+- Integrated [Race](docs/race.md#shared-racing) into the dev and loopback Gameportal room. Host TVs configure Solvik, phones customize karts and each TV draws its own cameras from one shared simulation. Added loading acknowledgements, spectator audio permissions and shared results. [ADR 0009](docs/adr/0009-race-rooms.md) describes the session lifecycle.
+
+- Added [Solvik](docs/solvik.md) to Race with free exploration, seven events, English and Polish map previews, split-screen driving and per-wheel terrain handling. Added deterministic island builds, a local desktop editor, automated validation and performance diagnostics. See [ADR 0008](docs/adr/0008-race-worlds.md).
+
 - Added [Quick race and 200 m sprint](docs/race.md) for one or two local drivers. Choose a body, tyres and throttle per seat. Race six or seven bots for three laps, spectate and rematch, or compare timed launches and swap builds.
 - Added rolling tyres, clearer road surfaces and a new power curve that preserves the original Balanced launch and sustains 100 km/h on level asphalt. The original path comparison, physics comparison and saved playground settings remain available.
-- Added a loopback-only server with automatic restarts for fast local edits and a focused Race test command.
+- Added a loopback-only server with optional automatic restarts via `local:watch` and a focused Race test command.
 
-- Localized the dev demo as Race / Wyścigi and added it to the empty standalone TV shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
+- Localized Race / Wyścigi for the dev shelf. The original `/fjord-run/` reference stays available. Added the [Rapier playground](docs/race.md) with retry, three rear-grip presets, local tuning and a separate eight-kart comparison reporting frame intervals, step time and discarded time. Only the two physics documents allow WebAssembly.
 
 - Added [Fjord Run](docs/runbooks/releases.md#fjord-run-on-dev) on dev and loopback. Compare eight local karts in single and split WebGL views with a shared resolution, D-pad controls and a frame timing report. Normal portal sessions load no benchmark assets.
 - Connect TVs on the eighth digit with a five-minute single-use code. See online rooms and manage departures directly from the shelf, lobby, match or scores. Linking preserves the host session and checks the joining roster before disconnecting its players.

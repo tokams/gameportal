@@ -1,5 +1,5 @@
 // The fjord panorama is baked once at load time. Angles wrap at the seam.
-export function makeSky() {
+export function makeSky(day=false) {
   const c = document.createElement('canvas'), W = c.width = 1536, H = c.height = 256, sea = 168;
   const g = c.getContext('2d'), pixels = g.createImageData(W,H), rgba = new Uint32Array(pixels.data.buffer);
   let seed = 483917;
@@ -14,7 +14,7 @@ export function makeSky() {
   function line(x,y,w,tint) {
     for(let j = x; j < x+w; ++j) rgba[y*W+wrap(j)] = tint;
   }
-  const gradient = [[0,0x302566],[26,0x5c328a],[53,0x9e40ad],[76,0xd554ac],[99,0xf46b91],[122,0xff9478],[145,0xffa08e],[sea,0xffe9ae]];
+  const gradient = day?[[0,0x2953ad],[52,0x449fe9],[106,0x6ecbff],[sea,0xfff7cc]]:[[0,0x302566],[26,0x5c328a],[53,0x9e40ad],[76,0xd554ac],[99,0xf46b91],[122,0xff9478],[145,0xffa08e],[sea,0xffe9ae]];
   for(let i = 0; i<gradient.length-1; i++) {
     const [y0,a] = gradient[i], [y1,b] = gradient[i+1];
     const tones = Array.from({length:9},(_,j)=>fade(a,b,j/8));
@@ -23,7 +23,7 @@ export function makeSky() {
       rgba[y*W+x] = tones[Math.max(0,Math.min(8,Math.floor(8*(y-y0)/(y1-y0)+d)))];
     }
   }
-  for(let i=0;i<320;i++) {
+  for(let i=0;i<320 && !day;i++) {
     const x = Math.floor(W*rnd()), y = Math.floor(rnd()*68);
     const bright = i%10===0;
     if(bright) for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) line(x+dx,y+dy,1,color(0xf295df));
@@ -37,7 +37,7 @@ export function makeSky() {
       parts.push([u*w, h*(.45+rnd()*.8)*(1.1-Math.abs(u)),h*(.75+rnd()*.6)]);
     }
     const dark = bottom < 91;
-    const colors = (dark?[0xb449a3,0xd250a6,0xef65aa,0xff89ac]:[0xeb6091,0xff7f90,0xff9985,0xffb487]).map(color);
+    const colors = (day?[0x90caf1,0xbadffa,0xdef4ff,0xfffef3]:dark?[0xb449a3,0xd250a6,0xef65aa,0xff89ac]:[0xeb6091,0xff7f90,0xff9985,0xffb487]).map(color);
     for(let i=-w/2;i<w/2;i++) {
       let y = 1;
       for (const [x,ry,rx] of parts) y = Math.max(y,ry*Math.sqrt(Math.max(0,1-((x-i)/rx)**2)));
@@ -58,11 +58,13 @@ export function makeSky() {
   const sx = 715;
   for(let d=-23;d<=22;d++) {
     const r=Math.round(Math.sqrt(23*23-d*d));
-    if([2,7,8,12,13,16,17,18,20,21].includes(d)) continue;
-    line(sx-r,102+d,r*2+1,fade(0xffb87b,0xffdd8d,(d+23)/46));
+    if(!day && [2,7,8,12,13,16,17,18,20,21].includes(d)) continue;
+    line(sx-r,(day?76:102)+d,r*2+1,day?color(0xfffada):fade(0xffb87b,0xffdd8d,(d+23)/46));
   }
+  if(!day){
   line(sx-32,102,11,color(0xff8c81)); line(sx-30,103,16,color(0xff8c81));
   line(sx+12,107,24,color(0xff8c81)); line(sx+11,108,18,color(0xff8c81));
+  }
 
   const n = Float32Array.from({length:W},()=>rnd()*2-1);
   function noise(x,k) {
@@ -336,9 +338,10 @@ import {axles,segments,stock} from './equipment.js';
 // Fjord Run. The first two liveries double as the local seat colours on the map.
 export const kartColors = ['#FFB719','#A465FF','#FE4F53','#57B2FF','#61DF90','#FF872E','#F35CA8','#4CEBE5'];
 export function makeKart(m, index, build=stock) {
-  const paint = kartColors[index];
-  const suit = ['#098587','#804AD2','#F77431','#257AC3','#199860','#CD4535','#D03C84','#18456B'][index];
-  const scarf = ['#FF354D','#FFCC35','#7EEDEC','#FF6153','#FF9D2F','#7CF7CA','#FFDE68','#EE4356'][index];
+  const paint = kartColors[build.paint??index];
+  const suit = build.suit!==undefined?kartColors[build.suit]:['#098587','#804AD2','#F77431','#257AC3','#199860','#CD4535','#D03C84','#18456B'][index];
+  const helmet=kartColors[build.helmet]??suit;
+  const scarf = build.scarf!==undefined?kartColors[build.scarf]:['#FF354D','#FFCC35','#7EEDEC','#FF6153','#FF9D2F','#7CF7CA','#FFDE68','#EE4356'][index];
   const cream = '#FFF1CC';
   function shade(hex, k) {
     const h = parseInt(hex.slice(1),16);
@@ -438,11 +441,11 @@ export function makeKart(m, index, build=stock) {
     const light=[1.16,1,.84,.65,.49,.42,.51,.75,.95,1,1.18,1.23][j];
     for(let i=0;i<7;i++) {
       const visor=j>=7 && j<=9;
-      const c=visor ? ['#1E1B38','#2A365C','#5482A1'][j-7] : (i===3 ? cream : suit);
+      const c=visor ? ['#1E1B38','#2A365C','#5482A1'][j-7] : (i===3 ? cream : helmet);
       const factor=visor ? 1 : (i===3 ? .87+light*.18 : light*[.86,1.03,1.04,1,.98,.89,.71][i]);
       m.quad(rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k],shade(c,factor));
     }
-    for(const i of [0,7]) m.tri([rings[i][j][0],1.33,.033],rings[i][j],rings[i][k],shade(suit,i?.59:.76));
+    for(const i of [0,7]) m.tri([rings[i][j][0],1.33,.033],rings[i][j],rings[i][k],shade(helmet,i?.59:.76));
   }
   // Folded, forked scarf trails to the driver's left.
   m.box(0,.966,.039,.575,.115,.49,scarf);

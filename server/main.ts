@@ -6,7 +6,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
 import { Bridge, mediaIdentity } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
-import { catalog, catalogs } from './catalog.ts';
+import {raceGame} from '../games/race/server.ts';
+import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
 import type { Game } from './module.ts';
 
@@ -36,13 +37,10 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   const allowFjord = origin === 'https://dev-gameportal.hereme.no' ||
     ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
   let fjord: typeof files | undefined;
+  if(allowFjord) modules=[...modules,raceGame];
   const messages = catalogs(modules);
-  const race = allowFjord ? catalog('race') : undefined;
+  const race = messages.race;
   let engine:Buffer | undefined;
-  if (race) {
-    const labels = ({title,demo}:typeof race.en)=>({title,demo});
-    messages.race = {en:labels(race.en),pl:labels(race.pl)};
-  }
   const bundle = JSON.stringify(messages);
   const bridge=new Bridge();
   const mediaKey=mediaIdentity(origin);
@@ -212,7 +210,15 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       if (!budget.active && now-(budget.tv.at(-1)??-Infinity)>=60000 && now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
     }
   }, 200);
-  server.on('close', () => clearInterval(sweep));
+  const frames=allowFjord && setInterval(()=>{
+    const now=performance.now();
+    for(const room of rooms.values())room.stream(now);
+  },50);
+  server.on('close', () => {
+    clearInterval(sweep);
+    if(frames)clearInterval(frames);
+    for(const room of rooms.values())room.shutdown();
+  });
   return server;
 }
 

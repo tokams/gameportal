@@ -5,8 +5,8 @@ import {menuRows} from './language.js';
 import {createEventHud,eventHit} from './event-hud.js';
 
 const rowTop=90;
-const rowPitch=state=>state.mode==='playground'?26:23;
-const visible=state=>state.mode==='playground'?7:9;
+const rowPitch=state=>state.mode==='playground'?26:21;
+const visible=state=>state.mode==='playground'?7:10;
 const firstRow=state=>clamp(state.selection-3,0,Math.max(0,state.rows.length-visible(state)));
 
 export function menuHit(state,x,y) {

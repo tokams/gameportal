@@ -6,7 +6,7 @@ import {createPortal} from '../server/main.ts';
 import {games} from '../server/registry.ts';
 
 const root = new URL('../public/fjord-run/', import.meta.url);
-const types = {html:'text/html',css:'text/css',js:'text/javascript'};
+const types = {html:'text/html',css:'text/css',js:'text/javascript',gz:'application/gzip'};
 
 for (const [origin,enabled] of [
   ['https://dev-gameportal.hereme.no',true],

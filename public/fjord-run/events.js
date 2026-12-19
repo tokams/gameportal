@@ -1,6 +1,7 @@
 import {clamp,deltaAngle,line,total,wrap} from './track.js';
 import {sprintFinish} from './road.js';
 import {stock} from './equipment.js';
+import {islandPilot} from './navigation.js';
 import {dt} from './vehicle.js';
 
 const idle={steer:0,throttle:0};
@@ -37,10 +38,13 @@ export function pilot(car,field) {
 }
 
 export class Circuit {
-  constructor(sim,seats) {
+  constructor(sim,seats,count=8,opponentPace=1) {
+    this.opponentPace=opponentPace;
     this.sim=sim;
     this.seats=seats;
-    this.rows=Array.from({length:8},(_,id)=>({id,lapStart:null,best:null,time:null,finalUntil:0}));
+    this.course=sim.road.course;
+    this.laps=this.course?.laps??3;
+    this.rows=Array.from({length:count},(_,id)=>({id,lapStart:null,best:null,time:null,finalUntil:0}));
     this.finished=[];
     this.grace=null;
     sim.spawn(this.rows.map(({id})=>({station:-3-5*(id>>1),lane:id%2?2.4:-2.4,
@@ -68,8 +72,8 @@ export class Circuit {
       if(!crossing.start) {
         const lap=time-row.lapStart;
         row.best=row.best===null?lap:Math.min(lap,row.best);
-        if(car.laps===2)row.finalUntil=time+2;
-        if(car.laps===3) {row.time=time;crossed.push(row);}
+        if(car.laps===this.laps-1)row.finalUntil=time+2;
+        if(car.laps===this.laps) {row.time=time;crossed.push(row);}
       }
       row.lapStart=time;
     }
@@ -81,15 +85,35 @@ export class Circuit {
     this.rank();
     if(this.seats.length && this.grace===null && this.seats.every((_,id)=>this.rows[id].time!==null))
       this.grace=Math.max(...this.rows.slice(0,this.seats.length).map(r=>r.time))+30;
-    return this.finished.length===8 || (this.grace!==null && start+dt>=this.grace);
+    return this.finished.length===this.rows.length || (this.grace!==null && start+dt>=this.grace);
   }
 
   step(keys,start) {
+    return this.drive(this.seats.map((seat,id)=>this.sim.input(id,keys,seat.auto)),start);
+  }
+  drive(controls,start) {
     const {sim,seats}=this;
     const inputs=sim.current.map((car,id)=>!car.active?idle:seats[id]
-      ?sim.input(id,keys,seats[id].auto):pilot(car,sim.current));
+      ?controls[id]:this.course?islandPilot(car,sim.current,this.course,this.opponentPace):pilot(car,sim.current));
     sim.move(inputs,seats.length,true);
     return this.score(start);
+  }
+}
+
+export class FreeRoam {
+  grace=null;
+  constructor(sim,seats) {
+    this.sim=sim;
+    this.seats=seats;
+    this.rows=seats.map((_,id)=>({id,time:null}));
+    sim.spawn(seats.map(({build},id)=>({station:id,lane:0,build})),seats.length);
+  }
+  step(keys) {
+    return this.drive(this.seats.map(({auto},id)=>this.sim.input(id,keys,auto)));
+  }
+  drive(controls) {
+    this.sim.move(controls,this.seats.length,true);
+    return false;
   }
 }
 

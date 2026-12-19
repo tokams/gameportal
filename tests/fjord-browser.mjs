@@ -65,7 +65,7 @@ test('both passes replay the grid, exclude warmup and count full frame intervals
 });
 
 const origin = liveOrigin ?? 'http://127.0.0.1:18122';
-test('empty dev shelf opens the localized demo and direct launches honor saved language',{skip:!!liveOrigin},async t=>{
+test('dev shelf opens the localized shared lobby and direct launches honor saved language',{skip:!!liveOrigin},async t=>{
   const server=createPortal(origin,'test',games).listen(18122,'127.0.0.1');
   t.after(()=>server.close());
   const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -85,9 +85,10 @@ test('empty dev shelf opens the localized demo and direct launches honor saved l
     await page.locator('[data-act=race]:focus').waitFor();
     await capture(page,'shelf-'+locale);
     await page.keyboard.press('Enter');
-    await page.waitForURL(origin+'/fjord-run/?lang='+locale);
-    await page.locator('#message').waitFor({state:'hidden'});
-    assert.equal(await page.title(),title+' · Gameportal');
+    await page.locator('.race-lobby #race-mode:focus').waitFor();
+    assert.equal(page.url(),origin+'/');
+    await page.locator('.race-map canvas[width="640"]').waitFor();
+    await capture(page,'lobby-'+locale);
     await page.route('**/scene.js',async route=>{
       await page.getByRole('status').filter({hasText:title+' · '+(locale==='pl'?'Wczytywanie toru…':'Loading the circuit…')}).waitFor();
       await route.continue();

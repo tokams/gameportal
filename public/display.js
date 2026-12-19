@@ -62,7 +62,9 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,racePreview,invitation}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,invitation}) {
+  let raceLobby;
+  function closeRace(){raceLobby?.destroy();raceLobby=null;}
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
   const act=id=>find(`[data-act="${id}"]`);
@@ -75,8 +77,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       ${button('gear',gear)}</nav></header>`;
   }
   function shelf() {
-    // Leaving a shared room for a local preview would strand the other screens.
-    const preview=racePreview && v.standalone ? `<button class="card" data-act="race">
+    const preview=v.catalog.some(g=>g.id==='race') ? `<button class="card" data-act="race" data-game="race">
       <svg viewBox="0 0 128 56" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" shape-rendering="crispEdges">
         <path fill="#ed7696" d="M0 0h128v56H0z"/><circle cx="81" cy="21" r="15" fill="#ffdb86"/>
         <path fill="#9552ab" d="M0 10l20 9 17-13 31 21 16-4 22-18 22 12v39H0z"/>
@@ -86,13 +87,14 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         <path fill="#251834" d="M40 39h10v15H40zm32 0h10v15H72z"/><path fill="#ffb329" d="M50 37h22v15H50z"/>
         <path fill="#006e78" d="M53 25h16v10H53zm3-3h10v15H56z"/><path fill="#fff6d9" d="M59 22h4v14h-4zm0 16h4v11h-4z"/>
         <path fill="#ff3c5f" d="M35 30l21 4h11v4H51zM52 45h5v4h-5zm13 0h5v4h-5z"/>
-      </svg><span class="caption"><strong>${t('race.title')}</strong><small>${t('race.demo')}</small><span class="play"></span></span></button>` : '';
+      </svg><span class="caption"><strong>${t('race.title')}</strong><small>${t('range',{min:1,max:8,count:8})}</small><span class="play"></span></span></button>` : '';
     return `<h2 class="eyebrow">${t('choose')}</h2><div class="shelf">${v.catalog.map(g=>{
+      if(g.id==='race')return preview;
       const label=!g.available?'only':g.min===g.max?'exact':'range';
       return `<button class="card" data-game="${g.id}" ${g.available?'':'disabled'}>
         ${cover(g.namespace)}<span class="caption"><strong>${t(g.namespace+'.title')}</strong>
         <small>${t(label,{min:g.min,max:g.max,count:g.max})}</small>${g.available?'<span class="play"></span>':lock}</span></button>`;
-    }).join('')}${preview}</div>`;
+    }).join('')}</div>`;
   }
   function lobby() {
     const game=controllers[v.game];
@@ -130,6 +132,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function roomRows(items) {
     const group=selector=>items.filter(el=>el.matches(selector));
     const rows=[group('.top button')];
+    if(raceLobby)return [...rows,...raceLobby.rows(group)].filter(row=>row.length);
     if(v.game) {
       const [first,second]=group('.actions button');
       rows.push([...group('[data-act=games],.description button'),first].filter(Boolean));
@@ -160,7 +163,8 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
     let initial='[data-act=tvs]';
-    if(v.host && v.game) {
+    if(v.host && raceLobby) initial='#race-'+v.setup.focus;
+    else if(v.host && v.game) {
       const action=find('.actions button:enabled') || act('games');
       initial='[data-act="'+action.dataset.act+'"]';
     } else if(v.host) {
@@ -169,7 +173,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     nav.show({
       root:find('.room'),name:!v.host?'guest':v.game?'lobby':'shelf',depth:base,prefer,initial,
-      rows:roomRows,wrap:el=>el.matches('.card'),
+      rows:roomRows,shortcut:key=>raceLobby?.shortcut(key),wrap:el=>el.matches('.card'),
       vertical(row) {
         return card(row) || row.find(el=>el.matches('[data-act=tvs],.actions button'));
       },
@@ -201,9 +205,21 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     draft=null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
-    find('.stage').innerHTML=header()+(v.game?lobby():shelf());
+    const stage=find('.stage'),racing=v.game==='race';
+    find('.home').classList.toggle('racing',racing);
+    if(racing) {
+      if(!raceLobby){
+        if(v.host)restore='race-'+v.setup.focus;
+        stage.innerHTML=header()+'<div class="race-lobby"></div>';
+        raceLobby=controllers.race.lobby({root:find('.race-lobby'),action,button});
+      }else find('.top').outerHTML=header();
+      raceLobby.render(v,t);
+    } else {
+      closeRace();
+      stage.innerHTML=header()+(v.game?lobby():shelf());
+    }
     if(!v.host) {
-      for(const b of screen.querySelectorAll('.stage button:not(.top nav button)')) b.disabled=true;
+      for(const b of screen.querySelectorAll('.stage button:not(.top nav button,.race-lobby button)')) b.disabled=true;
       const card=find('[data-game="'+v.highlight+'"]')||find('.card');
       card?.classList.add('following');
       card?.scrollIntoView({inline:'nearest',block:'nearest'});
@@ -216,10 +232,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     act('gear').setAttribute('aria-label',t('settings'));
     act('roster').setAttribute('aria-label',t('players')+' '+v.players.length+' / '+v.capacity);
     const gate=find('.gate');
-    gate.innerHTML=canScan()?`<button class="steps" data-act="enlarge">
+    gate.innerHTML=racing?'':canScan()?`<button class="steps" data-act="enlarge">
       <span class="aperture"></span><span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
       `<span class="plaque">${t('full')}</span>`;
-    placePlayers(find('.seats'),v,previous,t,avatar);
+    if(!racing)placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
     if(dialog==='roster') {
@@ -234,7 +250,8 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(dialog==='gear'||dialog==='roster') {
       act(dialog).classList.add('open');
     }
-    invitation.show(v,t,find('.expanded')||gate,find('.rim'));
+    if(racing && !find('.expanded'))invitation.hide();
+    else invitation.show(v,t,find('.expanded')||gate,find('.rim'));
     const settings=find('#settings');
     if(settings) {
       const game=controllers[v.game];
@@ -262,7 +279,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!el || el.disabled || (!el.dataset.act && !el.dataset.game)) return;
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
-    if(id==='race') return location.assign('/fjord-run/?lang='+v.locale);
     if(id==='tvs') return;
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
@@ -292,7 +308,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       if(!reduced()) find(`.seat[data-id="${id}"] .portrait`)?.animate(
         [{transform:'none'},{transform:'translateY(-22%)'},{transform:'none'}],{duration:540,easing:'ease-in-out'});
     },
-    hide(){dialog=null;invitation.hide()},
+    hide(){closeRace();dialog=null;invitation.hide()},
     offline() {
       invitation.hide();
       const form=find('#settings');
@@ -300,6 +316,6 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       find('.gate')?.replaceChildren();
       find('.overlay')?.replaceChildren();
     },
-    clear(){dialog=null;invitation.stop()}
+    clear(){closeRace();dialog=null;invitation.stop()}
   };
 }

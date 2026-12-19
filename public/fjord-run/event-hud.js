@@ -1,3 +1,4 @@
+import {islandHud} from './island-map.js';
 import {kartColors} from './art.js';
 import {menuRows} from './language.js';
 import {clamp} from './track.js';
@@ -9,6 +10,8 @@ const time=n=>n===null?'':Math.floor(Math.round(n*1000)/60000)+':'+
   (Math.round(n*1000)%60000/1000).toFixed(3).padStart(6,'0');
 const seat=id=>'P'+(id+1);
 function button(state,i,n){
+  if(state.phase==='routes')return [298,66+i*23,318,21];
+  if(state.phase==='menu' && state.island)return [166,75+i*36,308,31];
   if(state.phase==='results'){
     const width=Math.floor(592/n);
     return [26+i*width,287,width-5,32];
@@ -26,6 +29,7 @@ export function eventHit(state,x,y) {
 }
 
 export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,mapPanel}){
+  const island=islandHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice});
   const center=(str,x,y,k,c)=>text(str,x,y,k,c,'center');
   const right=(str,x,y,k,c)=>text(str,x,y,k,c,'right');
   const driver=(state,id)=>id<state.count?seat(id):t('bot')+' '+(id+1);
@@ -52,7 +56,10 @@ export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,ma
     tile(12,16,278,55,dark);
     flag(26,26);
     text(t(state.mode),70,29,2);
-    text(t(state.straight?'sprintInfo':'circuitInfo'),26,54,1,mint);
+    const course=state.sim.road.course;
+    const info=state.roam?t('roamHint'):course?state.island.name+' / '+(course.length*course.laps/1000).toFixed(2)+' KM / '+t('karts'):
+      t(state.straight?'sprintInfo':'circuitInfo');
+    text(info,26,54,1,mint);
     tile(12,290,278,57,dark);
     text(kmh+' KM/H',25,308,3,gold);
     [[launch,'launch'],[grip,'handling']].forEach(([v,label],i)=>{
@@ -120,6 +127,17 @@ export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,ma
     rect(13,34,130,2,color);
     text(seat(id),18,15,2,color);
     right(Math.round(car.speed*3.6)+' KM/H',138,15,2);
+    if(state.roam) {
+      island.track(state,car,h);
+      const label=t(car.recovery>0?'backRoad':state.location(car)),width=label.length*12+22;
+      tile(630-width,9,width,25);
+      right(label,619,15,2,car.recovery>0?gold:cream);
+      if(state.clock<6) {
+        tile(195,h-27,250,18);
+        center(t('roamHint'),320,h-22,1,ice);
+      }
+      return;
+    }
     tile(506,9,124,25);
     right(time(row.time??state.clock),618,15,2);
     if(state.straight){
@@ -132,9 +150,12 @@ export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,ma
         center(row.dnf?t('dnf')+' / '+t('retryHint'):t('finish')+' '+time(row.time),320,54,2,row.dnf?gold:mint);
       }
     }else{
-      mapPanel(car,h,state.racers);
+      if(state.island)island.track(state,car,h);
+      else mapPanel(car,h,state.racers);
       tile(478,h-34,152,25);
-      center(t('lap')+' '+Math.min(3,car.laps+1)+'/3',554,h-28,2);
+      const {laps,course}=state.event;
+      const label=course && !course.loop?Math.max(0,Math.ceil(course.length-car.s))+' M':t('lap')+' '+Math.min(laps,car.laps+1)+'/'+laps;
+      center(label,554,h-28,2);
       tile(554,41,76,26);
       center(row.rank+'/8',592,47,2,finished?gold:cream);
       if(finished){
@@ -163,6 +184,7 @@ export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,ma
     }
   }
   return state=>{
+    if(state.phase==='routes')return island.select(state);
     if(state.phase==='garage')return garage(state);
     if(state.phase==='results'){
       panelHeader(t(state.mode));
@@ -178,10 +200,11 @@ export function createEventHud({t,ink,tile,rect,text,dark,cream,gold,mint,ice,ma
       ink.restore();
     });
     if(state.panes===2)rect(0,179,640,2,dark);
+    if(state.island)island.diagnostics(state);
     if(state.phase==='menu'){
       rect(0,0,640,360,'rgba(6,10,35,.65)');
-      tile(150,58,340,229,panel);
-      center(t('paused'),320,75,3,gold);
+      tile(150,state.island?23:58,340,state.island?313:229,panel);
+      center(t('paused'),320,state.island?38:75,3,gold);
       buttons(state);
     }
   };

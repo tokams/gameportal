@@ -3,7 +3,8 @@ WORKDIR /test
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
-COPY tests/*.ts tests/race-physics.mjs tests/
+COPY tests/*.ts tests/race-physics.mjs tests/world.mjs tests/
+COPY worlds/ worlds/
 COPY server/ server/
 COPY games/ games/
 COPY public/ public/
@@ -16,7 +17,7 @@ RUN npm ci --omit=dev --ignore-scripts
 
 COPY server/ server/
 COPY games/ games/
-COPY public/ public/
+COPY --from=relay-test /test/public/ public/
 USER node
 RUN node server/check.ts
 ARG REVISION

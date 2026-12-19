@@ -17,9 +17,10 @@ export function microphone(bar,send,t) {
     '<button class="talk"></button><button class="always"></button>';
   const talk=bar.querySelector('.talk'),lock=bar.querySelector('.always');
   const line=bar.querySelector('span'),retry=bar.querySelector('.retry-mic');
-  new ResizeObserver(()=>{
-    document.body.style.setProperty('--mic-height',bar.getBoundingClientRect().height+'px');
-  }).observe(bar);
+  function reserveBar() {
+    if(!bar.hidden)document.body.style.setProperty('--mic-height',bar.getBoundingClientRect().height+'px');
+  }
+  new ResizeObserver(reserveBar).observe(bar);
 
   let state,route,link,track,pending,held,press,heartbeat,lastState;
   let unavailable=false,selected=false,seq=0,awaiting=0,blocked=false,guidance=false,failed=false,listenerTimer;
@@ -158,7 +159,8 @@ export function microphone(bar,send,t) {
   window.addEventListener('blur',interrupt);
 
   function render() {
-    bar.hidden=!state?.multiple;
+    const wasHidden=bar.hidden;
+    bar.hidden=!state?.multiple || !!state.listenOnly;
     document.body.classList.toggle('withMic',!bar.hidden);
     if(bar.hidden) return;
     const owner=route?.selected;
@@ -197,6 +199,7 @@ export function microphone(bar,send,t) {
       talk.innerHTML=icon(symbol)+talkLabel;
     }
     if(lock.textContent!==label) lock.innerHTML=icon(mine?'locked':'unlocked')+label;
+    if(wasHidden)reserveBar();
   }
   function sync(next,uplink,offline) {
     unavailable=offline;

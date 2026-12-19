@@ -144,10 +144,13 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await focused(tv,draw);
   await go(['ArrowRight',rush],['Enter','start'],['ArrowDown','settings'],['Enter',minus],
     ['ArrowDown','#seconds-30'],['ArrowRight','#seconds-45'],['ArrowDown','#settings .primary'],
-    ['Enter','settings'],['Escape',rush],['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
+    ['Enter','settings'],['Escape',rush]);
+  if(!liveOrigin || process.env.GAMEPORTAL_LIVE==='dev') await go(['ArrowRight','race']);
+  await go(['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
   for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
   await tv.locator('.member').nth(6).waitFor();
   await tv.setViewportSize({width:320,height:375});
+  await tv.waitForFunction(()=>{const list=document.querySelector('.roster');return list.scrollHeight>list.clientHeight;});
   await go(['ArrowDown','back']);
   assert.ok(await tv.locator('.roster').evaluate(el=>el.scrollTop>0));
   await tv.setViewportSize({width:1280,height:720});

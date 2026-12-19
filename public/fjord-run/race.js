@@ -71,7 +71,7 @@ export class Race extends Session {
       ...(this.sim ? [] : [['drive', {key:this.racers[0].auto ? 'auto' : 'manual'}]]),
       ['playground','>'],
       [this.sim?'reference':'physics','>'],
-      ['quick','>'],['sprint','>'],
+      ['quick','>'],['sprint','>'],['worlds','>'],
       ['resume', '>'],
     ];
   }

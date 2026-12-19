@@ -39,7 +39,7 @@ export class Playground extends Race {
       ['camera',{key:this.view}],['throttle',{key:this.auto?'auto':'manual'}],
       ['telemetry',{key:this.telemetry?'on':'off'}],['stationary','>'],
       ['reference','>'],['physics','>'],
-      ['quick','>'],['sprint','>'],
+      ['quick','>'],['sprint','>'],['worlds','>'],
       ...Object.entries(fields).map(([key,[,,,,unit]])=>[key,format(this.values[key])+' '+unit]),
     ];
   }

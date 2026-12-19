@@ -1,11 +1,11 @@
 import {clamp,deltaAngle,line} from './track.js';
-import {Progress,buildRoad,project} from './road.js';
+import {Progress,buildRoad} from './road.js';
 import {createVehicles,dt} from './vehicle.js';
 import {presets} from './tune.js';
 import {startingGrid} from './race.js';
 
 const mix=(a,b,k)=>a+(b-a)*k;
-function interpolate(a,b,k) {
+export function interpolate(a,b,k) {
   const p=a.pos,r=b.pos;
   const pos={x:mix(p.x,r.x,k),y:mix(p.y,r.y,k),z:mix(p.z,r.z,k)};
   // Shortest-arc normalized quaternion interpolation.
@@ -48,8 +48,8 @@ export class Simulation {
   spawn(grid,players,waitForStart=false) {
     this.dispose();
     const spawns=grid.map(({station,lane,speed,build})=>({
-      ...(this.road.straight?{x:lane,y:0,z:-station,rot:0}:line(station,lane)),speed,build}));
-    this.progress=this.road.straight?null:grid.map(g=>new Progress(g.station,g.lane,waitForStart));
+      ...(this.road.spawnAt?this.road.spawnAt(station,lane):this.road.straight?{x:lane,y:0,z:-station,rot:0}:line(station,lane)),speed,build}));
+    this.progress=this.road.navigation?spawns.map((p,id)=>this.road.navigation(p,grid[id])):this.road.straight?null:grid.map(g=>new Progress(g.station,g.lane,waitForStart));
     this.driveState=grid.map(()=>({reverse:false,hold:0,stuck:0}));
     this.world=createVehicles(this.engine,this.road,this.tune,spawns);
     this.current=this.world.read().map((body,id)=>({...body,id,station:grid[id].station,s:grid[id].station,
@@ -63,14 +63,16 @@ export class Simulation {
     if(id!==-1) this.driveState[id].reverse=Math.abs(this.current[id].speed)<.35;
   }
   input(id,keys,auto=!id && this.auto) {
+    return this.control(id,{brake:keys.has(id?'KeyS':'ArrowDown'),gas:keys.has(id?'KeyW':'ArrowUp'),
+      steer:Number(keys.has(id?'KeyD':'ArrowRight'))-Number(keys.has(id?'KeyA':'ArrowLeft'))},auto);
+  }
+  control(id,{brake:down,gas,steer},auto) {
     const car=this.current[id],state=this.driveState[id];
-    const down=keys.has(id?'KeyS':'ArrowDown');
-    const gas=keys.has(id?'KeyW':'ArrowUp');
     if(!down) state.reverse=false;
     if(down && !state.reverse && Math.abs(car.speed)<.35) state.hold=.65;
     else state.hold=Math.max(0,state.hold-dt);
     const brake=down && !state.reverse;
-    return {steer:Number(keys.has(id?'KeyD':'ArrowRight'))-Number(keys.has(id?'KeyA':'ArrowLeft')),
+    return {steer,
       throttle:Number(!down && (gas || (auto && !state.hold))),
       brake:brake || (!down && !gas && state.hold>0),reverse:state.reverse};
   }
@@ -88,18 +90,16 @@ export class Simulation {
       let route=progress?progress.update(body.pos):{s:-body.pos.z,x:body.pos.x,height:body.pos.y};
       const stalled=inputs[id].throttle>0 && Math.hypot(body.velocity.x,body.velocity.z)<1;
       const blockedBot=id>=players && progress && progress.distance<=prior.s+.01;
-      state.stuck=racing && (stalled || blockedBot)?state.stuck+dt:0;
-      const reset=progress && (route.height< -3 || state.stuck>2.5 || state.reset);
+      const tipped=1-2*(body.q.x**2+body.q.z**2)<.25 && Math.abs(body.speed)<1;
+      state.stuck=racing && (stalled || blockedBot || tipped)?state.stuck+dt:0;
+      const unsafe=this.road.unsafe?this.road.unsafe(body.pos):route.height< -3;
+      const reset=progress && (unsafe || state.stuck>2.5 || state.reset);
       if(reset) {
-        const {station,pose}=progress.safe;
         const vacant=p=>bodies.every((b,i)=>i===id || !b.active || Math.hypot(b.pos.x-p.x,b.pos.z-p.z)>3.3);
-        let clear=vacant(pose)?pose:null;
-        for(let back=0;!clear && back<=32;back+=4)
-          clear=[-4,0,4].map(x=>line(station-back,x)).find(vacant);
-        if(!clear)throw Error('No clear recovery lane');
+        const clear=progress.recovery(vacant);
         body=this.world.recover(id,clear);
         bodies[id]=body;
-        progress.station=project(body.pos).s;
+        progress.relocate(body.pos);
         route=progress.update(body.pos);
         this.driveState[id]={reverse:false,hold:0,stuck:0};
       }

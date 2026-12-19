@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Race · World editor</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header><strong>RACE <span>/ WORLD EDITOR</span></strong><select id="world" aria-label="World"></select>
+<label>Seed <input id="seed" type="number" required></label>
+<button id="build">Regenerate</button><button id="export">Export JSON</button></header>
+<main>
+  <canvas id="map" width="960" height="960" aria-label="Island, roads and intersections"></canvas>
+  <aside>
+    <h1 id="title"></h1>
+    <output id="summary"></output>
+    <section><label>Terrain <select id="layer"><option>Biomes</option><option>Elevation</option></select></label>
+    <label><input id="grid" type="checkbox"> Chunks</label>
+    <label><input id="objects" type="checkbox"> Objects</label></section>
+    <label>Inspect <select id="selection"></select></label>
+    <output id="info"></output>
+    <canvas id="profile" width="700" height="240" aria-label="Elevation along selected road or event"></canvas>
+    <section><label><input type="checkbox" id="centers"> Edit biome boundaries</label></section>
+    <p>Click a road to inspect it. Drag its yellow points to reshape it. Move coral biome centers to adjust the boundaries. Drop to regenerate and validate.</p>
+    <output id="result" role="status"></output>
+  </aside>
+</main>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

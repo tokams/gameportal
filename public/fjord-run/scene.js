@@ -1,3 +1,5 @@
+import {landscape,raceFurniture} from './chunks.js';
+import {paintIsland} from './island-art.js';
 import {makeSky, makeSprite, makeKart} from './art.js';
 import {paving,straightScenery} from './paving.js';
 import {front,rear,stock} from './equipment.js';
@@ -11,7 +13,8 @@ export function createScene(screen3D,t,road) {
   const gl=screen3D.getContext('webgl2',opts)||screen3D.getContext('webgl',opts);
   if(!gl) throw new Error(t('noGL'));
   const webgl=gl.getParameter(gl.VERSION).includes('WebGL 2')?'WEBGL 2':'WEBGL 1';
-  let seed=5621;
+  const island=road?.terrain;
+  let seed=island?.seed??5621;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
   function rgb(s){
    if(typeof s!='string')return s;
@@ -62,7 +65,8 @@ export function createScene(screen3D,t,road) {
     vec2 uv=vec2(fract(.5+(atan(st.x,dz)+yaw+.14)*.15915494),.65625-v*1.10);
     gl_FragColor=texture2D(tex,uv);
    }`,['pos']);
-  const skyV=buffer([-1,-1,3,-1,-1,3]), skyTex=texture(makeSky());
+  const skyV=buffer([-1,-1,3,-1,-1,3]);
+  let day=false,skyTex=texture(makeSky());
   const worldP=program(`
    attribute vec3 xyz;
    attribute vec3 tint;
@@ -72,6 +76,7 @@ export function createScene(screen3D,t,road) {
    uniform mat3 basis;
    uniform vec4 ride, rollCos, rollSin, frontHub, rearHub, travel;
    uniform bool vehicle;
+   uniform float shiftScale;
    varying mediump vec2 uv;
    varying lowp vec4 color;
    void main(){
@@ -91,8 +96,8 @@ export function createScene(screen3D,t,road) {
      }
      vec3 d=basis*p+origin-eye;
      float z=dot(d,forwardV);
-     gl_Position=vec4((dot(d,rightV)+(vehicle?0.:coord.z))*f.x, dot(d,upV)*f.y,${road?.straight?'1.001':'1.0025'}*z-.4005,z);
-     color=vec4(lit,smoothstep(32.,166.,z)*${road?.straight?'.45':'.84'});uv=coord.xy;
+     gl_Position=vec4((dot(d,rightV)+(vehicle?0.:coord.z*shiftScale))*f.x, dot(d,upV)*f.y,${island?'1.00012':road?.straight?'1.001':'1.0025'}*z-.4005,z);
+     color=vec4(lit,${island?'smoothstep(75.,1750.,z)*.69':road?.straight?'smoothstep(32.,166.,z)*.45':'smoothstep(32.,166.,z)*.84'});uv=coord.xy;
    }`,`
    precision mediump float;
    varying mediump vec2 uv;
@@ -140,6 +145,7 @@ export function createScene(screen3D,t,road) {
     g.fillStyle=(x+y)%2?'#fff3d5':'#2f2145';g.fillRect(155+x,30+y,1,1);
    }
    if(road)paving(g,tile,random);
+   if(island)paintIsland(g,makeSprite,random);
    return texture(c);
   }
   const atlas=atlasTexture();
@@ -289,7 +295,10 @@ export function createScene(screen3D,t,road) {
    strip(-.55,.55,-6.54,6.54,.025,.025,white,'start');
    return m.bake();
   }
-  const courseMesh=makeCourse();
+  gl.uniform1f(worldP.shiftScale,1);
+  const land=island?landscape(gl,island,worldP):null;
+  const courseMesh=island?null:makeCourse();
+  let signs,activeCourse,calls,triangles;
   const karts=[];
   function kart({id,build=stock}){
    const last=karts[id];
@@ -306,33 +315,41 @@ export function createScene(screen3D,t,road) {
   }
   const sparks=fxMesh.bake();
 
+  function trianglesAt(first,count){
+   calls++;triangles+=count/3;
+   gl.drawArrays(gl.TRIANGLES,first,count);
+  }
   function draw(mesh){
-   bind(mesh.buf);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+   bind(mesh.buf);trianglesAt(0,mesh.count);
   }
   function camera(car,bottom,{racers,panes,clock,preview}){
    const w=screen3D.width,h=screen3D.height/panes, split=panes===2;
    gl.viewport(preview?-Math.round(w*.26):0,bottom?0:screen3D.height-h,w,h);
-   const p=car.pos, dist=preview?4.2:split?7.1:5.08;
+   const p=car.pos, dist=car.fly?0:preview?4.2:split?7.1:5.08;
    const heading=car.heading??line(car.s+2.3).rot;
    const slope=car.q?clamp(2*(car.q.x*car.q.w-car.q.y*car.q.z)*cos(heading-car.yaw),-.09,.09):p.slope;
-   const pitch=Math.atan(slope)-(preview?.415:split?.146:.104);
+   const pitch=car.fly?car.pitch:Math.atan(slope)-(preview?.415:split?.146:.104);
    const z=cos(heading),x=sin(heading),ct=cos(pitch),st=sin(pitch);
    const focal=(preview?1.98:split?2.48:1.78)-(car.boost>0?.09*Math.min(1,car.boost*4):0);
-   const ex=p.x-x*dist,ey=p.y+(split?2.84:2.36)-slope*dist,ez=p.z+z*dist;
+   const ex=p.x-x*dist,ey=car.fly?p.y:p.y+(split?2.84:2.36)-slope*dist,ez=p.z+z*dist;
    gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP.p);
    gl.bindTexture(gl.TEXTURE_2D,skyTex);
    gl.uniform2f(skyP.f,w/h/focal,(split?1.56:1)/focal);gl.uniform1f(skyP.yaw,heading);gl.uniform1f(skyP.pitch,pitch);
    gl.bindBuffer(gl.ARRAY_BUFFER,skyV);gl.enableVertexAttribArray(0);
    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);
    gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-   gl.drawArrays(gl.TRIANGLES,0,3);
+   trianglesAt(0,3);
    gl.enable(gl.DEPTH_TEST);gl.useProgram(worldP.p);gl.bindTexture(gl.TEXTURE_2D,atlas);
    gl.uniform2f(worldP.f,focal*h/w,focal);
    gl.uniform3f(worldP.eye,ex,ey,ez);
    gl.uniform3f(worldP.forwardV,x*ct,st,-z*ct);
    gl.uniform3f(worldP.upV,-x*st,ct,z*st);
    gl.uniform3f(worldP.rightV,z,0,x);
-   transform(0,0,0,0,0);draw(courseMesh);
+   transform(0,0,0,0,0);
+   if(land) {
+    land.draw({x:ex,z:ez,dx:x,dz:-z,aspect:w/(h*focal),velocity:car.velocity},trianglesAt);
+    if(signs)draw(signs);
+   }else draw(courseMesh);
    for(const a of racers){
     if(a.active===false)continue;
     const b=a.pos, depth=(b.x-ex)*x-(b.z-ez)*z;
@@ -348,7 +365,25 @@ export function createScene(screen3D,t,road) {
   }
   let frameSeconds=0;
   function render(state){
+   if(state.phase==='routes')return;
+   calls=triangles=0;
    frameSeconds=state.frameSeconds??0;
+   if((state.time==='day')!==day){
+    day=!day;
+    gl.deleteTexture(skyTex);
+    skyTex=texture(makeSky(day));
+   }
+   const course=state.sim?.road.course;
+   if(land && course!==activeCourse) {
+    if(signs)gl.deleteBuffer(signs.buf);
+    activeCourse=course;
+    signs=null;
+    if(course) {
+     const mesh=new Mesh();
+     raceFurniture(mesh,course);
+     signs=mesh.bake();
+    }
+   }
    const {racers, panes, width, height}=state;
    if(screen3D.width!==width){
     screen3D.width=width;
@@ -356,13 +391,18 @@ export function createScene(screen3D,t,road) {
    }
    gl.clear(gl.DEPTH_BUFFER_BIT);
    if(state.phase==='garage'){
-    const id=state.editor,pos=road.straight?{x:-3,y:0,z:0,slope:0,rot:0}:line(12);
+    const id=state.editor,pos=land?state.sim.road.spawnAt(0,0):road.straight?{x:-3,y:0,z:0,slope:0,rot:0}:line(12);
     const car={id,pos,build:state.seats[id].build,yaw:pos.rot,heading:pos.rot+.65};
     return camera(car,false,{racers:[car],panes:1,preview:true});
    }
    const views=state.views??racers;
    camera(views[0],false,state);
    if(panes===2)camera(views[1],true,state);
+   if(land) {
+    const stats=land.report();
+    stats.geometryBytes+=36*(karts.reduce((n,k)=>n+(k?.count??0),0)+(signs?.count??0)+sparks.count);
+    state.measure({...stats,calls,triangles,textureBytes:(1536*256+size*size)*4});
+   }
   }
-  return {webgl, render};
+  return {webgl,render,dispose:()=>land?.dispose()};
 }

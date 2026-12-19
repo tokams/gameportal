@@ -64,19 +64,20 @@ To record the browser checks, set `PREVIEW` to an existing directory for screens
 
 ### Race / Wyścigi on dev and loopback
 
-For quick handling changes on Windows, run `npm.cmd run local` after installing dependencies. Open the [playground](http://127.0.0.1:8080/fjord-run/playground). Save an edit under `public/`, `games/` or `server/`, wait for the local server to restart and refresh the page. This ends local rooms. Run `npm.cmd run test:race` in another terminal for the focused checks. Ctrl+C stops the server. The server listens only on this computer. The hosted Dev site and TV wrapper require a separate release.
+For a stable loopback session, run `npm.cmd run local` after installing dependencies. Use `npm.cmd run local:watch` for quick edits under `public/`, `games/` or `server/`. A file notification can restart this development process and end its rooms. Run `npm.cmd run test:race` in another terminal for the focused checks. Ctrl+C stops the server. The server listens only on this computer. The hosted Dev site and TV wrapper require a separate release.
 
-On the [games shelf](http://127.0.0.1:8080/) with no phones or other TVs joined, select **Race** or **Wyścigi**. From the first game, press **Left** to wrap to it. This TV demo runs locally outside the room. The shelf passes the host language. Direct launches use the saved language, then the device language, then English. Fjord Run is the circuit.
+Select **Race** or **Wyścigi** on the [games shelf](http://127.0.0.1:8080/) with any connected players and TVs. From the first game press **Left** to wrap to it. Use **Join** for a local invitation or enter the six digits at [/join](http://127.0.0.1:8080/join) in another window. Choose your kart, press **Ready** on each driving controller and **Start race** on the host TV. See [shared racing](docs/race.md#shared-racing) for TV assignments and controls. The following direct links open the separate development tools.
 
 | Local link | Controls |
 | --- | --- |
+| [Open world](http://127.0.0.1:8080/fjord-run/playground?mode=worlds) | Explore [Solvik](docs/solvik.md) alone or in split-screen. Choose Free Roam or one of seven routes. R / F recovers a kart. C shows diagnostics. |
 | [Quick race](http://127.0.0.1:8080/fjord-run/playground?mode=quick) | Three laps with eight karts. Choose one or two players. P1 uses arrows and P2 uses WASD. OK pauses or skips the remaining bots once all local drivers finish. |
 | [200 m sprint](http://127.0.0.1:8080/fjord-run/playground?mode=sprint) | One or two karts on the flat straight. Hold the accelerator through the countdown. R retries. Compare splits or swap builds at the finish. |
 | [Reference](http://127.0.0.1:8080/fjord-run/) | Eight automatic karts on the original path. Steer with Left / Right, boost with Up, brake with Down. In split, A / D, W and S drive the second kart. OK opens the Race menu. |
 | [Physics playground](http://127.0.0.1:8080/fjord-run/playground) | Auto-throttle starts at 16 m/s. Steer with Left / Right. Hold Down to stop, release and press again for reverse. Up retries the corner. OK pauses for tuning. |
 | [Physics benchmark](http://127.0.0.1:8080/fjord-run/physics) | Eight automatic karts with Rapier and preset B. Use Camera → Split and Resume for an extended run. Selecting Physics benchmark from another mode starts the comparison immediately. |
 
-For either event press **OK → Quick race** or **OK → 200 m sprint** from the reference. Use Up / Down to select a row, Left / Right to change it and OK on **Ready** for each driver. P1 starts with automatic throttle. P2 starts on manual and needs a keyboard. Accelerate with Up / W, steer with Left / Right or A / D, brake with Down / S and press again at rest for reverse. The Classic body and Standard tyres sustain 100 km/h on dry, level asphalt.
+From the reference press **OK** and select **Open world**, **Quick race** or **200 m sprint**. Use Up / Down to select a row, Left / Right to change it and OK on **Ready** for each driver. P1 starts with automatic throttle. P2 starts on manual and needs a keyboard. Accelerate with Up / W, steer with Left / Right or A / D, brake with Down / S and press again at rest for reverse. The Classic body and Standard tyres sustain 100 km/h on dry, level asphalt.
 
 On either benchmark's direct page press **OK / Enter** twice to run both views in about 68 seconds. Press once during a pass to cancel. **1 / 2** changes the camera count outside timed runs. Keep **480 × 270 total** for the comparison. See the [Chromecast procedure](docs/runbooks/releases.md#fjord-run-on-dev).
 

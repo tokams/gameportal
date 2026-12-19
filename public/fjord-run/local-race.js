@@ -1,6 +1,6 @@
 import {Session} from './race.js';
 import {Simulation} from './simulation.js';
-import {Circuit,Sprint} from './events.js';
+import {Circuit,Sprint,FreeRoam} from './events.js';
 import {bodyNames,tyreNames,equipment,stock} from './equipment.js';
 import {buildStraight} from './road.js';
 import {dt} from './vehicle.js';
@@ -18,16 +18,16 @@ export class LocalRace extends Session {
   clock=0;
   runoff=0;
 
-  constructor(engine,mode,width) {
+  constructor(engine,mode,width,road) {
     super(width);
     this.mode=mode;
-    this.sim=new Simulation(engine,false,this.straight?buildStraight():undefined);
+    this.sim=new Simulation(engine,false,this.straight?buildStraight():road);
   }
   get straight() {return this.mode==='sprint';}
   get panes() {return this.phase==='garage'?1:this.count;}
   get views() {return this.follow.map(id=>this.racers[id]);}
   get lights() {
-    if(this.phase!=='drive')return '';
+    if(this.phase!=='drive'||this.roam)return '';
     return this.countdown?Math.ceil(this.countdown*dt):this.clock<.8?'go':'';
   }
   get remaining() {
@@ -58,12 +58,12 @@ export class LocalRace extends Session {
   }
   start() {
     this.enter('drive');
-    const Event=this.straight?Sprint:Circuit;
+    const Event=this.straight?Sprint:this.roam?FreeRoam:Circuit;
     this.event=new Event(this.sim,this.seats.slice(0,this.count));
     this.racers=this.sim.frame(0);
     this.follow=this.event.seats.map((_,id)=>id);
     this.clock=this.ticks=this.debt=this.runoff=0;
-    this.countdown=3/dt;
+    this.countdown=this.roam?0:3/dt;
   }
   choose(index,dir=0) {
     this.selection=index;
@@ -112,7 +112,7 @@ export class LocalRace extends Session {
       if(this.phase==='results' && direction>=0)
         this.selection=wrap(this.selection+(direction%2?1:-1),this.rows.length);
       else if(direction>=2)this.selection=wrap(this.selection+(direction===2?-1:1),this.rows.length);
-      else if(direction>=0)this.choose(this.selection,direction===0?-1:1);
+      else if(direction>=0)return this.choose(this.selection,direction===0?-1:1);
       return;
     }
     if(key==='Enter' && this.remaining!==null)return this.enter('results');
