@@ -140,10 +140,10 @@ export function portal(screen) {
   function tick(now) {
     frame = undefined;
     if (!worker || paused || busy) return;
-    // The water runs independently. Cap QR draws at 30 fps and limit
+    // The water runs independently. Cap QR draws at 20 fps and limit
     // the intro step so a stalled frame cannot skip the spiral.
     if (last !== undefined) {
-      if (now-last < 1000/30-1) return schedule();
+      if (now-last < 1000/20-1) return schedule();
       const delta = (now-last)/1000;
       time += settled ? delta : Math.min(.08, delta);
     }
@@ -156,7 +156,7 @@ export function portal(screen) {
     try {
       current ??= startCurrent(art);
       canvas = document.createElement('canvas');
-      canvas.width = canvas.height = innerHeight*devicePixelRatio>1080 ? 896 : 640;
+      canvas.width = canvas.height = 480;
       const offscreen = canvas.transferControlToOffscreen();
       const active = worker = new Worker(new URL('./portal-worker.js',import.meta.url), {type:'module'});
       active.onerror = active.onmessageerror = event => {
