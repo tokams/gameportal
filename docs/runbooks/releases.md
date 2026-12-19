@@ -64,6 +64,8 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 
 ## Fjord Run on dev
 
+The Docker checks boot the Dev image under the relay memory and CPU limits, start an eight-kart field and verify admission and recovery for a second independent group. Cold builds include every route and have the same ten-minute timeout as the relay build. Check that the generated collision data stays outside the public tree.
+
 For the island build, run `npm.cmd run test:race` before local browser checks. Follow [the Solvik checks](../solvik.md#checks-and-measurements) for map selection, race and split driving. The image build exports the catalog and compressed island assets. Verify `/fjord-run/islands.js` and each linked island gzip in addition to the scripts. A local build does not authorize a hosted rollout. Keep the editor on loopback.
 
 1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 across the demo prefix. The desktop post-release test exercises the reference in software Chrome.

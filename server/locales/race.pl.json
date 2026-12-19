@@ -1,4 +1,5 @@
 {
+  "busy": "Trwa inny wyścig. Twoje ustawienia zostały zachowane. Spróbuj ponownie po jego zakończeniu.",
   "mode": "Tryb gry",
   "circuitRace": "Wyścig na torze",
   "pointToPoint": "Od startu do mety",

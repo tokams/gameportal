@@ -410,6 +410,8 @@ export class Room {
         this.rev++;
       }
       else if(input.type==='start' && this.ready) {
+        const blocked=this.selected!.startBlocker?.();
+        if(blocked)return this.notify(peer,blocked);
         let match:Match;
         try {
           match=this.selected!.createMatch(this.seats.map(s=>s.player),{...this.settings},this.language,now,this.lobby);

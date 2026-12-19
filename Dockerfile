@@ -16,7 +16,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 COPY server/ server/
-COPY games/ games/
+COPY --from=relay-test /test/games/ games/
 COPY --from=relay-test /test/public/ public/
 USER node
 RUN node server/check.ts
@@ -26,4 +26,4 @@ RUN test "${#REVISION}" = 40 && echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
 ENV REVISION=$REVISION
 LABEL org.opencontainers.image.revision=$REVISION
 EXPOSE 8080
-CMD ["node","server/main.ts"]
+CMD ["node","--no-wasm-tier-up","--no-wasm-dynamic-tiering","--max-semi-space-size=1","--import","./games/race/prepare.mjs","server/main.ts"]

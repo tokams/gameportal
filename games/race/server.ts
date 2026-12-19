@@ -13,6 +13,10 @@ const display=z.strictObject({op:z.enum(['loaded','failed'])});
 type Frame={tick:number;cars:object[];rows:object[];order:number[];finished:number[];done:boolean};
 type Input={at:number;steer:number;gas:boolean;brake:boolean;live:boolean};
 
+// The relay's 128 MiB container fits the portal and one active physics worker.
+// Count the worker through its actual exit, including asynchronous teardown.
+const memoryLimit=process.constrainedMemory();
+let workers=0;
 export class RaceMatch implements Match {
   readonly lobby:RaceLobby;
   readonly grid:ReturnType<RaceLobby['grid']>;
@@ -42,6 +46,7 @@ export class RaceMatch implements Match {
     this.created=this.lastReply=now;
     this.worker=new Worker(new URL('./physics.mjs',import.meta.url),{workerData:{
       grid:this.grid,settings:lobby.settings,count:lobby.drivers.length}});
+    workers++;
     this.worker.on('message',(frame:Frame)=>{
       this.changed ||= !this.frame || frame.finished.length!==this.frame.finished.length || frame.done;
       this.frame=frame;
@@ -52,7 +57,7 @@ export class RaceMatch implements Match {
       console.error('Race simulation failed',error);
       this.fault='engineFail';
     });
-    this.worker.on('exit',()=>{if(!this.disposed)this.fault='engineFail';});
+    this.worker.on('exit',()=>{workers--;if(!this.disposed)this.fault='engineFail';});
   }
   presence(members:Member[],screens:Screen[]) {
     if(this.finished)this.lobby.sync(members,screens);
@@ -145,6 +150,7 @@ export class RaceMatch implements Match {
 export const raceGame:Game={
   id:'race',namespace:'race',min:1,max:8,defaults:{},settings:z.strictObject({}),available:()=>true,
   createLobby:()=>new RaceLobby(),
+  startBlocker:()=>memoryLimit>0 && memoryLimit<=128*1024*1024 && workers>0?'race.busy':undefined,
   createMatch(_players,_settings,_locale,now,lobby){
     if(!(lobby instanceof RaceLobby) || !lobby.ready)throw Error('Race grid is not ready');
     return new RaceMatch(lobby,now);

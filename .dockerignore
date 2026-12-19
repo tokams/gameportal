@@ -16,3 +16,4 @@
 !worlds/**
 public/fjord-run/island-*.gz
 public/fjord-run/islands.js
+games/race/island-*.bin

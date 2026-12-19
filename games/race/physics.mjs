@@ -1,6 +1,5 @@
 import {parentPort,workerData} from 'node:worker_threads';
 import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
 import R from '@dimforge/rapier3d-compat';
 import {decodeWorld} from '../../public/fjord-run/world.js';
 import {islandRoad} from '../../public/fjord-run/navigation.js';
@@ -9,7 +8,7 @@ import {Simulation} from '../../public/fjord-run/simulation.js';
 import {Circuit,FreeRoam} from '../../public/fjord-run/events.js';
 
 const {settings,grid,count}=workerData;
-const bytes=gunzipSync(readFileSync(new URL('../../public/fjord-run/island-'+settings.world+'.gz',import.meta.url)));
+const bytes=readFileSync(new URL('./island-'+settings.world+'.bin',import.meta.url));
 const world=decodeWorld(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
 const road=islandRoad(world,world.routes.find(r=>r.key===settings.track));
 if(road.course)road.course.laps=settings.laps;

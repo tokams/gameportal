@@ -1,4 +1,5 @@
 {
+  "busy": "Another race is running. Your setup is saved. Try again after it finishes.",
   "mode": "Game mode",
   "circuitRace": "Circuit Race",
   "pointToPoint": "Point to point",

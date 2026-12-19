@@ -40,5 +40,6 @@ export interface Game {
   settings:z.ZodType<Record<string,unknown>>;
   available(settings:Record<string,unknown>):boolean;
   createLobby?():GameLobby;
+  startBlocker?():string|undefined;
   createMatch(players:Player[], settings:Record<string,unknown>, locale:Locale, now:number,lobby?:GameLobby):Match;
 }
