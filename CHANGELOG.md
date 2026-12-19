@@ -4,7 +4,7 @@
 
 - Enabled Race / Wyścigi on the production shelf with the same shared lobby, phone garages, Solvik courses and live racing as Dev. The standalone playground and benchmarks stay on Dev and loopback.
 
-- Reduced Dev startup memory by preparing the physics engine before loading portal assets and keeping TV meshes out of the simulation. The relay can run one shared race at a time. Other hosts can retry with their setup intact.
+- Reduced peak memory on both sites by preparing the physics engine before loading portal assets and keeping TV meshes out of the simulation. Each site can run one shared race at a time. Other hosts can retry with their setup intact.
 
 - Restored the original Orbit swirl on opening, reload and invitation reset. The loading foam fades into circling droplets that settle into the QR while the water keeps moving. Precomputed paths and water layers reduce startup work. QR drawing is capped at 30 fps and the plain image is available on demand.
 

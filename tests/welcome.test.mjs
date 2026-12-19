@@ -137,7 +137,11 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
   async function waitFor(check,label){
     const end=performance.now()+20000;
     while(!check()){
-      assert.ok(performance.now()<end && peers.every(p=>p.ws.readyState===WebSocket.OPEN),label);
+      if(peers.some(p=>p.ws.readyState!==WebSocket.OPEN)){
+        const state=JSON.parse(docker(['inspect','-f','{{json .State}}',id]));
+        assert.fail(label+': connection closed, container '+state.Status+', OOMKilled='+state.OOMKilled);
+      }
+      assert.ok(performance.now()<end,label);
       await sleep(40);
     }
   }
