@@ -122,7 +122,7 @@ test('no repeated draws, late submissions score zero, tied ranks and replay isol
       assert.ok(words.includes(tv.view().answer));
     }
     assert.equal(tv.view().phase,'result');
-    room.tick(now+=4000);
+    for(const p of [a,b]) send(p,'game',{match:old,input:{type:'roundReady',round,ready:true}},++now);
   }
   assert.equal(seen.size,24);
   assert.equal(tv.view().phase,'scores');
@@ -133,7 +133,95 @@ test('no repeated draws, late submissions score zero, tied ranks and replay isol
   submit(b,answers()[0],now,1,1,old);
   assert.equal(tv.view().phase,'play');
   submit(a,answers()[0],now);
+  send(b,'game',{match:old,input:{type:'roundReady',round:1,ready:true}},++now);
+  assert.deepEqual(tv.view().readyIds,[]);
   assert.deepEqual(tv.view().ranking.map((p:{score:number})=>p.score),[1,0]);
+});
+
+test('votes are per connected seat, set-based and scoped to the current review',()=>{
+  const {tv,room,players:[a,b],answers,submit,send,guest}=race('en',2);
+  const spectator=guest();
+  const match=tv.view().match;
+  const vote=(p:typeof tv,now:number,ready=true,round=1)=>send(p,'game',{match,input:{type:'roundReady',round,ready}},now);
+  room.tick(3010);
+  vote(a,3100);
+  submit(b,answers()[0],3200);
+  const ranking=tv.view().ranking;
+  vote(tv,3300);
+  vote(spectator,3300);
+  vote(a,3300,true,2);
+  assert.deepEqual(tv.view().readyIds,[]);
+  vote(a,3400);
+  vote(a,3401);
+  assert.deepEqual(b.view().readyIds,[a.view().self]);
+  vote(a,3402,false);
+  assert.deepEqual(b.view().readyIds,[]);
+  vote(b,3403);
+  send(tv,'requestExit',{},3500);
+  vote(a,3600);
+  send(tv,'cancelExit',{},4500);
+  room.tick(124500);
+  assert.deepEqual(tv.view().ranking,ranking);
+  assert.deepEqual(tv.view().readyIds,[b.view().self]);
+  assert.equal(tv.view().remaining,undefined);
+  vote(a,124501);
+  vote(a,124502);
+  room.tick(127500);
+  assert.equal(tv.view().phase,'countdown');
+  assert.equal(tv.view().round,2);
+  room.tick(127501);
+  assert.equal(tv.view().phase,'play');
+  room.tick(142501);
+  vote(a,142502);
+  assert.deepEqual(tv.view().readyIds,[]);
+  vote(a,142503,true,2);
+  vote(b,142504,true,2);
+  assert.equal(tv.view().phase,'scores');
+  assert.deepEqual(tv.view().ranking,ranking);
+});
+
+test('lost quorum requires current Continue, preserves returning votes and rejects superseded peers',()=>{
+  const {tv,room,players:[a,b,c],send}=race('en',1,3);
+  room.tick(3010);
+  room.tick(18010);
+  const vote=(p:typeof tv,now:number,eligibility?:number)=>send(p,'game',
+    {match:tv.view().match,input:{type:'roundReady',round:1,ready:true,eligibility}},now);
+  vote(a,18011);
+  vote(b,18012);
+  const rev=tv.view().eligibility;
+  room.disconnect(c.peer,18013);
+  assert.equal(tv.view().canContinue,true);
+  assert.equal(tv.view().required,2);
+  vote(a,18014,rev);
+  vote(a,18015);
+  const waiting=inbox();
+  room.resume(c.key(),waiting.peer,18016);
+  assert.equal(waiting.view().canContinue,false);
+  vote(c,18017);
+  room.disconnect(a.peer,18018);
+  const back=inbox();
+  room.resume(a.key(),back.peer,18019);
+  assert.deepEqual(back.view().readyIds,[a.view().self,b.view().self]);
+  room.disconnect(waiting.peer,18020);
+  vote(b,18021,rev);
+  assert.equal(tv.view().phase,'result');
+  vote(back,18022,tv.view().eligibility);
+  assert.equal(tv.view().phase,'scores');
+});
+
+test('review still expires after losing the host or minimum for sixty seconds',()=>{
+  for(const host of [true,false]) {
+    const {tv,room,players:[a,b]}=race();
+    room.tick(3010);
+    room.tick(18010);
+    room.disconnect((host?tv:a).peer,19000);
+    assert.equal(b.view().phase,'paused');
+    room.tick(78999);
+    assert.equal(room.closed,false);
+    room.tick(79000);
+    assert.equal(room.closed,host);
+    if(!host) assert.equal(tv.view().phase,'lobby');
+  }
 });
 
 test('pause freezes the clock for exit, missing display or too few players, then expires to the lobby',()=>{

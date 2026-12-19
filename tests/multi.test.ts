@@ -42,7 +42,7 @@ function network(){
   }
   const {tv,room}=create();
   function send(who:Client,type:string,fields:object={},session=room){
-    session.dispatch(who.peer,action.parse({type,rev:who.view().rev,...fields}),++now);
+    session.dispatch(who.peer,action.parse({type,...(type==='game'?{}:{rev:who.view().rev}),...fields}),++now);
   }
   function invite(source={tv,room}){
     send(source.tv,'inviteTV',{request:randomUUID()},source.room);
@@ -87,6 +87,23 @@ test('Category Rush preserves a round after guest departure while two players re
   assert.deepEqual(other.view().ranking.map((p:{name:string})=>p.name),['Name0','Name2']);
   room.dispatch(tv.peer,action.parse({type:'removeTV',room:3,count:1,rev:tv.view().rev}),4001);
   assert.equal(tv.view().phase,'lobby');
+});
+
+test('removing a linked TV drops departed votes and rows without advancing review',()=>{
+  const {room,tv,send,link,join,advance}=network();
+  const guest=link(),a=join(tv,0),b=join(tv,1),c=join(guest,2);
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:1,mode:'classic'}});
+  send(tv,'start');
+  advance(3000);
+  advance(10000);
+  const match=tv.view().match;
+  for(const p of [a,b,c]) send(p,'game',{match,input:{type:'roundReady',round:1,ready:p!==b}});
+  send(tv,'removeTV',{room:2,count:1});
+  assert.equal(room.closed,false);
+  assert.equal(tv.view().phase,'result');
+  assert.equal(tv.view().awards.length,2);
+  assert.deepEqual(tv.view().readyIds,[a.view().self]);
 });
 
 test('only the host sees an invitation, close, stale cancellation, expiry and host loss',()=>{

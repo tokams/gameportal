@@ -95,7 +95,14 @@ for(const locale of ['pl','en'] as const) test('Classic on two linked TVs and ei
   }
   for(const client of [tv,remote,...phones]) assert.equal(client.view().remaining,10000);
   const texts=[second,first,second,second,third,'<unverified>',first,first];
-  texts.forEach((text,i)=>send(i,text,3100));
+  texts.forEach((text,i)=>{
+    send(i,text,3100);
+    for(const client of [tv,remote]) {
+      assert.equal(client.view().answered,i+1);
+      assert.deepEqual(client.view().submissions[i],{id:phones[i].view().self,sent:true,fastAt:90});
+      assert.ok(!JSON.stringify(client.view().submissions).includes(text));
+    }
+  });
   send(0,first,3110,3);
   send(0,third,3120,2);
   send(0,third,3121,4,2);
@@ -123,14 +130,110 @@ for(const locale of ['pl','en'] as const) test('Classic on two linked TVs and ei
   assert.deepEqual(awards,remote.view().awards);
   assert.equal(awards.length,8);
   assert.equal(awards.find((a:{name:string})=>a.name==='P0').typed,first);
-  assert.equal(awards[7].typed,'<unverified>');
-  assert.equal(awards[7].reason,'incorrect');
-  assert.equal(awards[7].answer,undefined);
-  assert.deepEqual(phones[5].view().awards,[awards[7]]);
-  assert.deepEqual(awards.map((a:{points:number})=>a.points),[10,5,5,5,5,5,5,0]);
+  assert.equal(awards[5].typed,'<unverified>');
+  assert.equal(awards[5].reason,'incorrect');
+  assert.equal(awards[5].answer,undefined);
+  assert.deepEqual(phones[5].view().awards,[awards[5]]);
+  assert.deepEqual(awards.map((a:{points:number})=>a.points),[5,7,5,5,10,0,5,5]);
   assert.equal(phones[4].view().awards.length,1);
   assert.equal(phones[4].view().awards[0].answer,third);
-  room.tick(31010);
+  room.tick(143010);
+  assert.deepEqual(tv.view().awards,awards);
+  assert.equal(tv.view().remaining,undefined);
+  for(const phone of [back,...phones.slice(2)]) room.dispatch(phone.peer,
+    action.parse({type:'game',match:matchId,input:{type:'roundReady',round:1,ready:true}}),143011);
   assert.equal(tv.view().awards,undefined);
-  assert.deepEqual(tv.view().ranking.map((r:{rank:number})=>r.rank),[1,2,2,2,2,2,2,8]);
+  assert.deepEqual(tv.view().ranking.map((r:{rank:number})=>r.rank),[1,2,3,3,3,3,3,8]);
+});
+
+function cityRound(n=3) {
+  const {tv,room,send,join}=setup([categoryRush(()=>({active:{...d.active,pl:[w]},reject:d.reject.bind(d)}))]);
+  const phones=Array.from({length:n},(_,i)=>join(i));
+  send(tv,'language',{locale:'pl'});
+  send(tv,'select',{game:'category-rush'});
+  send(tv,'apply',{settings:{rounds:2,mode:'classic'}});
+  send(tv,'start');
+  room.tick(3010);
+  const save=(i:number,text:string,ms:number,attempt=1)=>send(phones[i],'game',
+    {match:tv.view().match,input:{type:'answer',round:tv.view().round,attempt,text}},3010+ms);
+  return {tv,room,phones,send,save};
+}
+
+test('first nonblank receipt alone flashes through 2000 ms of active time, even for a miss',()=>{
+  const {tv,room,phones,send,save}=cityRound(4);
+  save(0,'  ',100);
+  send(tv,'requestExit',{},3510);
+  send(tv,'cancelExit',{},13510);
+  save(0,'Oslo',11000,2);
+  save(1,other,12000);
+  save(2,wrong,12001);
+  assert.deepEqual(tv.view().submissions.map((s:{fastAt?:number})=>s.fastAt),[1000,2000,undefined,undefined]);
+  save(0,other,12100,3);
+  assert.equal(tv.view().submissions[0].fastAt,1000);
+  save(0,' ',12101,4);
+  assert.equal(tv.view().answered,2);
+  save(0,warsaw,12102,5);
+  assert.equal(tv.view().submissions[0].fastAt,undefined);
+  send(tv,'sync',{},16660);
+  assert.ok(tv.view().submissions.every((s:{fastAt?:number})=>s.fastAt===undefined));
+  room.tick(23010);
+  assert.deepEqual(phones.map(p=>p.view().awards[0].points),[10,12,0,0]);
+});
+
+test('eight-player W round groups canonical spellings, prioritizes correct receipts and freezes the settlement',()=>{
+  const {tv,room,phones,save,send}=cityRound(8);
+  save(6,'Oslo',920);
+  save(0,'Wroclaw',1820);
+  save(2,warsaw,3100);
+  save(4,'Wilno',4000);
+  save(1,other,4900);
+  save(3,warsaw,6300);
+  save(5,'Wiedeń',7600);
+  room.tick(13010);
+  const rows=tv.view().awards;
+  assert.deepEqual(phones.map(p=>p.view().awards[0].points),[7,5,5,5,10,10,0,0]);
+  assert.deepEqual([rows[0].typed,rows[0].answer,rows[0].base,rows[0].bonus,rows[0].size],['Wroclaw',other,5,2,2]);
+  assert.equal(rows[0].group,rows[1].group);
+  assert.notEqual(rows[0].group,rows[2].group);
+  save(7,warsaw,10001);
+  for(const p of phones) send(p,'game',{match:tv.view().match,input:{type:'roundReady',ready:true,round:1}},13012);
+  room.tick(16012);
+  save(0,wrong,14000);
+  save(1,' ',14001);
+  room.tick(26012);
+  assert.equal(tv.view().answer,w.example);
+  for(const [i,p] of phones.entries()) {
+    const [award]=p.view().awards;
+    assert.deepEqual([award.points,award.bonus,award.score],[0,0,rows[i].score]);
+  }
+});
+
+test('NFC resends retain priority, edits and reversions reset it, and ties use receipt order',()=>{
+  for(const edit of ['same','different','revert','tie','sole','clear']) {
+    const {tv,room,save}=cityRound();
+    save(1,'Wiedeń',edit==='sole'?7000:1000);
+    if(edit!=='sole') save(0,warsaw,edit==='tie'?1000:3000);
+    if(edit==='same') save(1,'  Wiedeń  '.normalize('NFD'),4000,2);
+    if(edit==='different'||edit==='revert') save(1,other,4000,2);
+    if(edit==='revert') save(1,'Wiedeń',5000,3);
+    if(edit==='clear') save(1,'  ',4000,2);
+    room.tick(13010);
+    const [a,b]=tv.view().awards;
+    assert.deepEqual([a.points,b.points],edit==='sole'?[0,17]:edit==='clear'?[17,0]:
+      ['same','tie'].includes(edit)?[10,12]:[12,10],edit);
+  }
+});
+
+test('rate limits, stale attempts, oversize and deadline saves cannot replace the accepted receipt',()=>{
+  const {tv,room,phones,save}=cityRound();
+  for(let i=1;i<=5;i++) save(0,warsaw,1000+i,i);
+  save(1,other,1010);
+  save(0,wrong,1020,6);
+  assert.equal(phones[0].latest().key,'rush.slow');
+  save(0,wrong,2020,6);
+  save(0,wrong.repeat(50),3000,7);
+  save(0,wrong,10000,8);
+  room.tick(13011);
+  const [a]=tv.view().awards;
+  assert.deepEqual([a.typed,a.elapsed,a.points],[warsaw,1001,12]);
 });

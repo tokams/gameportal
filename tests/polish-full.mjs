@@ -235,7 +235,9 @@ export function linkedClassic(d,category,letter,answers) {
   // The real draw exhausts the category before repeating an initial.
   for(let i=1;i<24 && tv.view().letter!==letter;i++) {
     room.tick(now+=10000);
-    room.tick(now+=8000);
+    for(const p of phones) room.dispatch(p.peer,action.parse({
+      type:'game',match:tv.view().match,input:{type:'roundReady',round:i,ready:true}
+    }),++now);
     room.tick(now+=3000);
   }
   assert.equal(tv.view().letter,letter);
@@ -250,7 +252,7 @@ export function linkedClassic(d,category,letter,answers) {
   submit(1,answers[2],3,10000);
   room.tick(now+10000);
   assert.deepEqual(tv.view().awards,other.view().awards);
-  assert.deepEqual(phones.map(p=>p.view().awards[0].points),[5,5,10,0,0,0,0,0]);
+  assert.deepEqual(phones.map(p=>p.view().awards[0].points),[7,5,10,0,0,0,0,0]);
   assert.ok(phones.every(p=>p.view().awards.length===1));
   assert.equal(phones[0].view().awards[0].typed,answers[0]);
   assert.ok(phones[0].view().awards[0].answer);

@@ -306,11 +306,11 @@ export class Room {
     });
   }
   private broadcast(now:number) {
-    if(this.lobby) {
+    if(this.lobby || this.match?.presence) {
       const members=this.seats.map(s=>({...s.player,room:s.room.number}));
       const screens=[...this.displays.values()].map(d=>({number:d.number,online:!!d.peer}));
       if(this.match)this.match.presence?.(members,screens);
-      else this.lobby.sync(members,screens);
+      else this.lobby!.sync(members,screens);
     }
     for(const d of this.displays.values()) if(d.peer) {
       this.snapshot(d.peer,now);
