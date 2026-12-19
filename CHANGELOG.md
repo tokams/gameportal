@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the vortex moving while the TV loads the lobby and prepares Orbit. The preview blends into the live animation once the worker is drawing.
+
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 
 - Added [Quick race and 200 m sprint](docs/race.md) for one or two local drivers. Choose a body, tyres and throttle per seat. Race six or seven bots for three laps, spectate and rematch, or compare timed launches and swap builds.

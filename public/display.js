@@ -1,6 +1,5 @@
 import {lines} from './navigation.js';
 import {tvControls,roomLabel} from './televisions.js';
-import {portal} from './portal-host.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const user=glyph('M7 7a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 19q0-6 9-6t9 6q0 3-3 3H6q-3 0-3-3');
@@ -63,8 +62,7 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,racePreview}) {
-  const invitation=portal();
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,racePreview,invitation}) {
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
   const act=id=>find(`[data-act="${id}"]`);
@@ -182,7 +180,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function render(next,previous,translate) {
     v=next;
     t=translate;
-    const fresh=!find('.home');
+    const fresh=!find('.home .room');
     if(fresh) {
       screen.innerHTML=`<section class="home"><div class="room">
         <div class="stage"></div><div class="rim"></div><div class="seats"></div>

@@ -38,7 +38,7 @@ document.addEventListener('touchmove',event=>{
   if(event.cancelable && !event.target.closest('input,.shelf,.scroll,.mask,.guess')) event.preventDefault();
 },{passive:false});
 
-export function mount(controllers,bundle) {
+export function mount(controllers,bundle,invitation) {
   let t,view,timer,leaving=false;
   let activeGame;
   const nav=phone?null:navigation(screen);
@@ -124,7 +124,7 @@ export function mount(controllers,bundle) {
   const shared={screen,brand,avatar,button,controllers,action,transport};
   const phoneUI=phone?controller(shared):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
-  const tv=phone?null:display({...shared,speaker,nav,racePreview:!!bundle.race,markSpeakers:()=>audio.markSpeakers(),joinOther() {
+  const tv=phone?null:display({...shared,speaker,nav,invitation,racePreview:!!bundle.race,markSpeakers:()=>audio.markSpeakers(),joinOther() {
     leaving=true;
     action('end');
   }});

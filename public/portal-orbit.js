@@ -18,7 +18,7 @@ export default {
 
 // Gameportal | Orbit. A deterministic clock lets the same animation run live and on film.
 function makeSwarm(canvas,qr) {
-  const c=canvas.getContext('2d',{alpha:false});
+  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   const {PI,sin,cos,round,sqrt,hypot,atan2,log,max,min,pow,abs,floor,exp}=Math, tau=PI*2;
   const n=qr.length, h=(n-1)/2, K=h-3, R=(h+.5)*1.46+1.7, field=R+6.2, half=field;
   const cap=t=>min(1,max(0,t)), mix=(a,b,t)=>a+(b-a)*t, frac=x=>x-floor(x);
@@ -26,8 +26,12 @@ function makeSwarm(canvas,qr) {
   function rand(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296}
   let seed=1291576;
   function sheet(n) {
-    if(typeof OffscreenCanvas==='function') return new OffscreenCanvas(n,n);
-    const cv=document.createElement('canvas');cv.width=cv.height=n;return cv;
+    const cv=typeof OffscreenCanvas==='function' ? new OffscreenCanvas(n,n) : document.createElement('canvas');
+    cv.width=cv.height=n;
+    // Keep repeated texture reads on the worker. Otherwise thousands of
+    // paths can stall the display compositor as it starts showing the scene.
+    cv.getContext('2d',{willReadFrequently:true});
+    return cv;
   }
   const rgb=(r,g,b)=>'rgb('+max(0,min(255,round(r)))+','+max(0,min(255,round(g)))+','+max(0,min(255,round(b)))+')';
   function color(L,hue){

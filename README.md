@@ -88,6 +88,8 @@ Adjust a highlighted setting with Left / Right. OK on that setting restores its 
 
 Each TV uses its own phone invitation. The room owns the full `/join#` URL, six digits and reset policy. The display draws the plain QR with a four-cell white border and passes the same unpadded matrix to a local worker. The eight-digit TV pairing code is separate.
 
+While the catalog and renderer load, the display turns a small water texture in the same opening. After the worker starts drawing, the water fades away over 520 ms. Phones and displays using reduced motion skip this preview. To refresh the checked-in texture after changing Orbit’s opening artwork, run `node tools/render-current.mjs` with local Chrome. It renders time zero using a blank grid and writes `public/portal-current.webp`.
+
 - To change the animation, add one `public/portal-*.js` and change the default re-export in `public/portal-active.js` (currently `./portal-orbit.js`). Export an object with `id`, `supports(size)`, `settledAt` in seconds, `lobbyScale` and `create(canvas, matrix)`. Return synchronous `draw(seconds)` and `dispose()` methods. Support starting at the settled time. Set `static: true` for a single frame. Orbit supports 37 and 41 cells per side.
 - To change encoding, add one `server/qr-*.ts` and change the named re-export in `server/invitation-qr.ts` (currently `./qr-medium.ts`). Implement `encodeInvitation(url: string): number[][]` with numeric zeroes and ones in row order, 1 for dark. The default uses ECC M with automatic version and mask.
 

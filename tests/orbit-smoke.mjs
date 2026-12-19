@@ -1,4 +1,4 @@
-// Run with Gameportal's installed dependencies. All payloads use reserved .example hosts.
+// Scan fixtures use reserved .example hosts. Startup uses the real loopback room.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {once} from 'node:events';
@@ -9,6 +9,8 @@ import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
 import {encodeInvitation} from '../server/invitation-qr.ts';
+import {createPortal} from '../server/main.ts';
+import {games} from '../server/registry.ts';
 
 const fixtures = ['gameportal.example','dev-gameportal.example','longer-invitation-domain-for-fallback-checks.example'].map(host => {
   const link = 'https://'+host+'/join#fj0nChvQEm-BJj3h.QemnyJ7SWPr35x3UCgC8b2mPyAZVA4dz';
@@ -18,6 +20,69 @@ const decode = data => {
   const png = PNG.sync.read(Buffer.from(data.split(',')[1],'base64'));
   return jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data;
 };
+
+async function openBrowser(t) {
+  const exe = process.env.CHROME_EXECUTABLE;
+  const browser = await chromium.launch(exe?{executablePath:exe}:{channel:'chrome'});
+  t.after(()=>browser.close());
+  return browser;
+}
+
+test('The moving water survives catalog and worker delays, then blends into the live invitation', {timeout:30000}, async t=>{
+  const origin='http://127.0.0.1:18126';
+  const server=createPortal(origin,'orbit-opening',games).listen(18126,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const browser=await openBrowser(t);
+  const page=await browser.newPage({reducedMotion:'no-preference',viewport:{width:1280,height:720}});
+  page.setDefaultTimeout(10000);
+  const catalog=Promise.withResolvers(), renderer=Promise.withResolvers();
+  await page.route('**/catalog.json',async route=>{await catalog.promise; await route.continue()});
+  await page.route('**/portal-orbit.js',async route=>{await renderer.promise; await route.continue()});
+  await page.goto(origin,{waitUntil:'domcontentloaded'});
+  const water=page.locator('.portal-current');
+  await page.waitForFunction(()=>document.querySelector('.portal-current img')?.naturalWidth>0);
+  const original=await water.elementHandle();
+  const opening=await water.boundingBox();
+  const first=await water.screenshot();
+  await page.waitForFunction(()=>document.querySelector('.portal-current').getAnimations({subtree:true})
+    .some(a=>a.playState==='running' && a.currentTime>400));
+  assert.ok(!first.equals(await water.screenshot()),'Water froze before the catalog arrived');
+  catalog.resolve();
+  await page.locator('.game-code').waitFor();
+  assert.ok(await original.evaluate(el=>el.isConnected));
+  assert.deepEqual(await water.boundingBox(),opening);
+  await page.locator('[data-act=enlarge]').click();
+  await page.locator('[data-act=plain]').click();
+  const plain=page.locator('.plain-qr');
+  assert.ok(decode(await plain.getAttribute('src'))===await page.locator('.invite a').getAttribute('href'));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  assert.ok(await original.evaluate(el=>el.isConnected));
+  await page.evaluate(()=>{
+    function sample(){
+      const water=document.querySelector('.portal-current');
+      if(!water) return;
+      const opacity=Number(getComputedStyle(water).opacity);
+      if(document.querySelector('.pattern') && opacity>0 && opacity<1) window.blended=true;
+      requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  });
+  renderer.resolve();
+  await water.waitFor({state:'detached'});
+  assert.ok(await page.evaluate(()=>window.blended),'Opening was replaced without a blend');
+  await page.locator('.pattern[data-settled=true]').waitFor();
+  const quiet=await browser.newPage({reducedMotion:'reduce'});
+  const previews=[];
+  const phone=await browser.newPage({reducedMotion:'no-preference'});
+  for(const p of [quiet,phone]) p.on('request',r=>{if(r.url().endsWith('/portal-current.webp'))previews.push(r.url())});
+  await quiet.goto(origin);
+  await quiet.locator('.arcane > img').waitFor();
+  await phone.goto(origin+'/join');
+  await phone.locator('#code').waitFor();
+  assert.deepEqual(previews,[]);
+});
 
 test('Default encoder preserves the existing URL, mask selection, ECC M and row order', () => {
   assert.deepEqual(fixtures.slice(0,2).map(v=>v.qr.length),[37,41]);
@@ -38,15 +103,15 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
     response.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'");
     if(request.url==='/') return response.writeHead(200,{'Content-Type':'text/html'}).end(
       '<!doctype html><main><div class="aperture"></div></main><aside class="expanded"><div class="aperture"></div></aside><nav><img class="plain-qr"></nav>');
+    if(request.url==='/portal-current.webp') return response.writeHead(200,{'Content-Type':'image/webp'})
+      .end(readFileSync(new URL('../public/portal-current.webp',import.meta.url)));
     if(!modules.has(request.url)) return response.writeHead(404).end();
     response.writeHead(200,{'Content-Type':'text/javascript'}).end(modules.get(request.url));
   });
   server.listen(0,'127.0.0.1');
   t.after(()=>server.close());
   await once(server,'listening');
-  const exe = process.env.CHROME_EXECUTABLE;
-  const browser = await chromium.launch(exe?{executablePath:exe}:{channel:'chrome'});
-  t.after(()=>browser.close());
+  const browser = await openBrowser(t);
   const page = await browser.newPage({reducedMotion:'no-preference'});
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -109,16 +174,17 @@ test('Orbit render, continuous motion, lifecycle, actual QR reads and plain fall
   assert.equal(await page.locator('nav img').getAttribute('src'),null);
   assert.equal(await page.locator('.arcane').count(),0);
   await page.evaluate(()=>window.show(2));
-  await page.locator('main .arcane img').waitFor();
-  assert.ok(decode(await page.locator('main .arcane img').getAttribute('src'))===fixtures[2].link);
+  const fallback=page.locator('main .arcane > img');
+  await fallback.waitFor();
+  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[2].link);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.evaluate(()=>window.show(1,'main',true));
-  assert.ok(decode(await page.locator('main .arcane img').getAttribute('src'))===fixtures[1].link);
+  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[1].link);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/portal-worker.js',route=>route.abort());
   await page.evaluate(()=>window.show(0,'main',true));
-  await page.locator('main .arcane img').waitFor();
-  assert.ok(decode(await page.locator('main .arcane img').getAttribute('src'))===fixtures[0].link);
+  await fallback.waitFor();
+  assert.ok(decode(await fallback.getAttribute('src'))===fixtures[0].link);
   await page.evaluate(()=>window.p.show({},key=>key,document.querySelector('main')));
   assert.equal(await page.locator('.arcane').count(),0);
   assert.deepEqual(errors,[]);

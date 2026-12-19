@@ -10,7 +10,7 @@ function plainCode(matrix) {
   const canvas = document.createElement('canvas');
   const unit = Math.min(16, Math.floor(1024/(matrix.length+8)));
   canvas.width = canvas.height = (matrix.length+8)*unit;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle = 'white';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.fillStyle = 'black';
@@ -20,7 +20,51 @@ function plainCode(matrix) {
   return canvas.toDataURL();
 }
 
-export function portal() {
+// Keep the same compositor animation when the display rebuilds its aperture.
+// This layer only shows water. Neither the preview nor its clock needs a room.
+function startCurrent(art) {
+  const layer = document.createElement('span');
+  layer.className = 'portal-current';
+  const water = document.createElement('span');
+  const image = new Image();
+  image.alt = '';
+  image.fetchPriority = 'high';
+  image.onload = () => image.animate([{opacity:0},{opacity:1}],220);
+  image.onerror = () => {
+    console.warn('Opening texture unavailable, keeping the rotating gradient');
+    image.remove();
+  };
+  image.src = '/portal-current.webp';
+  water.append(image);
+  layer.append(water);
+  art.append(layer);
+  const spin = water.animate([{transform:'rotate(0turn)'},{transform:'rotate(-1turn)'}],
+    {duration:4800,iterations:Infinity});
+  let blend;
+  return {
+    pause() { spin.pause(); blend?.pause(); },
+    play() {
+      if (spin.playState === 'paused') spin.play();
+      if (blend?.playState === 'paused') blend.play();
+    },
+    fade(done) {
+      if (blend) return;
+      blend = layer.animate([{opacity:1},{opacity:0}],{duration:520,easing:'ease-in-out',fill:'forwards'});
+      blend.onfinish = done;
+    },
+    stop() {
+      image.onload = image.onerror = null;
+      spin.cancel();
+      if (blend) {
+        blend.onfinish = null;
+        blend.cancel();
+      }
+      layer.remove();
+    }
+  };
+}
+
+export function portal(screen) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const art = document.createElement('span');
   art.className = 'arcane';
@@ -34,13 +78,32 @@ export function portal() {
 
   let link, matrix, plain, worker, canvas, socket, plainTarget;
   let frame, watchdog, last, time, intro, scale, paused, failed, busy, still;
+  let opening, preview;
+
+  if (screen && !reduced.matches) {
+    opening = document.createElement('section');
+    opening.className = 'home';
+    opening.setAttribute('aria-hidden','true');
+    opening.innerHTML = '<div class="gate"><div class="aperture"></div></div>';
+    opening.querySelector('.aperture').append(art);
+    screen.append(opening);
+    preview = startCurrent(art);
+  }
 
   function pause() {
+    preview?.pause();
     cancelAnimationFrame(frame);
     frame = last = undefined;
   }
+  function endPreview() {
+    preview?.stop();
+    preview = undefined;
+    opening?.remove();
+    opening = undefined;
+  }
   function release() {
     pause();
+    endPreview();
     clearTimeout(watchdog);
     if (worker) {
       const previous = worker;
@@ -115,6 +178,7 @@ export function portal() {
   }
   function start() {
     try {
+      preview ??= startCurrent(art);
       canvas = document.createElement('canvas');
       canvas.width = canvas.height = 896;
       const offscreen = canvas.transferControlToOffscreen();
@@ -134,9 +198,13 @@ export function portal() {
           canvas.className = 'pattern';
           canvas.dataset.renderer = data.id;
           fit();
-          art.replaceChildren(canvas);
+          fallback.remove();
+          art.prepend(canvas);
+          if (still) endPreview();
         } else if (data.type === 'unsupported') return fault('unsupported matrix size');
         else if (data.type !== 'drawn') return fault('unexpected worker response');
+        // Let the worker present a moving frame underneath before blending.
+        else if (!paused && time > 0) preview?.fade(endPreview);
         if (data.settled && !canvas.dataset.settled) canvas.dataset.settled = 'true';
         schedule();
       };
@@ -150,6 +218,7 @@ export function portal() {
     paused = document.hidden || !socket?.getClientRects().length;
     if (paused) return pause();
     if (reduced.matches || failed) return usePlain();
+    preview?.play();
     if (!worker) start();
     else schedule();
   }
@@ -163,7 +232,7 @@ export function portal() {
         return stop();
       }
       if (v.link !== link) {
-        stop();
+        if (link) stop();
         link = v.link;
         matrix = v.qr;
         intro = !!v.activate && !reduced.matches;

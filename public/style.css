@@ -19,6 +19,8 @@ body {
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(#09092080,#0e0d2c95),url("/world.png") left top / auto max(100%,var(--landscape,100%)) no-repeat;
 }
+/* Wait for the display's aligned world instead of flashing its unscaled background. */
+body:has(#retry[hidden]) {background:none}
 main {
   position:fixed;inset:0;height:100dvh;overflow:clip;
   display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);
@@ -169,11 +171,22 @@ ol li:first-child {background:#453382}
 .steps:focus,.steps:hover:enabled {outline:none;filter:none}
 .aperture {display:block;top:50%;width:var(--gate);aspect-ratio:1;clip-path:circle(37.56%);overflow:hidden}
 .arcane,.arcane canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
-.arcane img {
+.portal-current {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#03102c;
+}
+.portal-current>span {
+  position:absolute;inset:8.25%;border-radius:50%;overflow:hidden;
+  background:
+    radial-gradient(circle closest-side,#03102c 6%,#04124680 45%,#169fff40 74%,#6efbff 83%,#084a9d 84%,#03102c 90%),
+    repeating-conic-gradient(#032369,#318bee 35deg,#72deff 43deg,#09266c 65deg,#032369 90deg);
+}
+.portal-current img {display:block;width:100%;height:100%}
+.expanded .portal-current>span {inset:0}
+.arcane>img {
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:52%;height:52%;image-rendering:pixelated;forced-color-adjust:none
 }
-.expanded .arcane img {width:98%;height:98%}
+.expanded .arcane>img {width:98%;height:98%}
 .retry-art {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:1rem}
 .plaque {
   top:103.3%;display:flex;gap:.68em;align-items:center;justify-content:center;

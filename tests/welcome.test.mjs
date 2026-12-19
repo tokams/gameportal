@@ -70,6 +70,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
     await get('/'+script+'.js',200,'text/javascript');
   await get('/rush.png',200,'image/png');
   await get('/rush.css',200,'text/css');
+  await get('/portal-current.webp',200,'image/webp');
   for (const file of ['bank','places','words']) await get('/games/category-rush/server/'+file+'.ts',404);
   const plate=await get('/plate.gz',200,'application/gzip');
   assert.deepEqual(Buffer.from(await plate.arrayBuffer()),readFileSync(new URL('../public/plate.gz',import.meta.url)));
