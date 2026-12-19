@@ -12,6 +12,8 @@ The app uses platform Java APIs and Android SDK tools directly. A Windows PowerS
 
 ## Dev rendering experiment (2026-12-18)
 
+[ADR 0009](0009-race-rooms.md) supersedes the shelf and asset restrictions below for the shared game. Both wrappers can launch Race from the root in an existing room. The standalone documents and browser physics engine remain limited to Dev and loopback.
+
 For short handling trials, `local.mjs` starts the same portal on IPv4 loopback. With `npm.cmd run local:watch`, Node watches the game, server and web sources so edits invalidate the in-memory assets on restart. A browser refresh loads the new version. The installed WebView stays on its configured HTTPS origin.
 
 Keep the original WebView entry at [`/fjord-run/`](../runbooks/releases.md#fjord-run-on-dev). A root-start Dev wrapper can also open Race / Wyścigi from the empty, unlinked host shelf. Leaving a shared room for a standalone experiment would disconnect its display. The server projects eligibility from current membership and supplies the preview title only on dev and loopback. The demo has no room registration, phone, music or voice traffic. Back follows the existing WebView history. No installer or signing change is needed.

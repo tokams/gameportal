@@ -1,6 +1,6 @@
 # Race / Wyścigi
 
-Use [the local links and controls](../README.md#race--wyścigi-on-dev-and-loopback) or [the existing Dev wrapper](runbooks/releases.md#fjord-run-on-dev) after a dev release. The game ID and ICU namespace are `race`. The original path and circuit name are independent of the display title. English and Polish strings live in `server/locales/race.*.json`.
+Choose Race on [Gameportal](https://gameportal.hereme.no/) or [Dev](https://dev-gameportal.hereme.no/). Keep all displays and controllers on the same site. The game ID and ICU namespace are `race`. English and Polish strings live in `server/locales/race.*.json`. See [local links and controls](../README.md#race--wyścigi) for the separate development tools.
 
 ## Open world
 
@@ -18,7 +18,7 @@ Use `npm.cmd run local` on Windows and open [Gameportal](http://127.0.0.1:8080/)
 6. Finished drivers can cycle through active karts on their phone. Their local camera follows the target while the other pane continues independently. On a linked deployment with the Gameportal media service, spectators and finishers can speak. Active drivers hear the other rooms on the TV and cannot transmit. Loopback has no authenticated media forwarder.
 7. After all human drivers finish, bots have up to 30 seconds to finish. The host can choose **Rematch** with the locked setup, **Next track** to reopen route selection or **Return to lobby** for customization. The room stays connected.
 
-The hosted Dev container can run one race at a time across all linked TVs. A separate host who sees a busy notice can retry with the same settings after it finishes.
+Each hosted site can run one race at a time across all linked TVs. A separate host who sees a busy notice can retry with the same settings after it finishes.
 
 See [ADR 0009](adr/0009-race-rooms.md) for timing and recovery. Run `npm.cmd run test:race` and `node --test tests/race-room-browser.mjs` for the local contract checks.
 

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Bridge, mediaIdentity } from './voice.ts';
 import { action, locale, Room, type Peer } from './room.ts';
 import {raceGame} from '../games/race/server.ts';
+import {islands} from '../public/fjord-run/islands.js';
 import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
 import type { Game } from './module.ts';
@@ -32,12 +33,20 @@ function readAssets(directory: URL, prefix: string) {
     .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
 }
 const files = readAssets(root, '/');
+// The shared game renders server frames. Only the standalone tools run Rapier in the browser.
+const raceAssets = new Set([
+  'portal.js','portal.css','garage.js','portrait.js','television.js','miniature.js',
+  'scene.js','art.js','chunks.js','island-art.js','paving.js','equipment.js',
+  'navigation.js','track.js','road.js','world.js','materials.js','simulation.js',
+  'race.js','vehicle.js','tune.js','islands.js',...islands.map(world=>'island-'+world.id+'.gz'),
+].map(name=>'/fjord-run/'+name));
 
 export function createPortal(origin: string, revision: string, modules:Game[]) {
-  const allowFjord = origin === 'https://dev-gameportal.hereme.no' ||
+  const allowTools = origin === 'https://dev-gameportal.hereme.no' ||
     ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  const allowRace = allowTools || origin === 'https://gameportal.hereme.no';
   let fjord: typeof files | undefined;
-  if(allowFjord) modules=[...modules,raceGame];
+  if(allowRace) modules=[...modules,raceGame];
   const messages = catalogs(modules);
   const race = messages.race;
   let engine:Buffer | undefined;
@@ -69,7 +78,8 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       .end(JSON.stringify({ service:'gameportal', revision }));
     let file = path === '/' || path === '/join' ? '/index.html' : path;
     let assets = files;
-    if (allowFjord && path.startsWith('/fjord-run/')) {
+    if (allowRace && path.startsWith('/fjord-run/')) {
+      if (!allowTools && !raceAssets.has(path)) return res.writeHead(404).end();
       if (path==='/fjord-run/catalog.json')
         return res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({race}));
       if (path==='/fjord-run/rapier.js' || path==='/fjord-run/rapier-license.txt') {
@@ -210,7 +220,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       if (!budget.active && now-(budget.tv.at(-1)??-Infinity)>=60000 && now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
     }
   }, 200);
-  const frames=allowFjord && setInterval(()=>{
+  const frames=allowRace && setInterval(()=>{
     const now=performance.now();
     for(const room of rooms.values())room.stream(now);
   },50);

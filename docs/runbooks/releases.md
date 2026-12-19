@@ -16,7 +16,12 @@ npm.cmd run test:docker
 .\deploy\deploy-online.ps1 -Environment Dev -Action Deploy -Apply
 .\deploy\deploy-online.ps1 -Environment Dev -Action Verify -Apply
 $env:GAMEPORTAL_LIVE='dev'
-try { node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs } finally { Remove-Item Env:GAMEPORTAL_LIVE }
+try {
+    node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs
+    if ($LASTEXITCODE) { throw 'Dev portal checks failed' }
+    node.exe --test tests/race-room-browser.mjs
+    if ($LASTEXITCODE) { throw 'Dev Race check failed' }
+} finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 Stop on failure. Test https://dev-gameportal.hereme.no and record the verified revision. Only after explicit production acceptance, fast-forward main to that SHA and compare it to the live dev status.
@@ -28,6 +33,13 @@ git rev-parse HEAD
 .\deploy\deploy-online.ps1 -Environment Production -Action Promote -Plan
 .\deploy\deploy-online.ps1 -Environment Production -Action Promote -Apply
 .\deploy\deploy-online.ps1 -Environment Production -Action Verify -Apply
+$env:GAMEPORTAL_LIVE='yes'
+try {
+    node.exe --test tests/browser.mjs tests/navigation-browser.mjs tests/rush-browser.mjs
+    if ($LASTEXITCODE) { throw 'Production portal checks failed' }
+    node.exe --test tests/race-room-browser.mjs
+    if ($LASTEXITCODE) { throw 'Production Race check failed' }
+} finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
 ## Routine application updates
@@ -62,13 +74,17 @@ Record **browser evidence** with the site, web SHA, languages, test results and 
 4. Change Draw & Guess settings. Complete and replay all three games. In each match press Back to request exit, Back to cancel, then explicitly confirm exit and return to the shelf. Verify a guest cannot trigger these host actions. At the root, Back should leave the app.
 5. Cold start offline to reach native Retry. Restore connectivity and press Select once. Verify a fresh page and web focus. Follow the [wrapper device checks](../../wrapper/README.md#device-checks) for native load failures.
 
-## Fjord Run on dev
+## Shared Race on both sites
 
-The Docker checks boot the Dev image under the relay memory and CPU limits, start an eight-kart field and verify admission and recovery for a second independent group. Cold builds include every route and have the same ten-minute timeout as the relay build. Check that the generated collision data stays outside the public tree.
+Compare the two live `/catalog.json` responses after promotion. Check that both sites show Race / Wyścigi, load the shared assets and island geometry and stream matching kart positions to linked TVs. The race room test above uses two displays and four phones, starts eight karts and returns the group to the shelf. Run it while the site's race slot is free. Both sites keep the portal's original content policy and the private collision data stays outside the public tree.
+
+The Docker checks start a race under each site's relay limits. A second independent group must keep its setup and be able to retry after the first worker stops. Cold builds include every route and have the same ten-minute timeout as the relay build.
+
+## Fjord Run on dev
 
 For the island build, run `npm.cmd run test:race` before local browser checks. Follow [the Solvik checks](../solvik.md#checks-and-measurements) for map selection, race and split driving. The image build exports the catalog and compressed island assets. Verify `/fjord-run/islands.js` and each linked island gzip in addition to the scripts. A local build does not authorize a hosted rollout. Keep the editor on loopback.
 
-1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 across the demo prefix. The desktop post-release test exercises the reference in software Chrome.
+1. After an authorized dev release, verify the [reference](https://dev-gameportal.hereme.no/fjord-run/), [playground](https://dev-gameportal.hereme.no/fjord-run/playground) and [physics comparison](https://dev-gameportal.hereme.no/fjord-run/physics) through the proxy. Check the revision at `/ready`, both language catalogs, the nested modules, `rapier.js` and `rapier-license.txt` against the release image. Only the two physics documents should allow `script-src 'self' 'wasm-unsafe-eval'`. Check the actual WebView as well. Production must return 404 for the standalone pages, their separate catalog and browser Rapier package. The desktop post-release test exercises the reference in software Chrome.
 
    ```powershell
    $env:GAMEPORTAL_LIVE = 'dev'

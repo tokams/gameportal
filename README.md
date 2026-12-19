@@ -16,6 +16,8 @@ Choose **Category Rush** (PL **Państwa Miasta**) for 2–8 people. After a thre
 
 The room language selects the answer lists for countries, cities, animals, fruit, vegetables, occupations and first names. For example, **City · W** accepts **Warsaw** in English and **Miasto · W** accepts **Warszawa** in Polish. You can omit accents and use any capitalization. Only answers in the built-in lists count. The default is 10 rounds of 30 seconds. The host can choose 1–24 rounds and 15, 30 or 45 seconds per round. Play pauses if the host TV disconnects or fewer than two phones remain online.
 
+Choose **Race** (PL **Wyścigi**) for up to eight people, with two drivers per TV. Press **Left** from the first game to find it. Pick a kart and tap **Ready** on each phone, then select **Start race** on the host TV. See [shared racing](docs/race.md#shared-racing) for controls and spectators.
+
 The red **×** on the shared screen pauses everyone until the host chooses **Keep playing** or confirms the return to the same lobby. **Games** returns to the catalog. Both keep the group and code. Open the gear menu for session actions. **Reset code** replaces just the invitation. **End session** disconnects everyone.
 
 The shared screen shuffles the nine M4A tracks at 25% volume. Every song plays once before the next shuffle. If the browser blocks autoplay, click or press a key on the display to start. The speaker button pauses and resumes music and remembers mute on that browser. Controller phones stay silent.
@@ -62,7 +64,9 @@ npm.cmd start
 
 To record the browser checks, set `PREVIEW` to an existing directory for screenshots. For an authorized post-release rehearsal, set `GAMEPORTAL_LIVE=dev` for dev or `GAMEPORTAL_LIVE=yes` for production when running `node --test tests/browser.mjs tests/multi-browser.mjs`. These tests create temporary public sessions. Repeat the multi-TV test with `FORCE_TURN=1` to verify relayed audio. The default suite uses loopback.
 
-### Race / Wyścigi on dev and loopback
+### Race / Wyścigi
+
+The [production](https://gameportal.hereme.no/) and [Dev](https://dev-gameportal.hereme.no/) shelves offer the same shared game. The standalone reference, playground and benchmarks run only on Dev and loopback.
 
 For a stable loopback session, run `npm.cmd run local` after installing dependencies. Use `npm.cmd run local:watch` for quick edits under `public/`, `games/` or `server/`. A file notification can restart this development process and end its rooms. Run `npm.cmd run test:race` in another terminal for the focused checks. Ctrl+C stops the server. The server listens only on this computer. The hosted Dev site and TV wrapper require a separate release.
 
