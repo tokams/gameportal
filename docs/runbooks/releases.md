@@ -42,6 +42,19 @@ try {
 } finally { Remove-Item Env:GAMEPORTAL_LIVE }
 ~~~
 
+## Temporary Android TV downloads
+
+Verify each signed APK, embedded start URL, package name, version and signing certificate before pinning its digest in `server/installer.ts`. Release and verify the web service as above. Keep the production signing key private. The web service accepts only the matching bytes for its configured origin. Publishing a link does not change Play Console.
+
+From the repository root, review the target and then apply for the approved site. The operator uses the relay SSH identity, checks the site's revision against local dev or main and compares the HTTPS response with the pinned digest. Record the expiry in UTC. An absent or expired installer returns 404. Check the live URL before directing a tester to it. If a replacement or restart removes the installer, confirm the release again before starting another 24-hour window.
+
+~~~powershell
+node.exe deploy/publish-installer.mjs Dev --plan
+node.exe deploy/publish-installer.mjs Dev --apply
+node.exe deploy/publish-installer.mjs Production --plan
+node.exe deploy/publish-installer.mjs Production --apply
+~~~
+
 ## Routine application updates
 
 For privacy changes, check `/privacy` and `/privacy/pl` on Dev and again on production. Both must return HTTP 200 and readable HTML over trusted HTTPS without signing in or running JavaScript. Check the language links, contact address and current retention practices. Verify worldwide access and test **Settings → Privacy policy** with a remote. Scroll to the contact details and press Back to return to the same room. Use `https://gameportal.hereme.no/privacy` in Play Console only after production passes. Check the [Play checklist](../../wrapper/play/README.md) against the published policy whenever data handling changes.

@@ -1,6 +1,12 @@
 # 0005. Launch the hosted display from Android TV
 
-Accepted 2026-12-18. The [display and room rules](0004-display-sessions.md) stay on the website. The [Android TV project](../../wrapper/README.md) builds independently under `wrapper/` and has its own signing identity and release cycle. The web image, gateway and release operator have no APK delivery role.
+Accepted 2026-12-18. The [display and room rules](0004-display-sessions.md) stay on the website. The [Android TV project](../../wrapper/README.md) builds independently under `wrapper/` and has its own signing identity and release cycle. The APK stays outside the web image and the shared gateway configuration.
+
+## Temporary TV downloads (2026-12-19)
+
+The same web image can serve one approved installer per configured origin at `/gameportal.apk`. Dev uses the separate Dev package and Production uses the release package. Pin the SHA-256 of each verified, signed file in `server/installer.ts`. Publishing is a separate operator action after web verification. The operator streams the APK over authenticated SSH into the matching web container's memory-backed filesystem. There is no HTTP upload or general file server. Neither APK nor signing material travels through Git.
+
+The download expires 24 hours after publication. Repeating the command during that period fails. Requests check the deadline before serving bytes and the server removes expired files within a minute. Replacing or restarting the container can end the window early. Verify the live download again after any interruption. A new publication needs a separate operator decision.
 
 One landscape activity gives remote input to a fullscreen WebView. It loads the configured HTTPS address once on creation and keeps a surviving page through Home. Back follows WebView history and finishes at the first entry. The website owns focus targets, games, connections and session recovery. There is no native bridge, DOM inspection, script injection or bundled site.
 

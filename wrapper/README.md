@@ -59,6 +59,8 @@ Read-Host 'Original keystore password' -AsSecureString | ConvertFrom-SecureStrin
 
 ## Install through Downloader
 
+During an approved [24-hour download window](../docs/runbooks/releases.md#temporary-android-tv-downloads), use `https://dev-gameportal.hereme.no/gameportal.apk` for Gameportal Dev or `https://gameportal.hereme.no/gameportal.apk` for Gameportal. The packages open their own sites and can coexist. Only the verified `dist/Gameportal-Dev.apk` and `dist/Gameportal.apk` are eligible. Check the Play app signing certificate before relying on Play updates for a sideloaded copy.
+
 1. When ready to distribute, put only the verified APK at a short direct HTTPS link. Serve the file as `application/vnd.android.package-archive`. Check that downloading it returns the same SHA-256. The build does not upload anything.
 2. On Chromecast with Google TV, enter that installer link in Downloader by AFTVnews and open the download.
 3. If needed, open **Settings → System → About → Android TV OS build** and press Select seven times. Allow Downloader to **Install unknown apps**, confirm installation, then revoke the permission.

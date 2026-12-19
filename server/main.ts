@@ -10,6 +10,7 @@ import {raceGame} from '../games/race/server.ts';
 import {islands} from '../public/fjord-run/islands.js';
 import { catalogs } from './catalog.ts';
 import { privacyPages } from './privacy.ts';
+import { installer } from './installer.ts';
 import { serveMusic } from './music.ts';
 import {invitationGifs} from './invitation-gif.ts';
 import type { Game } from './module.ts';
@@ -51,6 +52,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   if(allowRace) modules=[...modules,raceGame];
   const messages = catalogs(modules);
   const policies = privacyPages(messages);
+  const apk = installer(origin);
   const race = messages.race;
   let engine:Buffer | undefined;
   const bundle = JSON.stringify(messages);
@@ -81,6 +83,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url!.split('?')[0];
+    if (apk && path === '/gameportal.apk') return apk.serve(res);
     const policy = policies.get(path);
     if (policy) return res.writeHead(200, {'Content-Type':mime['.html']}).end(policy);
     if (req.method==='GET' && (path==='/invitation-intro.gif' || path==='/invitation.gif'))
@@ -233,12 +236,14 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
       if (!budget.active && now-(budget.tv.at(-1)??-Infinity)>=60000 && now - budget.at > 18000 && now - (budget.misses.at(-1) ?? -Infinity) >= 60000) budgets.delete(address);
     }
   }, 200);
+  const cleanup=apk && setInterval(apk.expire,60000);
   const frames=allowRace && setInterval(()=>{
     const now=performance.now();
     for(const room of rooms.values())room.stream(now);
   },50);
   server.on('close', () => {
     clearInterval(sweep);
+    if(cleanup)clearInterval(cleanup);
     if(frames)clearInterval(frames);
     for(const room of rooms.values())room.shutdown();
   });

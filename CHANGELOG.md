@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a 24-hour Android TV download at `/gameportal.apk` for each site. Operators publish the signed Dev and Production installers independently after verifying the web release.
+
 - Added the Gameportal privacy policy in English and Polish at `/privacy` and `/privacy/pl`. TV Settings opens a scrollable copy without leaving the session. Phones link to the public pages before joining.
 
 - Updated the Android TV launcher icon and banner to match the circular portal. The wrapper now builds and verifies a signed Google Play bundle alongside the direct APK. Added English and Polish listing copy and a manual submission checklist.
