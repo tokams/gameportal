@@ -15,6 +15,20 @@ async function invitation(tv) {
   return link;
 }
 
+async function checkAvatarGrid(phone) {
+  const layout=await phone.locator('.faces').evaluate(grid=>{
+    const box=el=>el.getBoundingClientRect();
+    const area=box(grid),buttons=[...grid.querySelectorAll('button')].map(box);
+    return {
+      belowNavigation:box(grid.previousElementSibling).bottom<=area.top+1,
+      fits:buttons.every(b=>b.width>=44 && b.height>=44 && b.left>=area.left-1 && b.right<=area.right+1),
+      separate:buttons.every((b,i)=>buttons.slice(i+1).every(c=>
+        b.right<=c.left || c.right<=b.left || b.bottom<=c.top || c.bottom<=b.top))
+    };
+  });
+  assert.deepEqual(layout,{belowNavigation:true,fits:true,separate:true});
+}
+
 test('only the display plays all nine M4As, reshuffles, and remembers mute', {timeout:45000},async t=>{
   const origin='http://127.0.0.1:18099';
   const server=createPortal(origin,'music',games).listen(18099,'127.0.0.1');
@@ -106,12 +120,16 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
     assert.equal(await p.locator('#language').count(),0);
   }
   await shot(p1,'join-en');
-  await checkKeyboard(p1,'#nickname','.entry .faces,.entry input,.entry nav');
+  await checkKeyboard(p1,'#nickname','.entry .faces,.entry input,.entry nav',()=>checkAvatarGrid(p1));
   await p1.locator('form .primary').tap();
   await p1.locator('.waiting').waitFor();
   await p2.getByText('Already taken').waitFor();
   assert.equal(await p2.locator('.faces small').textContent(),'Adam0');
+  await p2.setViewportSize({width:320,height:640});
+  await checkAvatarGrid(p2);
   await p2.locator('[data-act=next]').tap();
+  await checkAvatarGrid(p2);
+  await p2.setViewportSize({width:390,height:844});
   await p2.locator('[data-act="pick-9"]').tap();
   await shot(p2,'picker-en');
   assert.equal(await p2.locator('#nickname').inputValue(),'Adam1');

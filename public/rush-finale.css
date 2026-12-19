@@ -142,16 +142,16 @@
 .step:not([data-size="1"]) .portrait {width:3.2em}
 .step:is([data-size="5"],[data-size="6"],[data-size="7"],[data-size="8"]) .honouree {width:24%;font-size:.72em}
 .occupants .crown {position:absolute;top:-1.15em;width:2.1em;height:1.55em;color:var(--gold);filter:drop-shadow(0 2px #ac5c24)}
-.profiles,.collection,.decisions,.decisions>div,.page-count {display:flex;justify-content:center;align-items:center}
-.profiles,.collection {width:85%;gap:2cqw;margin-bottom:5cqh}
-.profiles article,.collection article {
+.profiles,.finale .collection,.decisions,.decisions>div,.page-count {display:flex;justify-content:center;align-items:center}
+.profiles,.finale .collection {width:85%;gap:2cqw;margin-bottom:5cqh}
+.profiles article,.finale .collection article {
   background:linear-gradient(160deg,#502664f5,#241547 58%,#1b1239);
   border:.12em solid var(--trim);border-radius:1.1em;position:relative;
   box-shadow:0 .34em .7em #1206237a,inset 0 0 0 .22em #2a123d,inset 0 0 0 .26em #ae6773;
   display:flex;flex-direction:column;align-items:center;gap:1.5cqh;justify-content:center;
   min-width:0;padding:3cqh 1.3cqw 3.5cqh;width:46%;
 }
-.profiles h2,.collection h2 {color:#fff3d1;line-height:1.08;max-width:100%;overflow-wrap:anywhere;text-shadow:0 .09em #783766}
+.profiles h2,.finale .collection h2 {color:#fff3d1;line-height:1.08;max-width:100%;overflow-wrap:anywhere;text-shadow:0 .09em #783766}
 .profiles h2 {font-size:1.67em}
 .profiles .cameo {font-size:16cqh}
 .metrics {width:98%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
@@ -164,17 +164,17 @@
 .matches>span {padding:.08em .4em;border:1px solid #8962a6;border-radius:2em;background:#352254;font-size:.86em}
 .matches .portrait {width:1.95em}
 .page-count {position:absolute;bottom:8.5cqh;padding:.18em 1.16em;background:#201537;border-radius:2em;color:#ffeda2}
-.collection {gap:1.3cqw;align-items:stretch}
-.collection article {padding-inline:1em;width:31%;min-height:54cqh;gap:2cqh}
-.collection .crest {font-size:13cqh}
-.collection h2 {font-size:1.35em;text-wrap:balance}
-.collection .recipients {justify-content:center;gap:.25em;margin:0}
-.collection .portrait {width:2.55em}
-.collection .recipients:has(>:nth-child(5)) .portrait {width:1.43em}
-.collection article>strong,.collection .proof {font-size:1em;overflow-wrap:anywhere;max-width:100%;line-height:1.18}
-.collection article>strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.collection .proof {font-size:.94em;text-wrap:balance}
-.collection .proof small {display:none}
+.finale .collection {gap:1.3cqw;align-items:stretch}
+.finale .collection article {padding-inline:1em;width:31%;min-height:54cqh;gap:2cqh}
+.finale .collection .crest {font-size:13cqh}
+.finale .collection h2 {font-size:1.35em;text-wrap:balance}
+.finale .collection .recipients {justify-content:center;gap:.25em;margin:0}
+.finale .collection .portrait {width:2.55em}
+.finale .collection .recipients:has(>:nth-child(5)) .portrait {width:1.43em}
+.finale .collection article>strong,.finale .collection .proof {font-size:1em;overflow-wrap:anywhere;max-width:100%;line-height:1.18}
+.finale .collection article>strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.finale .collection .proof {font-size:.94em;text-wrap:balance}
+.finale .collection .proof small {display:none}
 .decisions {position:absolute;top:17%;gap:1.4em;width:76%;flex-wrap:wrap}
 .decisions>div {background:#2d1948;border:1px solid var(--trim);border-radius:.85em;padding:.38em .78em;gap:.4em}
 .decisions .portrait {width:1.8em}
@@ -273,10 +273,10 @@
 .pocket .seal {font-size:2.1em}
 .pocket .personal-show p {margin:1em auto}
 @media (prefers-reduced-motion:no-preference) {
-  .profiles article,.collection article,.metrics>div,.matches,.decisions>div {animation:rise-up .84s ease-out calc(var(--seek) + var(--wait,0s)) both}
+  .profiles article,.finale .collection article,.metrics>div,.matches,.decisions>div {animation:rise-up .84s ease-out calc(var(--seek) + var(--wait,0s)) both}
   .profiles article:nth-child(2) {--wait:.38s}
-  .collection article:nth-child(2) {--wait:1.2s}
-  .collection article:nth-child(3) {--wait:2.4s}
+  .finale .collection article:nth-child(2) {--wait:1.2s}
+  .finale .collection article:nth-child(3) {--wait:2.4s}
   .metrics>div {--wait:.82s}
   .metrics>div:nth-child(2) {--wait:1.28s}
   .metrics>div:nth-child(3) {--wait:1.74s}

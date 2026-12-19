@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The mobile character picker keeps its full four-column grid below the theme controls. Category Rush award styles now apply only inside the finale.
+
 - Added Tower Drop / Wieża for 2–8 players. Classic and Breakaway share a server simulation, a pixel-art TV scene and a one-button phone controller. The host can choose mixed blocks, round count and a height goal.
 
 - Category Rush draws a fresh random category and playable letter for each round. The ceremony opens with player statistics and earned awards, then reveals the scores, adds prize points and animates the final podium.
