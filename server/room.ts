@@ -1,7 +1,8 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {Voice,voiceAction,type Media} from './voice.ts';
-import {encodeInvitation} from './invitation-qr.ts';
+import {introMs} from './orbit-format.ts';
+import {encodeInvitation,plainInvitation} from './invitation-qr.ts';
 import type { Game, GameLobby, Match, Locale, Player } from './module.ts';
 
 export const locale = z.enum(['en','pl']);
@@ -37,8 +38,9 @@ const token = () => randomBytes(24).toString('base64url');
 function invite(origin: string, id: string) {
   const key = token();
   const url = origin + '/join#' + id + '.' + key;
-  const qr = encodeInvitation(url);
-  return {key, url, qr};
+  const matrix = encodeInvitation(url);
+  const gif = [37,41].includes(matrix.length) ? token() : undefined;
+  return {key, url, matrix, qr:{plain:plainInvitation(matrix),gif,introMs}};
 }
 
 export class Room {
@@ -89,6 +91,12 @@ export class Room {
     return display;
   }
   get code() { return this.closed ? undefined : this.host.digits; }
+  invitationMatrix(ticket:string) {
+    if (this.closed || !this.canJoin) return;
+    for (const d of this.displays.values()) {
+      if (d.peer && d.invitation.qr.gif===ticket) return d.invitation.matrix;
+    }
+  }
   hasCode(code:string) { return !this.closed && [...this.displays.values()].some(d=>d.digits===code); }
 
   private cancelPair() {

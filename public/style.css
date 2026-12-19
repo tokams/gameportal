@@ -171,7 +171,9 @@ ol li:first-child {background:#453382}
 .steps:focus,.steps:hover:enabled {outline:none;filter:none}
 .aperture {display:block;top:50%;width:var(--gate);aspect-ratio:1}
 .portal-art {position:absolute;inset:0;pointer-events:none}
-.arcane,.arcane canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
+.arcane,.arcane .pattern {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
+.arcane .pattern {transform:scale(.835)}
+.expanded .arcane .pattern {transform:none}
 .arcane {clip-path:circle(37.56%);overflow:hidden;background:#03102c}
 .portal-pool {position:absolute;inset:8.25%;overflow:hidden}
 .portal-pool>span {position:absolute;inset:0;background-size:100% 100%}
@@ -183,11 +185,11 @@ ol li:first-child {background:#453382}
 .expanded .arcane {clip-path:none;border-radius:3cqh}
 .expanded .portal-pool {inset:0}
 .expanded .portal-spray {inset:-30%}
-.arcane>img {
+.arcane>img:not(.pattern) {
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:52%;height:52%;image-rendering:pixelated;forced-color-adjust:none
 }
-.expanded .arcane>img {width:98%;height:98%}
+.expanded .arcane>img:not(.pattern) {width:98%;height:98%}
 .retry-art {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:1rem}
 .plaque {
   top:103.3%;display:flex;gap:.68em;align-items:center;justify-content:center;

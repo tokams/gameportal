@@ -10,6 +10,7 @@ import {raceGame} from '../games/race/server.ts';
 import {islands} from '../public/fjord-run/islands.js';
 import { catalogs } from './catalog.ts';
 import { serveMusic } from './music.ts';
+import {invitationGifs} from './invitation-gif.ts';
 import type { Game } from './module.ts';
 
 const id = z.string().regex(/^[\w-]{16}$/);
@@ -55,6 +56,12 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   const mediaKey=mediaIdentity(origin);
   const devices = new Map<string,number[]>();
   const rooms = new Map<string, Room>();
+  const gif = invitationGifs(ticket=>{
+    for (const room of rooms.values()) {
+      const matrix = room.invitationMatrix(ticket);
+      if (matrix) return matrix;
+    }
+  });
   const pairs:NonNullable<ConstructorParameters<typeof Room>[6]>=new Map();
   function byCode(code: string) {
     for (const room of rooms.values()) if (room.hasCode(code)) return room;
@@ -69,9 +76,11 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url!.split('?')[0];
+    if (req.method==='GET' && (path==='/invitation-intro.gif' || path==='/invitation.gif'))
+      return gif(req,res,path==='/invitation.gif' ? 'loop' : 'intro');
     if(path==='/music.json' || path.startsWith('/music/')) return serveMusic(path,req,res);
     if (path === '/catalog.json') return res.writeHead(200, {'Content-Type':'application/json'}).end(bundle);
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
