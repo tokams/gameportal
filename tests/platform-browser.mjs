@@ -232,7 +232,7 @@ test('Orbit, plain invitation, two-player repairs and capacity changes share one
   await tv.keyboard.press('Escape');
   assert.equal(await focus(tv),'gear');
   await press(tv,'enlarge');
-  await tv.locator('video.pattern').waitFor({timeout:22000});
+  await tv.locator('.pattern').waitFor();
   await press(tv,'plain');
   assert.equal(await tv.locator('.invite a').getAttribute('href'),link);
   await tv.goBack();
@@ -250,7 +250,7 @@ test('Orbit, plain invitation, two-player repairs and capacity changes share one
     phones.push(p);
   }
   const [a,b]=phones;
-  await tv.locator('video.pattern[data-settled="true"]').waitFor({timeout:26000});
+  await tv.locator('.pattern[data-settled="true"]').waitFor();
   await shot(tv,'orbit-two');
   await tv.locator('[data-game=dont-press-it]').click();
   await tv.locator('.lobby').waitFor();

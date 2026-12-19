@@ -1,7 +1,7 @@
 import {spiral,wrap} from './portal-spiral.js';
 import paths from './portal-paths.js';
 
-// Offline Orbit renderer for the two room-independent video backgrounds.
+// Orbit | Gameportal invitation renderer. One instance per active invitation.
 // Both supported versions have three finders and one small alignment target.
 export default {
   id: 'orbit',

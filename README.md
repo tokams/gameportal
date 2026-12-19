@@ -91,17 +91,14 @@ Adjust a highlighted setting with Left / Right. OK on that setting restores its 
 
 ## Invitation modules
 
-Each TV uses its own phone invitation. The room owns the full `/join#` URL, six digits and reset policy. The eight-digit TV pairing code is separate. `server/invitation-qr.ts` selects the encoder and generates the plain PNG and the film overlay from the same matrix. The encoder takes a URL and returns rows of zeroes and ones with 1 for dark. The default uses ECC M and automatic version and mask selection.
+Each TV uses its own phone invitation. The room owns the full `/join#` URL, six digits and reset policy. The display draws the plain QR with a four-cell white border and passes the same unpadded matrix to a local worker. The eight-digit TV pairing code is separate.
 
-The server composites the current QR onto the full Orbit animation and sends one silent H.264 MP4. The TV shows the loading whirlpool until playback begins. The 3.8-second opening runs once, then the player repeats the 2.4-second readable section from memory. The stable PNG is available throughout. See [ADR 0004](docs/adr/0004-display-sessions.md) for access, timeouts and fallback.
+While the catalog and renderer load, `public/portal-current.js` animates four pre-rendered WebP layers independently. Run `node tools/render-orbit.mjs` with local Chrome to regenerate them. They contain no room data. Once the worker draws the first orbiting droplets, the loading foam fades out over 180 ms. The droplets spiral into their QR cells over 3.8 seconds. The water and outer sparks keep moving throughout. Phones and displays using reduced motion skip these layers.
 
-The offline tools use local Chrome and the FFmpeg package installed by `npm ci`. Regenerate only the affected artwork and commit the results.
+- To change the animation, add one `public/portal-*.js` and change the default re-export in `public/portal-active.js` (currently `./portal-orbit.js`). Export an object with `id`, `supports(size)`, `settledAt` in seconds, `lobbyScale` and `create(canvas, matrix)`. Return synchronous `draw(seconds)` and `dispose()` methods. New invitations and page loads start at zero. Returning to the same invitation within the page starts at `settledAt`. Set `static: true` for a single frame or `transparent: true` to retain the water beneath the canvas. Orbit supports 37 and 41 cells per side. When changing the geometry or timing in `public/portal-spiral.js`, regenerate the droplet assignments in `public/portal-paths.js` with `node tools/plan-orbit.mjs`.
+- To change encoding, add one `server/qr-*.ts` and change the named re-export in `server/invitation-qr.ts` (currently `./qr-medium.ts`). Implement `encodeInvitation(url: string): number[][]` with numeric zeroes and ones in row order, 1 for dark. The default uses ECC M with automatic version and mask.
 
-- Run `node tools/render-orbit.mjs` for the four room-independent loading images.
-- Run `node tools/plan-orbit.mjs` after editing the geometry or timing in `tools/orbit/portal-spiral.js`.
-- Run `node tools/film-orbit.mjs` after changing the animation, paths or water layers. It records both server backgrounds without any room data. These files remain inside `server/`.
-
-Run `node --test tests/orbit-smoke.mjs` after an encoder or animation change. See the [physical scan procedure](docs/runbooks/releases.md#orbit-invitations).
+Restart the server after a swap and reload the TV. Compare each plain scan with that display’s current link, including the fragment. Restore the defaults and run the local checks above. The Orbit smoke test reports exact matches on synthetic invitations at four sizes. See the [physical scan procedure](docs/runbooks/releases.md#orbit-invitations).
 
 ## Layout
 
@@ -112,8 +109,7 @@ Run `node --test tests/orbit-smoke.mjs` after an encoder or animation change. Se
 - `server/module.ts` defines the game boundary. `server/registry.ts` registers released games.
 - `server/locales` contains paired ICU messages. `games/draw-and-guess/server/words` stays outside the public directory.
 - `games/category-rush/server.ts` handles timing and scoring. Edit the private answer lists in `games/category-rush/server/places.ts` and `words.ts`. Within each category and initial, put a familiar answer first for the timeout example.
-- `server/invitation-video.ts` renders private MP4s on demand. `public/portal-host.js` handles playback and the server-supplied still.
-- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `draw.js`, `reactor.js` and `rush.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
+- `public/session.js` handles reconnection, `platform.js` manages game transitions, `navigation.js` owns display focus and Back, `display.js` presents the shelf and lobby, and `phone.js` manages joining. `portal-host.js` owns the plain QR and animation clock. `portal-worker.js` runs the selected renderer. `draw.js`, `reactor.js` and `rush.js` present the games. The drawing controller uses the original single-pointer capture and opaque white canvas.
 - `public/music.js` owns display playback. `server/music.ts` lists and streams M4As from `public/music/`. These files will be downloadable by visitors when deployed.
 
 ## Operations
