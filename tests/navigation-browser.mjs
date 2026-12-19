@@ -46,8 +46,8 @@ async function setup(t,locale) {
     if(server) server.close();
     assert.deepEqual(errors,[]);
   });
-  async function open(url=origin) {
-    const p=await browser.newPage({locale,reducedMotion:locale==='pl'?'reduce':'no-preference'});
+  async function open(url=origin,options={}) {
+    const p=await browser.newPage({locale,reducedMotion:locale==='pl'?'reduce':'no-preference',...options});
     observePage(p,errors);
     p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
     p.setDefaultTimeout(8000);
@@ -65,6 +65,38 @@ async function setup(t,locale) {
   }
   return {open,join};
 }
+
+for(const lang of ['en','pl']) test('Public and TV privacy policy in '+lang,async t=>{
+  const {open,join}=await setup(t,lang);
+  const tv=await open();
+  await focused(tv,draw);
+  await keys(tv,['ArrowDown','enlarge'],['Enter','plain']);
+  const invitation=await tv.locator('.invite a').getAttribute('href');
+  await keys(tv,['Back','enlarge'],['ArrowUp',draw],['ArrowUp','tvs'],['ArrowRight','roster'],
+    ['ArrowRight','gear'],['Enter','plain'],['ArrowDown','privacy']);
+  const path=lang==='pl'?'/privacy/pl':'/privacy';
+  assert.equal(await tv.locator(':focus').getAttribute('href'),path);
+  await keys(tv,['Enter','back'],['ArrowDown','back']);
+  const reader=tv.locator('.privacy-reader .scroll');
+  const position=await reader.evaluate(el=>el.scrollTop);
+  assert.ok(position>0);
+  const phone=await join(invitation,'Kim');
+  await tv.locator('.seat').waitFor({state:'attached'});
+  assert.equal(await reader.evaluate(el=>el.scrollTop),position);
+  const policy=await open(origin+path,{javaScriptEnabled:false,viewport:{width:360,height:740}});
+  assert.equal(policy.url(),origin+path);
+  assert.equal(await policy.locator('html').getAttribute('lang'),lang);
+  assert.equal(await policy.locator('article').innerText(),await reader.locator('article').innerText());
+  assert.equal(await policy.locator('a[href^="mailto:"]').getAttribute('href'),'mailto:tom.gli@icloud.com');
+  await policy.locator('a[hreflang]').click();
+  assert.equal(policy.url(),origin+(lang==='pl'?'/privacy':'/privacy/pl'));
+  const steps=await reader.evaluate(el=>Math.ceil(2*el.scrollHeight/el.clientHeight));
+  for(let i=0;i<steps;i++) await tv.keyboard.press('ArrowDown');
+  assert.ok(await reader.evaluate(el=>el.scrollHeight-el.scrollTop<=el.clientHeight+1));
+  await keys(tv,['ArrowUp','back'],['Back','privacy'],['Escape','gear']);
+  assert.equal(tv.url(),origin+'/');
+  assert.ok(await phone.locator('.waiting').isVisible());
+});
 
 for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+lang,{timeout:100000},async t=>{
   const {open,join}=await setup(t,lang);
@@ -153,7 +185,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   assert.ok(await tv.locator('.roster').evaluate(el=>el.scrollTop>0));
   await tv.setViewportSize({width:1280,height:720});
   await go(['Escape','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowUp','#music'],
-    ['ArrowDown','plain'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
+    ['ArrowDown','plain'],['ArrowDown','privacy'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
     ['ArrowRight','#approve'],['Escape','reset'],['ArrowDown','end'],['Enter','#decline'],
     ['ArrowRight','#approve'],['Enter','.join-link']);
   await third.locator('.join-link').waitFor();
@@ -233,6 +265,6 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   await keys(host,['ArrowUp','tvs'],['Enter','inviteTV'],
     ['ArrowDown','remove-3'],['Enter','#decline'],['ArrowRight','#approve'],['Enter','inviteTV']);
   await focused(other,'.join-link');
-  await keys(host,['Escape','tvs'],['ArrowRight','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowDown','other'],['ArrowDown','reset'],['ArrowDown','end'],
+  await keys(host,['Escape','tvs'],['ArrowRight','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowDown','privacy'],['ArrowDown','other'],['ArrowDown','reset'],['ArrowDown','end'],
     ['Enter','#decline'],['ArrowRight','#approve'],['Enter','.join-link']);
 });

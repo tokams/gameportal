@@ -1,4 +1,5 @@
 import {lines} from './navigation.js';
+import {privacyArticle,privacyPath} from './privacy.js';
 import {tvControls,roomLabel} from './televisions.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -67,6 +68,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function closeRace(){raceLobby?.destroy();raceLobby=null;}
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
+  const readingPane=()=>find('.roster,.privacy-reader .scroll');
   const act=id=>find(`[data-act="${id}"]`);
   const close=()=>button('back','×','close');
   const canScan=()=>!!v?.link;
@@ -112,12 +114,16 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function overlay() {
     if(!dialog) return '';
     if(dialog==='settings') return controllers[v.game].settings(v,t,button);
+    if(dialog==='privacy') return `<section class="privacy-reader">
+      <header>${button('back','‹  '+t('back'))}<small>${t('privacyScroll')}</small></header>
+      <div class="scroll">${privacyArticle(t,false)}</div></section>`;
     if(dialog==='gear'||dialog==='roster') {
       const roster=dialog==='roster';
       const option=(id,key)=>button(id,t(key)+'<span>›</span>');
       const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d,v,t)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
         <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
+        <a data-act="privacy" href="${privacyPath(v.locale)}">${t('privacy')}<span>›</span></a>
         ${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
       return `<aside class="menu scroll ${roster?'roster':''}"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
     }
@@ -143,18 +149,18 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function navigation(panel) {
     const base=v.host && v.game?1:0;
-    const layers={plain:fromLarge?2:1};
+    const layers={plain:fromLarge?2:1,privacy:2};
     const prefer=restore;
     restore=null;
     if(dialog) {
-      const menu=find('.menu');
+      const reader=readingPane();
       nav.show({
         root:panel,modal:true,name:dialog,depth:base+(layers[dialog]??1),back,prefer,
         initial:'[data-act=plain], [data-step], .expanded [data-act=back]',
         rows:items=>lines(items.filter(el=>el.type!=='number')),
         shortcut(key) {
-          if(dialog==='roster' && ['ArrowUp','ArrowDown'].includes(key)) {
-            menu.scrollBy(0,(key==='ArrowDown'?1:-1)*menu.clientHeight/2);
+          if(reader && ['ArrowUp','ArrowDown'].includes(key)) {
+            reader.scrollBy(0,(key==='ArrowDown'?1:-1)*reader.clientHeight/2);
             return true;
           }
         }
@@ -198,7 +204,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         }
       });
     }
-    const rosterScroll=find('.roster')?.scrollTop;
+    const readerScroll=readingPane()?.scrollTop;
     const scroll=find('.shelf')?.scrollLeft;
     const form=find('#settings');
     const fields=form?new FormData(form):draft;
@@ -238,10 +244,9 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(!racing)placePlayers(find('.seats'),v,previous,t,avatar);
     const panel=find('.overlay');
     panel.innerHTML=overlay();
-    if(dialog==='roster') {
-      markSpeakers();
-      find('.roster').scrollTop=rosterScroll??0;
-    }
+    if(dialog==='roster') markSpeakers();
+    const reader=readingPane();
+    if(reader) reader.scrollTop=readerScroll??0;
     panel.hidden=!dialog;
     find('.room').inert=!!dialog;
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
@@ -269,16 +274,17 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function back() {
     if(!dialog) return;
-    restore={plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
-    dialog=dialog==='plain'&&fromLarge?'enlarge':null;
+    restore={privacy:'privacy',plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
+    dialog=dialog==='privacy'?'gear':dialog==='plain'&&fromLarge?'enlarge':null;
     render(v,v,t);
   }
   function click(e) {
     if(e.target.classList.contains('overlay')) return back();
-    const el=e.target.closest('button');
+    const el=e.target.closest('button,a[data-act]');
     if(!el || el.disabled || (!el.dataset.act && !el.dataset.game)) return;
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
+    if(id==='privacy') e.preventDefault();
     if(id==='tvs') return;
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
@@ -298,7 +304,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         });
     }
     if(id==='more') return action('apply',{settings:{...v.settings,rounds:v.players.length}});
-    if(!['plain','enlarge','roster','gear','settings'].includes(id)) return action(id);
+    if(!['plain','enlarge','roster','gear','settings','privacy'].includes(id)) return action(id);
     fromLarge=dialog==='enlarge';
     dialog=id;
     render(v,v,t);

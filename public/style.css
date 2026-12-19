@@ -247,18 +247,18 @@ ol li:first-child {background:#453382}
 }
 .menu header {justify-content:space-between;gap:.4em;margin:0 .5em .9em}
 .menu h2 {font-size:1.55em;margin-right:auto}
-.menu button {background:none;border:none;padding:0 .5em;min-height:1.8em}
+.menu :is(button,a) {background:none;border:none;padding:0 .5em;min-height:1.8em;color:inherit;text-decoration:none}
 .menu button.close {font-size:1.5em;color:var(--lavender)}
-.menu>button {
+.menu>:is(button,a) {
   display:flex;width:100%;align-items:center;text-align:left;
   gap:1em;padding:.75em .9em;min-height:8.8cqh;font-size:1.13em;
 }
-.menu>button+button {border-top:1px solid #504669;border-radius:0}
-.menu button:last-child:not(.close) {color:#ffa5a1}
-.menu>button>span:last-child {font-size:1.5em;margin-left:auto;font-weight:400}
+.menu>:is(button,a)+:is(button,a) {border-top:1px solid #504669;border-radius:0}
+.menu [data-act=end] {color:#ffa5a1}
+.menu>:is(button,a)>span:last-child {font-size:1.5em;margin-left:auto;font-weight:400}
 .menu button small {display:block;font-size:.74em;margin-top:.2em;color:inherit}
 .menu button svg {width:1.6em;height:1.6em;fill-rule:evenodd}
-.menu>button:focus,.menu>button:hover {color:var(--ink);background:var(--mint);border-radius:.62em}
+.menu>:is(button,a):is(:focus,:hover) {color:var(--ink);background:var(--mint);border-radius:.62em}
 .roster header {position:sticky;top:0;z-index:1;background:#171530}
 .member {display:flex;align-items:center;gap:.6em;margin:.3em;overflow-wrap:anywhere}
 .member .portrait {width:2.8em;flex:none}
@@ -329,7 +329,7 @@ ol li:first-child {background:#453382}
   .top nav button {min-width:8cqh}
   #language button {width:9cqh}
   .stage .eyebrow {font-size:2.25cqh}
-  .menu>button {min-height:9cqh}
+  .menu>:is(button,a) {min-height:9cqh}
   .expanded button {min-height:7cqh}
 }
 
@@ -344,6 +344,7 @@ main:has(.entry,.guess) {
 .friends {display:flex;align-items:center;justify-content:center;gap:3%;width:min(100%,420px)}
 .friends .portrait {width:min(25%,74px)}
 .entry form {gap:clamp(10px,3.5vw,20px)}
+.entry>a {color:var(--mint);font-size:.85em;text-underline-offset:.2em;padding:.5em 0}
 .entry form:has(#code) {gap:clamp(12px,4.5vw,28px)}
 .entry .friends {margin:0}
 .entry:has(#code) {gap:10px}

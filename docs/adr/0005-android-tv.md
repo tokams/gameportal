@@ -16,6 +16,10 @@ Build the direct APK and Google Play AAB together from a single manifest, versio
 
 The launcher and banner use a fixed frame of the hosted opening without room or invitation data. Generate it offline from the shared web artwork. The Android project can build independently using its checked-in PNG resources. Store listing text and the release checklist live in [wrapper/play](../../wrapper/play/README.md).
 
+### Hosted privacy policy
+
+The web service renders `/privacy` and `/privacy/pl` as public HTML at startup using the same article and paired catalog entries as the TV. Reading either URL needs no JavaScript, room, login or device storage. The TV Settings link opens the article inside the existing navigation history so reading it cannot disconnect the host and expire the room. Only the public document offers a mail link. The WebView displays the address as text. Phones link to the public document from the join flow.
+
 ## Dev rendering experiment (2026-12-18)
 
 [ADR 0009](0009-race-rooms.md) supersedes the shelf and asset restrictions below for the shared game. Both wrappers can launch Race from the root in an existing room. The standalone documents and browser physics engine remain limited to Dev and loopback.

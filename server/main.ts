@@ -9,6 +9,7 @@ import { action, locale, Room, type Peer } from './room.ts';
 import {raceGame} from '../games/race/server.ts';
 import {islands} from '../public/fjord-run/islands.js';
 import { catalogs } from './catalog.ts';
+import { privacyPages } from './privacy.ts';
 import { serveMusic } from './music.ts';
 import {invitationGifs} from './invitation-gif.ts';
 import type { Game } from './module.ts';
@@ -49,6 +50,7 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
   let fjord: typeof files | undefined;
   if(allowRace) modules=[...modules,raceGame];
   const messages = catalogs(modules);
+  const policies = privacyPages(messages);
   const race = messages.race;
   let engine:Buffer | undefined;
   const bundle = JSON.stringify(messages);
@@ -79,6 +81,8 @@ export function createPortal(origin: string, revision: string, modules:Game[]) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' " + origin.replace(/^http/, 'ws') + "; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     if (req.method !== 'HEAD' && req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url!.split('?')[0];
+    const policy = policies.get(path);
+    if (policy) return res.writeHead(200, {'Content-Type':mime['.html']}).end(policy);
     if (req.method==='GET' && (path==='/invitation-intro.gif' || path==='/invitation.gif'))
       return gif(req,res,path==='/invitation.gif' ? 'loop' : 'intro');
     if(path==='/music.json' || path.startsWith('/music/')) return serveMusic(path,req,res);

@@ -1,3 +1,5 @@
+import {privacyPath} from './privacy.js';
+
 const themes=['animals','characters','halloween','newYear','christmas'];
 const group=id=>id<8?0:Math.floor(id/4)-1;
 const ids=Array.from({length:24},(_,i)=>i);
@@ -8,13 +10,20 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
   const self=()=>v.players.find(p=>p.id===v.self);
   const owners=()=>v.owners??v.players.filter(p=>p.id!==v.self);
   const owner=id=>owners().find(p=>p.avatar===id);
+  function privacyLink() {
+    const link=find('.entry a');
+    link.href=privacyPath(document.documentElement.lang);
+    link.textContent=t('privacy');
+  }
   function entry(reason) {
     screen.innerHTML=`<section class="entry scroll">${brand}<form>
       <div class="friends">${[0,1,2].map(avatar).join('')}</div>
       <label for="code">${t('codeEntry')}</label>
       <input id="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{3} ?[0-9]{3}" required placeholder="000 000">
       <small role="alert">${reason?t(reason):''}</small>
-      <button class="primary">${t(reason?'retryCode':'next')}</button></form></section>`;
+      <button class="primary">${t(reason?'retryCode':'next')}</button></form>
+      <a target="_blank" rel="noopener"></a></section>`;
+    privacyLink();
     const input=find('#code');
     input.value=code;
     if(reason) {input.focus({preventScroll:true});input.select()}
@@ -74,7 +83,8 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
         <h1></h1><strong class="warning"></strong>
         ${editing?'':'<label for="nickname"></label><input id="nickname" required maxlength="16" autocomplete="nickname" autocorrect="off">'}
         <div class="collection"></div><small role="alert"></small>
-        <button class="primary"></button>${editing?button('cancel',t('cancel'),'back'):''}</form></section>`;
+        <button class="primary"></button>${editing?button('cancel',t('cancel'),'back'):''}</form>
+        <a target="_blank" rel="noopener"></a></section>`;
       const input=find('#nickname');
       if(input) {
         input.value=draft;
@@ -105,6 +115,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     }
     find('h1').textContent=!editing && v.localRoom?t('joiningTV',{n:v.localRoom}):t('avatar');
     find('.warning').textContent=v.adult?t('draw.adultInfo'):'';
+    privacyLink();
     if(!editing) find('label').textContent=t('name');
     refresh();
   }

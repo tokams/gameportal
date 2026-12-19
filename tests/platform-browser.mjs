@@ -97,6 +97,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   const p1=await open(invite.slice(origin.length),'pl-PL',true);
   const p2=await open('/join','en-US',true);
   await checkKeyboard(p2,'#code','.entry input,.entry button,.entry label');
+  assert.equal(await p2.getByRole('link',{name:'Privacy policy'}).getAttribute('href'),'/privacy');
   await shot(p2,'code');
   await p2.locator('#code').fill(code);
   await p2.locator('#code').press('Enter');
@@ -123,6 +124,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await tv.locator('[data-act=lang-pl]').click();
   for(const p of [tv,p1,p2,p3]) await p.locator('html[lang=pl]').waitFor({state:'attached'});
   assert.equal(await p3.locator('#nickname').inputValue(),'Łucja');
+  assert.equal(await p3.getByRole('link',{name:'Polityka prywatności'}).getAttribute('href'),'/privacy/pl');
   assert.ok(await p3.locator('#nickname').evaluate(el=>el===document.activeElement));
   await shot(p3,'join-pl');
   await p1.locator('.edit').tap();

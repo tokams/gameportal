@@ -44,6 +44,8 @@ try {
 
 ## Routine application updates
 
+For privacy changes, check `/privacy` and `/privacy/pl` on Dev and again on production. Both must return HTTP 200 and readable HTML over trusted HTTPS without signing in or running JavaScript. Check the language links, contact address and current retention practices. Verify worldwide access and test **Settings → Privacy policy** with a remote. Scroll to the contact details and press Back to return to the same room. Use `https://gameportal.hereme.no/privacy` in Play Console only after production passes. Check the [Play checklist](../../wrapper/play/README.md) against the published policy whenever data handling changes.
+
 Schedule around active matches since a restart ends them. The server must return the committed catalog, script and CSS hashes and the same revision over HTTPS and WSS. Retained static images are verified against their original HTTP-only file records. On the public origin, open the home display and verify the QR and six digits before selecting a game. Join two phones, change the host language, select Draw & Guess, test both roles and return to Games. Check the same players and code remain, then end the test session. Confirm the JavaScript hashes and paired catalog checks. Leave the gateway untouched.
 
 For Category Rush, select one round in each language. Confirm a rejected answer stays on its phone, only the first accepted answer scores, and timeout reveals an example. Check shared standings on a guest TV and host-only replay controls. Verify the room code survives a return to Games.
