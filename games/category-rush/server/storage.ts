@@ -33,6 +33,25 @@ CREATE TABLE rejected(locale TEXT,category TEXT,initial TEXT,normalized TEXT,cou
  PRIMARY KEY(locale,category,initial,normalized));
 PRAGMA user_version=1;`;
 
+const bundles=`
+CREATE TABLE bundles(id INTEGER PRIMARY KEY, digest TEXT, version TEXT, actor TEXT, at TEXT DEFAULT CURRENT_TIMESTAMP,
+ dry INTEGER, revision INTEGER, status TEXT, error TEXT, remaining INTEGER, approved INTEGER DEFAULT 0, attempt INTEGER DEFAULT 0);
+CREATE UNIQUE INDEX bundle_digest ON bundles(digest,dry) WHERE status<>'superseded';
+ALTER TABLE imports ADD COLUMN bundle INTEGER REFERENCES bundles;
+ALTER TABLE imports ADD COLUMN part INTEGER;
+CREATE UNIQUE INDEX bundle_part ON imports(bundle,part);
+ALTER TABLE changes ADD COLUMN conflicts TEXT;
+CREATE INDEX review_queue ON changes(run,kind,decision,id);
+ALTER TABLE labels ADD COLUMN extended INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE snapshots ADD COLUMN extended INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX frozen_lookup ON snapshots(release,locale,category,initial,normalized) WHERE enabled;
+CREATE INDEX frozen_extended ON snapshots(release) WHERE extended=1 AND enabled;
+CREATE INDEX frozen_aliases ON snapshots(release,entity) WHERE enabled AND alias;
+CREATE INDEX draft_aliases ON labels(entity) WHERE enabled AND alias;
+CREATE INDEX draft_core ON labels(id) WHERE extended=0 AND enabled;
+CREATE INDEX frozen_core ON snapshots(release,id) WHERE extended=0 AND enabled;
+PRAGMA user_version=2;`;
+
 export class Storage {
   db:DatabaseSync;
   constructor(path:string) {
@@ -44,10 +63,11 @@ export class Storage {
       this.db.exec(schema);
       for(const r of defaultRules()) this.run('INSERT INTO categories VALUES(?,?,?,?)',r.locale,r.category,+r.enabled,r.excluded);
     });
-    else if(version!==1) throw Error('Unsupported dictionary schema');
+    else if(version!==1 && version!==2) throw Error('Unsupported dictionary schema');
+    if(version!==2) this.transaction(()=>this.db.exec(bundles));
   }
-  transaction<T>(fn:()=>T) {
-    this.db.exec('BEGIN IMMEDIATE');
+  transaction<T>(fn:()=>T,mode:'IMMEDIATE'|'DEFERRED'='IMMEDIATE') {
+    this.db.exec('BEGIN '+mode);
     try {
       const result=fn();
       this.db.exec('COMMIT');
@@ -71,13 +91,13 @@ export class Storage {
   }
   writer() {
     const entity=this.db.prepare('INSERT INTO entities VALUES(?) ON CONFLICT DO NOTHING');
-    const put=this.db.prepare(`INSERT INTO labels VALUES(?,?,?,?,?,?,?,?,?,1,?,0,?)
+    const put=this.db.prepare(`INSERT INTO labels VALUES(?,?,?,?,?,?,?,?,?,1,?,0,?,?)
       ON CONFLICT(id) DO UPDATE SET entity=excluded.entity,source=excluded.source,label=excluded.label,
-      normalized=excluded.normalized,initial=excluded.initial,alias=excluded.alias,enabled=1,override=0,evidence=excluded.evidence`);
+      normalized=excluded.normalized,initial=excluded.initial,alias=excluded.alias,enabled=1,override=0,evidence=excluded.evidence,extended=excluded.extended`);
     return (r:Row,source:number,priority=0)=>{
       const id=identity(r),parent=r.alias_of?identity(r,r.alias_of):id,key=normalize(r.label);
       entity.run(parent);
-      put.run(id,parent,source,r.category,r.locale,r.label,key,key[0].toUpperCase(),+!!r.alias_of,priority,JSON.stringify(r));
+      put.run(id,parent,source,r.category,r.locale,r.label,key,key[0].toUpperCase(),+!!r.alias_of,priority,JSON.stringify(r),+(r.attribution?.tier==='extended'));
     };
   }
   close(){this.db.close();}

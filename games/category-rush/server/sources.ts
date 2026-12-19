@@ -22,14 +22,24 @@ const label=z.strictObject({
   source_id:id,record_id:id,category:z.enum(categories),locale:z.enum(locales),
   label:z.string().regex(validLabel),alias_of:id.or(z.literal('')),evidence_url:url.or(z.literal('legacy:repository'))
 });
-export type Row=z.infer<typeof label>;
+export const polishSource='gameportal-pl-ai';
+export type Attribution={
+  digest:string;version:string;tier:'core'|'extended';display_source:string;ai_only_key:boolean;ai_grouping:boolean;
+  normalized_key:string;server_key:string;recommended:boolean;priority:number;
+  qid?:string;wikidata:string[][];legacy:string[];suggestions:string[][];
+};
+export type Row=z.infer<typeof label> & {attribution?:Attribution};
 export type Package={manifest:Manifest;rows:Row[]};
 export interface Adapter {read():Package}
 export const header='source_id,record_id,category,locale,label,alias_of,evidence_url';
 export function encode(rows:Row[]) {
   const quote=(s:string)=>/[,"]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;
-  return header+'\n'+rows.map(r=>[r.source_id,r.record_id,r.category,r.locale,r.label,r.alias_of,r.evidence_url]
-    .map(quote).join(',')).join('\n')+'\n';
+  const extended=!!rows[0]?.attribution;
+  return header+(extended?',attribution':'')+'\n'+rows.map(r=>{
+    const cells=[r.source_id,r.record_id,r.category,r.locale,r.label,r.alias_of,r.evidence_url];
+    if(extended) cells.push(JSON.stringify(r.attribution));
+    return cells.map(quote).join(',');
+  }).join('\n')+'\n';
 }
 export function identity(r:Pick<Row,'source_id'|'category'|'locale'|'record_id'>,record=r.record_id) {
   return [r.source_id,r.locale,r.category,record].join('/');
@@ -65,7 +75,7 @@ export function unresolved(m:Manifest) {
 }
 
 // One physical line per label. Quoting permits commas and doubled quotes, never embedded line breaks.
-function fields(line:string) {
+export function fields(line:string,columns:number) {
   const result:string[]=[];
   const token=/(?:"((?:[^"]|"")*)"|([^",]*))(,|$)/y;
   do {
@@ -73,24 +83,41 @@ function fields(line:string) {
     if(!parts) throw Error('CSV');
     result.push(parts[1]?.replaceAll('""','"')??parts[2]);
     if(!parts[3]) break;
-  } while(result.length<=7);
-  if(result.length!==7) throw Error('columns');
-  return Object.fromEntries(header.split(',').map((name,i)=>[name,result[i]]));
+  } while(result.length<=columns);
+  if(result.length!==columns||line.includes('\r')) throw Error('columns');
+  return result;
 }
 export function csvAdapter(input:FileInput):Adapter {
-  return {read(){
+  return {read:()=>readPackage(input)};
+}
+const offlineLabel=label.extend({evidence_url:url.or(z.literal(''))});
+// The import worker separately authenticates exported attribution against verified local evidence.
+export function readPackage(input:FileInput,verifiedPart=false):Package {
     const {csv,manifest:m}=fileInput.parse(input);
     if(Buffer.byteLength(csv)>maxBytes || Buffer.byteLength(JSON.stringify(m))>65536) throw Error('size');
     if(sha(csv)!==m.sha256) throw Error('checksum');
     const lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/);
     if(lines.at(-1)==='') lines.pop();
-    if(lines.shift()!==header || !lines.length) throw Error('header');
+    const columns=lines.shift();
+    const attributed=m.source_id===polishSource && !verifiedPart && columns===header+',attribution';
+    if((columns!==header && !attributed) || !lines.length) throw Error('header');
+    const offline=attributed || (verifiedPart && m.source_id===polishSource);
+    const names=header.split(',');
     const originals=m.source_id==='legacy'?new Set(Array.from(legacyRows(),r=>identity(r))):undefined;
     if(!!originals!==(m.source_url===origin)) throw Error('source');
     const rows=new Map<string,Row>();
     for(const [i,line] of lines.entries()) {
       let row:Row;
-      try {row=label.parse(fields(line));}
+      try {
+        const cells=fields(line,attributed?8:7);
+        row=(offline?offlineLabel:label).parse(Object.fromEntries(names.map((name,i)=>[name,cells[i]])));
+        if(attributed) {
+          const evidence=JSON.parse(cells[7]);
+          if(typeof evidence?.digest!=='string'||typeof evidence?.version!=='string'||
+            !['core','extended'].includes(evidence.tier)||evidence.server_key!==normalize(row.label)) throw Error('evidence');
+          row.attribution=evidence;
+        }
+      }
       catch {throw Error('row '+(i+2));}
       if(row.source_id!==m.source_id || !!originals!==(row.evidence_url===origin) ||
         (originals && (!originals.has(identity(row)) || sha(row.label)!==row.record_id || row.alias_of)))
@@ -102,7 +129,6 @@ export function csvAdapter(input:FileInput):Adapter {
       if(row.alias_of && rows.get(identity(row,row.alias_of))?.alias_of!=='') throw Error('alias '+(i+2));
     }
     return {manifest:m,rows:[...rows.values()]};
-  }};
 }
 
 export function compareLegacy(rows:Row[],index:Index) {

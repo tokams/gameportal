@@ -120,5 +120,19 @@
   "wrongLetter": "Błędna litera",
   "all": "Wszystkie",
   "error_incomplete": "Zakończ weryfikację częściowo zatwierdzonego importu.",
-  "openEvidence": "Otwórz źródło"
+  "openEvidence": "Otwórz źródło",
+  "bundle": "Pakiet polskiego słownika",
+  "part": "Część",
+  "retryFolder": "Ponów import pakietu w wierszu poleceń",
+  "complete": "Sprawdzono",
+  "superseded": "Zastąpiono",
+  "protected": "Decyzja lokalna",
+  "grouping": "Grupowanie zaproponowane przez AI",
+  "assisted": "Pisownia zaproponowana przez AI",
+  "discrepancy": "Różne klucze po normalizacji",
+  "evidence": "Wiele dokładnych identyfikatorów QID lub ich brak",
+  "alias": "Wariant źródłowy",
+  "confirmAdditions": "Po sprawdzeniu podsumowania zatwierdzam tylko pozostałe jednoznaczne nowe hasła",
+  "approveAdditions": "Zatwierdź nowe hasła",
+  "error_protected": "Zachowaj lokalną decyzję. Odrzuć propozycję lub uzgodnij istniejące hasło i ponów import."
 }

@@ -54,11 +54,23 @@ const letter=(name='initial')=>field(name,param(name),'pattern="[A-Za-z]?" maxle
 const jobsTable=jobs=>table(['id','at','status','progress','changes'],jobs.map(j=>{
   const stats=j.report?JSON.parse(j.report):null;
   const totals=stats?Object.entries(stats).map(([k,v])=>`${t(k)} ${Array.isArray(v)?v.join(', ')||'—':typeof v==='boolean'?t(v?'yes':'no'):v}`).join(' · '):'';
-  const ready=['preview','staged'].includes(j.status);
-  return [j.id,esc(j.at)+' · '+esc(j.actor),t(j.status),j.checkpoint+' / '+(j.total??'…'),
+  const ready=['preview','staged'].includes(j.status) && (!j.bundle||['staged','preview'].includes(j.parent));
+  return [j.bundle?j.id+' · '+t('part')+' '+j.part:j.id,esc(j.at)+' · '+esc(j.actor),t(j.status),j.checkpoint+' / '+(j.total??'…'),
     `${j.error?'<output>'+esc(error(j.error))+'</output>':''} ${esc(totals)}
-    ${ready?a('review',t('inspect'),{id:j.id}):form('retry',hidden('id',j.id),'retry')}`];
+    ${ready?a('review',t('inspect'),{id:j.id}):j.parent==='complete'?t('complete'):j.bundle?t('retryFolder'):form('retry',hidden('id',j.id),'retry')}`];
 }));
+function bundlePanel(b) {
+  const ready=b.status==='staged'&&!b.stale && b.pending.added;
+  const counts=Object.entries(b.pending).map(([kind,n])=>
+    a('review',t(kind)+' '+n,{bundle:b.id,kind})).join(' · ');
+  return `<section class="panel"><h2>${t('bundle')} #${b.id} · ${esc(b.version)}</h2>
+    <p>${t(b.status)} · ${esc(b.actor)} · ${b.children.filter(j=>['preview','staged'].includes(j.status)).length} / ${b.children.length}</p>
+    <p>${counts}</p>${details(t('summary'),data({digest:b.digest,totals:b.totals,approved:b.approved,error:b.error}))}
+    ${b.stale&&b.status!=='complete'?'<output>'+t('error_stale')+'</output>':''}
+    ${ready?form('approveAdditions',hidden('id',b.id)+hidden('revision',b.revision)+
+      '<label><input type="checkbox" name="confirm" required>'+t('confirmAdditions')+' ('+b.pending.added+')</label>','approveAdditions'):''}
+    </section>`;
+}
 function coverage(rows) {
   return table(['category','locale','answers','aliases','letters','missing','reports'],rows.map(r=>{
     const args=membership(r);
@@ -74,7 +86,7 @@ function download(name,value,type) {
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function render() {
-  const info=await action('overview');
+  const info=await action(view==='overview'?'overview':'settings');
   const categories=info.rules.filter(r=>r.locale==='pl').map(r=>r.category);
   const category=(optional=false)=>select('category',optional?['',...categories]:categories);
   if(view==='overview') {
@@ -98,23 +110,26 @@ async function render() {
       (rows.length?'':t('empty'))+pages(rows);
   } else if(view==='imports') {
     const jobs=await action('jobs');
-    content.innerHTML=`<h2>${t('stageHelp')}</h2>`+form('import',select('reader',['legacy','csv'])+
+    const bundles=await action('bundles');
+    content.innerHTML=bundles.map(bundlePanel).join('')+`<h2>${t('stageHelp')}</h2>`+form('import',select('reader',['legacy','csv'])+
       select('locale',['','pl','en'])+category(true)+field('csv','','type="file" accept=".csv"')+
       field('manifest','','type="file" accept=".json"')+select('operation',['preview','stage']),'run','panel')+
       '<h2>'+t('export')+'</h2>'+form('export',language()+category()+letter()+field('source','legacy','required')+
       select('format',['csv','manifest']),'download','panel')+jobsTable(jobs);
     if(jobs.some(j=>['queued','running'].includes(j.status))) setTimeout(()=>poll().catch(showError),750);
   } else if(view==='review') {
-    const jobs=(await action('jobs')).filter(j=>['staged','preview'].includes(j.status));
+    const jobs=(await action('jobs')).filter(j=>['staged','preview'].includes(j.status)&&
+      (!j.bundle||['staged','preview'].includes(j.parent)));
     if(!jobs.length) {content.innerHTML=a('imports',t('imports'));return;}
-    const id=Number(param('id')||jobs.find(j=>j.status==='staged')?.id||jobs[0].id);
-    const rows=await action('changes',{id,kind:param('kind')||'all',page});
-    const current=jobs.find(j=>j.id===id);
-    content.innerHTML=form('filter',select('id',jobs.map(j=>j.id),String(id))+select('kind',['all','added','changed','ambiguous','removed']),'filter')+
-      (current?jobsTable([current]):'')+(rows.length?details(t('manifest'),data(JSON.parse(rows[0].manifest)))+
+    const bundle=Number(param('bundle'));
+    const id=Number(bundle||param('id')||jobs.find(j=>j.status==='staged')?.id||jobs[0].id);
+    const rows=await action('changes',{id,bundle:!!bundle,kind:param('kind')||'all',page});
+    const current=jobs.find(j=>bundle?j.bundle===id:j.id===id);
+    content.innerHTML=form('filter',(bundle?hidden('bundle',bundle)+t('bundle')+' #'+bundle:select('id',jobs.map(j=>j.id),String(id)))+select('kind',['all','added','changed','ambiguous','removed','protected','grouping','assisted','discrepancy','evidence','alias']),'filter')+
+      (current&&!bundle?jobsTable([current]):'')+(rows.length?(bundle?'':details(t('manifest'),data(JSON.parse(rows[0].manifest))))+
       `<form data-op="review">${table(['kind','before','proposal'],rows.slice(0,limit).map(r=>[
         `<label><input type="checkbox" name="ids" value="${r.id}">${t(r.kind)}</label>`,
-        r.before?data(JSON.parse(r.before)):'—',r.proposal?data(JSON.parse(r.proposal)):'—']))}
+        r.conflicts?data(JSON.parse(r.conflicts)):r.before?data(JSON.parse(r.before)):'—',r.proposal?data(JSON.parse(r.proposal))+(bundle?details(t('manifest'),data(JSON.parse(r.manifest))):''):'—']))}
         ${current?.status==='staged'?'<button type="button" id="batch">'+t('all')+'</button>'+select('decision',['approve','reject','keep'])+button('save','primary'):''}</form>`+pages(rows):t('empty'));
     const batch=root.querySelector('#batch');
     if(batch) batch.onclick=()=>root.querySelectorAll('[name=ids]').forEach(el=>el.checked=true);
@@ -169,6 +184,10 @@ async function submit(target) {
     content.querySelector('#result').innerHTML=coverage(await action(op));return;
   } else if(op==='edit') await action(op,{...p,priority:Number(p.priority),enabled:fields.has('enabled')});
   else if(op==='rule') await action(op,{...p,locale,enabled:fields.has('enabled'),excluded:p.excluded.toUpperCase()});
+  else if(op==='approveAdditions') {
+    status.textContent=t('loading');
+    await action(op,{id:Number(p.id),revision:Number(p.revision),confirm:fields.has('confirm')});
+  }
   else if(op==='review') await action(op,{decision:p.decision,ids:fields.getAll('ids').map(Number)});
   else if(op==='publish') await action(op,p);
   else await action(op,{id:Number(p.id)});

@@ -127,17 +127,18 @@ export function mount({screen,t,button,avatar,action,send}) {
       }
     }
   }
+  const answerText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   function result(v) {
     if(v.awards) return `<div class="rush-reveal classic">
       <div class="rush-tag">${t('rush.'+v.category)} · ${v.letter}</div>
       <table class="awards"></table>
-      ${v.answer?`<strong>${t('rush.example')} · ${v.answer}</strong>`:''}
+      ${v.answer?`<strong>${t('rush.example')} · ${answerText(v.answer)}</strong>`:''}
       <small>${t(v.round===v.total?'rush.final':'rush.next')} · <time></time></small></div>`;
     const word=v.answer;
     return `<div class="rush-reveal">
       <span class="rush-tag">${t('rush.'+v.category)} · ${v.letter}</span>
       ${v.winner?'':`<strong>${t('rush.timeout')} · ${t('rush.example')}</strong>`}
-      <h1 class="rush-answer-word ${word.length>16?'long':''}">${word}</h1>
+      <h1 class="rush-answer-word ${word.length>16?'long':''}">${answerText(word)}</h1>
       ${v.winner?`<div class="rush-point">${avatar(v.winnerAvatar)}<span>${v.winner}</span><b>+1</b></div>`:''}
       <small>${t(v.round===v.total?'rush.final':'rush.next')} · <time></time></small></div>`;
   }

@@ -12,6 +12,16 @@ Use Node's SQLite driver in WAL mode and version schema changes with `user_versi
 
 CSV and repository adapters run offline. A worker validates a complete package and computes review proposals in checkpointed batches. Review operates only on finished staging runs. The server builds an index before committing a release or restoring an earlier release. The same transaction changes the active pointer and records the actor. Only after commit does the process exchange its index. Running matches retain their selected prompt objects. Rollback leaves the editable draft intact. First installation validates the legacy baseline before listening. Opening an existing database never automatically republishes it.
 
+## Polish Full inventory
+
+Schema v2 adds a parent association to imports, collision details to proposals and an exact-only flag and indexes to labels and snapshots. A migration from v1 preserves original jobs, priorities, decisions and releases. The existing storage mount remains sufficient for the interface. Old executables check the schema version and require their matching backup.
+
+Only the CLI can supply a folder. The offline worker authenticates the pinned inventory, joins provenance and mappings in connection-local temporary tables and validates every subset before creating jobs. Each child has one explicit category and Polish locale. Identity remains independent of filenames. Retry fences the old attempt at transaction boundaries. Approval requires the whole parent to be staged. Each review transaction checks its draft revision and advances it together with decision counts. Only ordinary additions qualify for confirmed bulk approval. A reviewed bundle with outstanding decisions prevents publication. Superseding a stale run preserves applied labels and the publication guard.
+
+Keep original evidence in the editable record and each snapshot. The two normalization keys, linked sources, exact QID when unique and suggested alias are separate facts. A reviewed Polish alias with mapped legacy evidence may take precedence over the old standalone spelling. Do not infer new equivalences from normalized text or a shared QID.
+
+Use the Core recommendations, existing rules and at least three reachable groups for prompts. Extended labels participate in exact lookup through a prepared query pinned to the release ID. Keeping them outside the in-memory edit-distance buckets bounds candidate counts for large categories. The studio uses workers for expensive database reads, bulk decisions and release preparation. The gameplay thread attaches its own SQLite lookup after the commit. A match retains its selected prompt objects and snapshot ID across publication and restoration.
+
 ## Consequences
 
 Room state, private submissions and admin sessions remain ephemeral. The dictionary, original evidence, jobs, audit history and grouped unrecognized guesses survive restarts. The rejection table stores normalized text, language, category, initial, count, last occurrence and review status. Reviewers must treat it as untrusted input. No player or room identifiers enter the table.

@@ -102,7 +102,7 @@ export function admin(origin:string,registered:Game[],options?:{data:string;acco
       res.setHeader('Content-Type','application/json');
       const input=JSON.parse(await body(req,9*1024*1024));
       if(!sessions.has(key)||session.expires<=Date.now()) return res.writeHead(401).end();
-      return res.end(JSON.stringify(studio.execute(operator.name,input)??{}));
+      return res.end(JSON.stringify(await studio.execute(operator.name,input)??{}));
     }
     if(!get) return res.writeHead(405).end();
     if(studio && route==='client.js') return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'})
@@ -123,7 +123,7 @@ export function admin(origin:string,registered:Game[],options?:{data:string;acco
     route(req:IncomingMessage,res:ServerResponse) {
       handle(req,res).catch(error=>{
         const code=error instanceof z.ZodError||error instanceof SyntaxError?'invalid':error.message;
-        const known=/^(invalid|incomplete|label|source|alias|initial|stale|busy|versions|size|empty|missing|terms|Invalid label|No playable prompts for (en|pl))$/.test(code);
+        const known=/^(invalid|incomplete|label|source|alias|initial|stale|busy|versions|size|empty|missing|terms|protected|Invalid label|No playable prompts for (en|pl))$/.test(code);
         if(!known) console.error('Admin request failed',error.name,error.code);
         res.writeHead(known?400:500,{'Content-Type':'application/json'}).end(JSON.stringify({error:known?code:'server'}));
       });

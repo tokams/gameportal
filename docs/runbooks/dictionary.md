@@ -13,7 +13,7 @@ npm.cmd run dictionary -- migrate-legacy
 npm.cmd run dictionary -- validate
 ```
 
-`init` creates schema version 1. The CLI also accepts `--db <path>` for a specific SQLite file. The normal server startup seeds and validates a fresh database before it listens. Setup is idempotent. A second migration preserves existing publications and local edits. An uninitialized database has no playable index until migration.
+`init` creates schema version 2. Opening a v1 database applies the additive migration in a transaction. The CLI also accepts `--db <path>` for a specific SQLite file. The normal server startup seeds and validates a fresh database before it listens. Setup is idempotent. A second migration preserves existing publications and local edits. An uninitialized database has no playable index until migration.
 
 Create one account outside the checkout. Restrict the file to the operator and the service identity. Use a password of 14–256 characters. This command reads it from the terminal without echoing it or passing it on the command line.
 
@@ -58,6 +58,42 @@ Supply provider, source URL, dataset version, ISO timestamp with offset, license
 Preview first. Staging preserves live gameplay. Inspect additions, changes, collisions, local overrides, missing languages and removals. Select individual proposals or a page to approve, reject or keep local decisions. Finish every review in which you approved part of a batch before validating and publishing. Link verified aliases using the complete primary ID shown under Dictionary. Restore a primary before publishing dependent aliases. A category needs an enabled rule and three distinct canonical answers on at least one permitted initial. Rules and exclusions apply independently by language. Use the category filter to edit them.
 
 Use Retry after interruption. The same validated input replays from the saved checkpoint in batches of 250. If the draft changed, start a fresh run. A checksum, CSV line or alias failure needs a corrected package. Failed and preview jobs cannot be approved. For another reader implement `Adapter.read(): Package` in [sources.ts](../../games/category-rush/server/sources.ts) and route the validated package through [the import worker](../../games/category-rush/server/imports.ts). Keep provider access outside the running service.
+
+## Stage the Polish Full bundle
+
+Use Node 24 on a private workstation. The rehearsal uses its own new database. Only the owner-authorized `2026.12.19-pl.1-full` inventory is supported. Keep the extraction in private storage outside tracked paths, public assets and the Docker context. The local `game_proposals` directory is already excluded. Never upload the 49 files through the single-file form.
+
+1. Before opening an existing environment with this version, stop writers and take a complete backup as described below. Work on a private staging copy. Match its origin and data directory and verify the path printed by `init`. For a fresh rehearsal use the following PowerShell commands from the checkout. Run the supplied verifier only for this trusted extraction. The CLI reads data files only.
+
+```powershell
+npm.cmd ci
+$bundle = (Resolve-Path '.\game_proposals\Gameportal-Category-Rush-PL-Codex').Path
+$env:GAMEPORTAL_DATA = Join-Path ([IO.Path]::GetTempPath()) ('gp-pl-' + [guid]::NewGuid().ToString('N'))
+$env:PORTAL_ORIGIN = 'http://127.0.0.1:8080'
+New-Item -ItemType Directory -Path $env:GAMEPORTAL_DATA -ErrorAction Stop | Out-Null
+node.exe "$bundle\tools\verify.mjs" --repo .
+npm.cmd run dictionary -- init
+npm.cmd run dictionary -- migrate-legacy --dry-run
+npm.cmd run dictionary -- migrate-legacy
+npm.cmd run dictionary -- validate
+npm.cmd run dictionary -- import-bundle --bundle "$bundle" --dry-run
+npm.cmd run dictionary -- import-bundle --bundle "$bundle" --stage
+```
+
+2. Stop at a failed command. Check the digest, active release, source terms, all 49 completed checkpoints and totals before review. Expect 405,530 inputs, including 33,977 aliases, with zero removals. Preview records audit and proposals. Staging leaves gameplay and the editable labels untouched. Keep one writer and wait for the CLI to exit before starting Studio. Rerun the same command after an interruption. An unchanged revision resumes from committed pages of 250. A stale revision requires restaging against current decisions. Repeating a ready or completed stage verifies the inputs and reports the existing jobs.
+3. Configure the private account and start the local server as above. Open **Admin → Category Rush → Imports**. Check the staged bundle and its counts. Select the confirmation checkbox and **Approve additions** only after reviewing the summary. Allow the request to finish. A disconnected operator can inspect the remaining counts and resume. Review the other queues separately using their links. Inspect both spellings, IDs, parent, original URL, attribution, prior memberships and local decisions. Keep or reject protected rows. Resolve the primary first and reject dependent aliases when withholding it. A partially accepted bundle blocks publication across all child jobs. Never resolve uncertain terms by editing a manifest.
+4. Inspect suggested examples and priorities in **Dictionary**. Check exclusions, disabled categories and the live and draft versions in **Match tester**. Confirm the earlier release ID. Take another stopped backup before publication. With operator approval use **Releases → Validate draft**, inspect coverage and changes, add a summary, then **Publish**. Check new rooms, both languages and a pinned match. The rehearsal script simulates exception approval only in its newly allocated disposable store. It cannot approve an existing environment.
+5. To revert gameplay, choose **Restore** beside the previous release. Confirm the active ID and test a fresh room. The draft and decisions survive. A pre-v2 application requires its matching pre-upgrade backup. Keep the storage mount and image label unchanged.
+
+Allow space for the original input, private temporary SQLite files, jobs, backups and each additional full snapshot. A measured local run used over 2 GiB including WAL during publication. The importer exceeded 600 MiB peak RSS during repeated operations. The existing 128 MiB relay profile has no Full capacity sign-off. **Do not run this import on the relay or promote the database without separate resource and recovery testing.** See [local measurements](../dictionary/verification.md).
+
+### Evidence and review
+
+The pinned checksum inventory binds the reviewed manifest terms, original CSV bytes and supporting files. Wikidata structured labels and aliases carry CC0-1.0 per the supplied exports. Original repository terms remain unknown. Permission for this package covers the attributed project and AI contributions, with no common license inferred. Other source versions require new terms review. The importer ignores `review/` and never reads its historical exclusions.
+
+Each proposal keeps the submitted URL, including an empty value, and the exact record ID. Attribution records contain the plan digest, version, tier, display source, AI flags, dataset and server keys, recommendation and priority. A single exact QID is distinguished from supporting rows. Each Wikidata row contains collection, original record ID, QID, spelling, source alias and match type in that order. Legacy spellings and AI suggestions are separate. Each suggestion contains label, proposed primary and origin. Multiple QIDs can describe the same spelling without proving an equivalence.
+
+Use a small category or initial for export. Polish bundle exports include an eighth JSON attribution field. They can round-trip against the matching approved source evidence in that database. Limits remain 4 MiB per CSV and 64 KiB per manifest. To transfer the full release and operator decisions use the complete protected backup. Ordinary CSV sources still require the seven-column format and evidence URLs.
 
 ## Deployment and recovery
 

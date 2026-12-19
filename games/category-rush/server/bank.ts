@@ -5,21 +5,23 @@ import {alphabet,locales,type Category,type Rule} from './categories.ts';
 export const spelling=['strict','normal','relaxed'] as const;
 export type Spelling=typeof spelling[number];
 const limits={strict:[0,0,0,0,0],normal:[0,1,2,3,4],relaxed:[0,1,3,4,5]};
-export const validLabel=/^\p{L}[\p{L}\p{M}\p{N} .’‘'‐‑–—&()-]{0,95}$/u;
+export const validLabel=/^\p{L}[\p{L}\p{M}\p{N} .’‘'‐‑–—&()`„”´:?",!−「」~\/•·$…=+×∞→〜・®@;“°«»*#―≠♡★☆-]{0,95}$/u;
 export function normalize(text:string) {
   return text.trim().replace(/\s+/gu,' ').replace(/[’‘]/gu,"'").replace(/[‐‑–—]/gu,'-')
     .toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
 }
-export type Label={category:Category;locale:Locale;label:string;canonical:string;priority:number};
-type Candidate={key:string;display:string;group:string};
+export type Label={category:Category;locale:Locale;label:string;canonical:string;priority:number;origin?:string;recommended?:number;linked?:boolean;manual?:number};
+export type Candidate={key:string;display:string;group:string};
 export type Prompt={
   category:Category;locale:Locale;letter:string;example:string;priority:number;
-  exact:Map<string,Candidate>;lengths:Map<number,Candidate[]>;groups:Set<string>;
+  extended?:(key:string)=>Candidate|undefined;exact:Map<string,Candidate>;lengths:Map<number,Candidate[]>;groups:Set<string>;
 };
 export type Index=Record<Locale,Prompt[]>;
 export function buildIndex(labels:Iterable<Label>,rules:Rule[]):Index {
   const result:Index={en:[],pl:[]};
   const buckets=new Map<string,Prompt>();
+  const recommended=new Set<string>(),independent=new Map<string,Set<string>>();
+  const manual=new Set<string>();
   for(const row of labels) {
     const {category,locale,label,canonical,priority}=row;
     if(!validLabel.test(label)||!validLabel.test(canonical)) throw Error('Invalid label');
@@ -32,22 +34,30 @@ export function buildIndex(labels:Iterable<Label>,rules:Rule[]):Index {
       buckets.set(id,p);
     }
     const display=key[0]===group[0]?canonical:label;
-    if(priority>p.priority) {p.example=display;p.priority=priority;}
-    p.groups.add(group);
-    const candidate={key,display,group};
+    if(row.recommended) recommended.add(id);
+    if(row.origin!=='gameportal-pl-ai') {
+      if(!independent.has(id)) independent.set(id,new Set());
+      independent.get(id)!.add(group);
+    }
+    if(locale==='pl' && row.manual && priority>0 && !manual.has(id)) {manual.add(id);p.priority=-1;}
+    if(priority>p.priority && (!manual.has(id)||row.manual)) {p.example=display;p.priority=priority;}
     const existing=p.exact.get(key);
-    // Prefer an exact primary over a colliding alias. Break homonym ties in stable order.
-    if(!existing || (existing.group!==key && (group===key || group<existing.group))) p.exact.set(key,candidate);
-    if(existing?.group===group) continue;
-    const length=key.length;
-    if(!p.lengths.has(length)) p.lengths.set(length,[]);
-    p.lengths.get(length)!.push(candidate);
+    // A reviewed Polish alias can reconcile its mapped, unedited legacy primary.
+    // Other homonyms keep the existing primary-first rule.
+    if(!existing || row.linked || (existing.group!==key && (group===key || group<existing.group)))
+      p.exact.set(key,{key,display,group});
   }
   for(const {category,locale,enabled,excluded} of rules) if(enabled) {
     for(const letter of alphabet[locale]) {
-      const p=buckets.get(locale+category+letter);
-      if(p && !excluded.includes(letter) && new Set([...p.exact.values()].map(c=>c.group)).size>=3)
-        result[locale].push(p);
+      const id=locale+category+letter,p=buckets.get(id);
+      if(!p || excluded.includes(letter) || (!recommended.has(id) && (independent.get(id)?.size??0)<3)) continue;
+      for(const candidate of p.exact.values()) {
+        p.groups.add(candidate.group);
+        const length=candidate.key.length;
+        if(!p.lengths.has(length)) p.lengths.set(length,[]);
+        p.lengths.get(length)!.push(candidate);
+      }
+      if(p.groups.size>=3) result[locale].push(p);
     }
   }
   for(const locale of locales) if(!result[locale].length) throw Error('No playable prompts for '+locale);
@@ -83,14 +93,18 @@ export function match(prompt:Prompt,text:string,mode:Spelling):Verdict {
   const key=normalize(text),initial=key[0]?.toUpperCase();
   const base={key,initial,letter:prompt.letter};
   if(initial!==prompt.letter) return {...base,decision:'initial'};
-  if(!validLabel.test(key)) return {...base,decision:'invalid'};
-  const exact=prompt.exact.get(key);
+  if(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(text)||!validLabel.test(key)) return {...base,decision:'invalid'};
+  const exact=prompt.exact.get(key)??prompt.extended?.(key);
   if(exact) return {...base,decision:'exact',distance:0,answer:exact.display,group:exact.group};
   let closest=Infinity,best:Candidate|undefined,tie=false;
+  const title=prompt.locale==='pl' && ['game','movie','car'].includes(prompt.category);
+  const numbers=(s:string)=>s.match(/\p{N}+|\b[ivxlcdm]+$/gu)?.join(' ');
+  const digits=title?numbers(key):undefined;
   if(mode!=='strict') for(const [length,items] of prompt.lengths) {
     const bound=Math.min(closest,limits[mode][Math.min(4,Math.floor(length/5))]);
     if(!bound || Math.abs(length-key.length)>bound) continue;
     for(const item of items) {
+      if(title && digits!==numbers(item.key)) continue;
       const edits=distance(item.key,key,bound);
       if(edits>bound) continue;
       if(edits<closest) {closest=edits;best=item;tie=false;}

@@ -120,5 +120,19 @@
   "wrongLetter": "Wrong initial",
   "all": "All",
   "error_incomplete": "Finish reviewing the partially approved import first.",
-  "openEvidence": "Open evidence"
+  "openEvidence": "Open evidence",
+  "bundle": "Polish dictionary bundle",
+  "part": "Batch",
+  "retryFolder": "Retry the bundle from the CLI",
+  "complete": "Reviewed",
+  "superseded": "Replaced",
+  "protected": "Local decision",
+  "grouping": "AI grouping",
+  "assisted": "AI display form",
+  "discrepancy": "Different normalized keys",
+  "evidence": "Multiple or missing exact QIDs",
+  "alias": "Source alias",
+  "confirmAdditions": "I reviewed the summary and confirm approval of the remaining straightforward additions only",
+  "approveAdditions": "Approve additions",
+  "error_protected": "Preserve the local decision. Reject this proposal or reconcile the existing label and restage."
 }

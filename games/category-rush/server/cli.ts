@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {adminConfig} from '../../../server/admin.ts';
 
 const {positionals,values:v}=parseArgs({allowPositionals:true,options:{
-  db:{type:'string'},csv:{type:'string'},manifest:{type:'string'},category:{type:'string'},
+  bundle:{type:'string'},db:{type:'string'},csv:{type:'string'},manifest:{type:'string'},category:{type:'string'},
   locale:{type:'string'},initial:{type:'string'},source:{type:'string'},stage:{type:'boolean'},'dry-run':{type:'boolean'}
 }});
 const path=v.db??join(adminConfig(process.env.PORTAL_ORIGIN??'http://127.0.0.1:8080').data,'category-rush.sqlite');
@@ -20,7 +20,10 @@ try {
   const [op]=positionals;
   if(positionals.length!==1) throw Error('Expected one command');
   if(op==='init') console.log(path);
-  else if(op==='migrate-legacy' && !v['dry-run'] && !v.stage) {
+  else if(op==='import-bundle') {
+    if(!v.bundle||!!v.stage===!!v['dry-run']||!d.version) throw Error('Initialize first and choose --bundle <folder> with --stage or --dry-run');
+    console.log(JSON.stringify({path,active:d.version,...await runWorker(path,{folder:v.bundle,dry:!!v['dry-run'],actor:'cli'})},null,2));
+  } else if(op==='migrate-legacy' && !v['dry-run'] && !v.stage) {
     const active=d.seed();
     console.log({active,path,...JSON.parse(String(d.one("SELECT details FROM audit WHERE action='migrate'").details))});
   } else if(op==='import'||op==='migrate-legacy') {
