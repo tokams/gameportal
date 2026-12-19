@@ -1,7 +1,9 @@
 // Orbit | Gameportal invitation renderer. One instance per active invitation.
 // Both supported versions have three finders and one small alignment target.
+const burstAt = 1.56;
 export default {
   id: 'orbit',
+  burstAt,
   settledAt: 3.8,
   lobbyScale: 0.835,
   supports(n) { return n === 37 || n === 41; },
@@ -258,7 +260,7 @@ function makeSwarm(canvas,qr) {
   let rot,face=1;
   const stars=Array.from({length:104},()=>({x:(rand()-.5)*half*2,y:(rand()-.5)*half*2,r:.026+.064*rand()**3,ph:rand()*tau,speed:.4+rand()*.52}));
 
-  // Preserve the original opening trajectories independently of the stars.
+  // Keep the opening trajectories independent of the stars.
   seed=-1852583677;
   const particles=[],tiles=[];
   // Each member gets a different approach, duration, orbit, and final phase.
@@ -315,8 +317,8 @@ function makeSwarm(canvas,qr) {
   const sources=particles.map(q=>({rc:q.rc,ph:q.ph,j:q.j,z:q.z,init:q.initial}));
   const order=[...particles].sort((a,b)=>b.r-a.r);
   for(const q of order){
-    q.t0=1.45+.2*q.r/R+.09*q.j;
-    q.t1=2.87+.53*q.r/R+.078*sin(q.a*4-7*q.r/R)+.047*q.j;
+    q.t0=burstAt+.12*q.j;
+    q.t1=2.45+1.06*q.r/R+.078*sin(q.a*4-7*q.r/R)+.047*q.j;
     q.end=q.a-bend(q.r)-flow(q.t1)+.22;
   }
   const projected=s=>s.init+.23*(.5-s.z)*dk;
@@ -368,28 +370,39 @@ function makeSwarm(canvas,qr) {
     c.closePath();c.fillStyle=col;c.fill();
   }
   function flight(q,t,x,y,angle,major,minor,L,H,k){
-    const u=cap(k),ease=step(.05,1,u**1.27),f=step(.44,1,k);
+    const u=cap(k),ease=step(.05,1,u**.84),f=step(.23,.93,k);
     const s=q.src;
     const base=s.rc+.85*sin(s.ph+2*t)+(.5-s.j)*.6*t;
-    const ra=mix(base,hypot(x,y),ease);
+    // Pull each drop into the eye, then launch it along its own spoke.
+    // Keep the angular bend at the source radius during launch so the
+    // motion reads as an outward blast before the streams curl into cells.
+    const charge=step(.49+.24*s.j,burstAt-.08,t);
+    const age=t-q.t0;
+    const launch=cap(age/(.44+.26*(1-s.z)));
+    const travel=1-(1-launch)**3;
+    const jet=step(-.06,.05,age)*(1-step(.08,.53,age));
+    const reach=.48*base+.48*q.r+R*(.07+.19*s.z);
+    const radius=mix(base,mix(.14*base,reach,travel),charge);
+    const ra=mix(radius,hypot(x,y),ease);
     const ph=s.init+.23*(.5-s.z)*min(t,dk)+.07*sin(s.ph+3*t)*(1-ease);
     const da=atan2(y*q.x-x*q.y,x*q.x+y*q.y);
-    const ang=bend(ra)+ph+stream+ease*(q.correct+da+flow(q.t1)-stream+min(0,t-q.t1)*(-.52));
+    const ang=bend(mix(ra,base,charge*(1-ease)))+ph+stream+.97*charge*(travel-1)
+      +ease*(q.correct+da+flow(q.t1)-stream+min(0,t-q.t1)*(-.52));
     const land=step(.946,1,k);
     const px=mix(ra*cos(ang),x,land),py=mix(ra*sin(ang),y,land);
     const spark=.5+.5*sin(s.ph+t*5.4);
-    const a=ang-1.73;
+    const a=ang-1.73+.94*charge*(travel-1)+1.73*jet;
     const bank=sin(PI*step(.34,.92,u))**2;
     const dir=a+.5*atan2(sin(2*(angle-a)),cos(2*(angle-a)))*f-.46*bank;
     const front=s.z>.86;
-    const lu=mix(97+90*s.z+27*spark+25*front,L,f)+25*bank;
+    const lu=mix(97+90*s.z+27*spark+25*front,L,f)+25*bank+65*jet;
     const hue=mix(.5+.47*cos(4*ang-8*ra/R+2*t+s.j*2),H,f);
     const tail=(1-f)*(.48+1.2*s.z)*(.46+.49*step(.55,1.6,t));
     const size=(.11+.23*s.z)*(.97+.18*spark);
     const cl=k<.35?color(lu,hue):ocean(lu,hue,f);
     if(front&&f<.98)light(s.j>.5?ice:lilac,px,py,1.75,.36*(1-f));
     const stretch=step(1,.915,k);
-    const wide=mix(size*1.42+.18*tail,major,f);
+    const wide=mix(size*1.42+.18*tail,major,f)+jet*(.23+1.06*s.z);
     const high=mix(size*.77,minor,f)*(1-.22*bank);
     drop(px,py,dir,wide,high*(1-.34*f*stretch),stretch,cl,-.27);
   }
@@ -850,6 +863,34 @@ function makeSwarm(canvas,qr) {
     }
     c.globalCompositeOperation='source-over';c.globalAlpha=1;
   }
+  function pulse(t,charge){
+    const age=t-burstAt;
+    const wave=cap(age/.52);
+    const r=R*(.08+1.02*(1-(1-wave)**2));
+    c.globalCompositeOperation='lighter';
+    light(lilac,0,0,R*.84,charge*.85);
+    light(ice,0,0,R*(.18+.58*charge),charge);
+    const flash=step(-.22,.035,age)*step(.34,.035,age);
+    if(flash>0){
+      light(ice,0,0,R*.66,flash);
+      c.save();
+      c.scale(1,.067);
+      light(blue,0,0,R*1.46,flash);
+      light(ice,0,0,R*.98,flash);
+      c.restore();
+    }
+    // A broad luminous front and a finer trailing ripple cross the water.
+    if(wave>0 && wave<1){
+      const strength=step(0,.15,wave)*step(1,.5,wave);
+      c.globalAlpha=strength;
+      c.strokeStyle='#2069c7';c.lineWidth=R*.046*(1-wave);
+      c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
+      c.strokeStyle='#73efff';c.lineWidth=.14;
+      c.beginPath();c.arc(0,0,r*.94,0,tau);c.stroke();
+      c.globalAlpha=1;
+    }
+    c.globalCompositeOperation='source-over';
+  }
   function render(t){
     const yaw=0;
 
@@ -862,14 +903,20 @@ function makeSwarm(canvas,qr) {
 
     queue(t,yaw);
     const lighting=step(1.81,3.23,t);
+    const charge=step(.56,burstAt,t)*step(burstAt+.52,burstAt,t);
+    const water=1-.58*step(burstAt,burstAt+.43,t)*step(3.58,2.41,t);
     c.save();c.rotate(rot);
+    // Leave the stone rim in place as the water drains into the core.
+    const swell=1-.74*charge;
+    c.scale(swell,swell);
+    c.globalAlpha=water;
     c.drawImage(deep,-R,-R,R*2,R*2);
     c.globalCompositeOperation='lighter';
     c.rotate(-.271*t+.13*sin(.41*t));
-    c.globalAlpha=.76;c.drawImage(veil,-R,-R,R*2,R*2);
+    c.globalAlpha=.76*water;c.drawImage(veil,-R,-R,R*2,R*2);
     c.rotate(-.26*t+.53);
     const glintRadius=R*(.974+.026*sin(t*.91));
-    c.globalAlpha=.47;c.drawImage(strands,-glintRadius,-glintRadius,glintRadius*2,glintRadius*2);
+    c.globalAlpha=.47*water;c.drawImage(strands,-glintRadius,-glintRadius,glintRadius*2,glintRadius*2);
     c.restore();
     if(lighting<1){
       c.globalCompositeOperation='lighter';
@@ -884,11 +931,12 @@ function makeSwarm(canvas,qr) {
       const m=q.initialLook;
       flight(q,t,q.x,q.y,m.dir,m.w,m.h,m.lum,m.hue,(t-q.t0)/(q.t1-q.t0));
     }
-    if(t>2.72)drawRest(t);
+    if(t>2.36)drawRest(t);
     school(held);
 
     drawWells(t);
     school(near);
+    if(charge>0)pulse(t,charge);
     rim(t);
 
     c.setTransform(1,0,0,1,0,0);

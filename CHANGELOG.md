@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep the vortex moving while the TV loads the lobby and prepares Orbit. The preview blends into the live animation once the worker is drawing.
+- Replace the spinning loading image with streams of foam. On opening, reloading or resetting the TV the vortex contracts and bursts into the QR, with sparks continuing beyond the stone ring.
 
 - Added Orbit to each TV’s phone invitation. The animated QR keeps moving after it forms. Plain scanning and six-digit entry work immediately. The [renderer and encoder](README.md#invitation-modules) can be replaced independently.
 

@@ -169,19 +169,16 @@ ol li:first-child {background:#453382}
 }
 .steps {position:absolute;inset:0;width:100%;height:100%;background:none;border:0;padding:0}
 .steps:focus,.steps:hover:enabled {outline:none;filter:none}
-.aperture {display:block;top:50%;width:var(--gate);aspect-ratio:1;clip-path:circle(37.56%);overflow:hidden}
+.aperture {display:block;top:50%;width:var(--gate);aspect-ratio:1}
+.portal-art {position:absolute;inset:0;pointer-events:none}
 .arcane,.arcane canvas {position:absolute;inset:0;width:100%;height:100%;border-radius:0;forced-color-adjust:none}
-.portal-current {
-  position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#03102c;
-}
-.portal-current>span {
-  position:absolute;inset:8.25%;border-radius:50%;overflow:hidden;
-  background:
-    radial-gradient(circle closest-side,#03102c 6%,#04124680 45%,#169fff40 74%,#6efbff 83%,#084a9d 84%,#03102c 90%),
-    repeating-conic-gradient(#032369,#318bee 35deg,#72deff 43deg,#09266c 65deg,#032369 90deg);
-}
-.portal-current img {display:block;width:100%;height:100%}
-.expanded .portal-current>span {inset:0}
+.arcane {clip-path:circle(37.56%);overflow:hidden;background:#03102c}
+.arcane .portal-current {transform:scale(.835)}
+/* Only the face is masked by the stone opening. The spray crosses its edge. */
+.portal-spray {position:absolute;inset:-16.75%;width:133.5%;height:133.5%;border-radius:0}
+.expanded .arcane {clip-path:none;border-radius:3cqh}
+.expanded .portal-current {transform:none}
+.expanded .portal-spray {inset:-30%;width:160%;height:160%}
 .arcane>img {
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:52%;height:52%;image-rendering:pixelated;forced-color-adjust:none
@@ -275,7 +272,7 @@ ol li:first-child {background:#453382}
   position:relative;inset:auto;transform:none;clip-path:none;
   width:min(78cqh,44cqw);height:auto;aspect-ratio:1;
 }
-.expanded .aperture {border-radius:3cqh}
+.expanded .aperture {border-radius:3cqh;overflow:hidden}
 .expanded.plain {background:#0b0a26}
 .plain-qr {image-rendering:pixelated;forced-color-adjust:none}
 .overlay:has(.preferences) {background:#090822ed;display:grid;grid-template-rows:minmax(0,1fr)}
