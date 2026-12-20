@@ -135,7 +135,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
 for(const origin of ['https://dev-gameportal.hereme.no','https://gameportal.hereme.no'])
 test(origin+' can start an eight-kart race within relay limits and keep a second room usable',async t=>{
   local('build','web');
-  const id=docker(['run','-d','--memory=128m','--cpus=0.5','--cap-drop=ALL',
+  const id=docker(['run','-d','--memory=128m','--memory-swap=128m','--cpus=0.5','--cap-drop=ALL',
     '--security-opt=no-new-privileges:true','-p','127.0.0.1::8080','-e','PORTAL_ORIGIN='+origin,project+':local']);
   const peers=[];
   t.after(()=>{
@@ -197,6 +197,16 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
     phone.send({type:'configure',rev:phone.view.rev,input:{op:'ready'}});
     await waitFor(()=>tv.view.canStart,'ready');
     return tv;
+  }
+  // Fill the remaining TV allowance and exercise the encoder before worker startup.
+  const otherRooms=[];
+  for(let i=0;i<6;i++)otherRooms.push(await open({type:'create',locale:'en'}));
+  for(const room of otherRooms){
+    const invitation=await fetch('http://'+host+'/invitation-intro.gif',{
+      headers:{Authorization:'Bearer '+room.view.qr.gif},signal:AbortSignal.timeout(18000)
+    });
+    assert.equal(invitation.status,200);
+    await invitation.arrayBuffer();
   }
   const a=await setup(),b=await setup();
   const tower=await open({type:'create',locale:'en'});

@@ -9,7 +9,9 @@ import {Circuit,FreeRoam} from '../../public/fjord-run/events.js';
 
 const {settings,grid,count}=workerData;
 const bytes=readFileSync(new URL('./island-'+settings.world+'.bin',import.meta.url));
-const world=decodeWorld(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+// The island is a standalone file buffer. Share its typed views with the world.
+if(bytes.byteOffset!==0||bytes.byteLength!==bytes.buffer.byteLength)throw Error('Expected a dedicated island buffer');
+const world=decodeWorld(bytes.buffer);
 const road=islandRoad(world,world.routes.find(r=>r.key===settings.track));
 if(road.course)road.course.laps=settings.laps;
 road.collisions=settings.collisions;

@@ -10,6 +10,8 @@ The server deals every slot and keeps future assignments private. A 60 Hz Rapier
 
 The 128 MiB deployments share one worker allowance between Race and Snout Scouts until actual worker exit. Tower Drop runs in the main process and keeps its previous policy. A busy room retains its lobby. Loading has a 45-second bound, worker replies have a 10-second bound and disconnected participants have the portal's 60-second window. Freeze the clock during that wait and clear input before resuming. A permanent active departure reopens setup.
 
+The relay image compiles the TypeScript entry points and rewrites their imports during the build. Run the emitted JavaScript with V8's size and memory-saving options to reserve memory for Rapier when other rooms are joining. Local development keeps the existing source entry points. Race reads the binary island into one buffer whose views remain owned by the simulation.
+
 The web service inventories public files at startup. It caches files up to 32 KiB and sends larger files from the immutable image using one reusable 32 KiB buffer per response. This avoids retaining the house, world meshes, audio effects, fonts and engine bundles for the lifetime of a worker. Advance the file cursor only after each socket write completes. Keep the allowlists and content types unchanged.
 
 ## Consequences
