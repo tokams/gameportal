@@ -226,7 +226,7 @@
   "scanManual": "Enter the TV code",
   "scanOr": "or enter a code",
   "scanTap": "Open camera",
-  "scanDenied": "Camera access denied. Enter the code or change your browser permissions.",
+  "scanDenied": "Camera access denied.",
   "scanBusy": "Camera in use. Close the other app or enter the code.",
   "scanUnavailable": "Camera unavailable. Enter the six digits on the TV.",
   "scanUnsupported": "Scanning unavailable. Enter the TV code.",

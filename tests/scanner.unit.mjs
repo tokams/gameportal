@@ -16,7 +16,7 @@ function fixture(overrides={}){
  return {...engine,media,track,state,stats:()=>[ended,got,calls]}
 }
 test('all tracks stopped before one handoff',async()=>{const s=fixture();await s.start();await flush();assert.deepEqual(s.stats(),[1,1,1])})
-test('late grant after manual input closes immediately',async()=>{let grant;const s=fixture({request:()=>new Promise(r=>grant=r)});const pending=s.start();s.stop();grant(s.media);await pending;assert.deepEqual(s.stats(),[1,0,0])})
+test('late grant after manual submission closes immediately',async()=>{let grant;const s=fixture({request:()=>new Promise(r=>grant=r)});const pending=s.start();s.stop();grant(s.media);await pending;assert.deepEqual(s.stats(),[1,0,0])})
 test('stop ignores delayed detection',async()=>{let finish;const s=fixture({getDecoder:async()=>()=>new Promise(r=>finish=r)});await s.start();s.stop();finish([url]);await flush();assert.deepEqual(s.stats(),[1,0,0])})
 test('permission denied produces manual state',async()=>{const s=fixture({request:async()=>{throw {name:'NotAllowedError'}}});await s.start();assert.deepEqual(s.state,['pending','denied'])})
 test('multiple codes never auto-join',async()=>{const s=fixture({getDecoder:async()=>async()=>[url,url]});await s.start();await flush();s.stop();assert.ok(s.state.includes('multiple'));assert.equal(s.stats()[1],0)})
@@ -91,4 +91,20 @@ test('stopping while camera zoom is pending cancels the preview update and scan'
  assert.deepEqual(levels,[1])
  assert.deepEqual(scans,[1])
  assert.equal(s.stats()[0],1)
+})
+
+test('typing holds the stream, rejects an in-flight invitation and resumes with a fresh frame',async()=>{
+ const pending=Promise.withResolvers()
+ let frames=0
+ const s=fixture({getDecoder:async()=>()=>++frames===1?pending.promise:[url]})
+ await s.start()
+ s.setReading(false)
+ pending.resolve([url])
+ await flush()
+ assert.equal(frames,1)
+ assert.deepEqual(s.stats().slice(0,2),[0,0])
+ s.setReading(true)
+ await new Promise(r=>setImmediate(r))
+ assert.equal(frames,2)
+ assert.deepEqual(s.stats().slice(0,2),[1,1])
 })

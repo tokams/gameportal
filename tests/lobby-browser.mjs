@@ -120,6 +120,19 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
     await phone.locator('.camera [role=status]').filter({hasText:/Looking for/}).waitFor();
   }
   await changeZoom(3);
+  const full=(await phone.locator('.lens').boundingBox()).height;
+  const track=await phone.evaluateHandle(()=>window.camera);
+  await phone.tap('#code');
+  await phone.setViewportSize({width:390,height:285});
+  await checkTargets(phone,'.lens,#code,form button');
+  assert.ok((await phone.locator('.lens').boundingBox()).height<full);
+  assert.ok(await zoom.isHidden());
+  assert.equal(await track.evaluate(t=>t.readyState),'live');
+  // Keyboard dismissal can resize the viewport without a native blur.
+  await phone.setViewportSize({width:390,height:844});
+  await zoom.getByRole('button',{name:'3×',pressed:true}).waitFor();
+  assert.equal((await phone.locator('.lens').boundingBox()).height,full);
+  assert.ok(await track.evaluate(t=>t===document.querySelector('video').srcObject.getVideoTracks()[0]));
   await phone.evaluate(src=>window.paint(src,200),qr);
   if(liveOrigin){
     await phone.locator('#nickname').waitFor();
@@ -129,12 +142,13 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
     await phone.locator('.camera [role=status]').filter({hasText:/Aim at/}).waitFor();
     await phone.locator('#code').fill('12345678');
     assert.ok(await phone.locator('form button').isDisabled());
-    assert.equal(await phone.evaluate(()=>window.camera.readyState),'ended');
+    assert.equal(await track.evaluate(t=>t.readyState),'live');
     assert.ok(await zoom.isHidden());
     await phone.locator('#code').fill(code);
-    await phone.press('#code','Enter');
+    await phone.tap('form button');
     await phone.locator('#nickname').waitFor();
     assert.deepEqual(messages.filter(x=>x==='code'),['code']);
+    assert.equal(await track.evaluate(t=>t.readyState),'ended');
   }
   assert.ok(scripts.includes('/jsqr.js'));
   assert.ok(!scripts.includes('/portal-host.js'));

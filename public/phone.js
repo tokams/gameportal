@@ -24,6 +24,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     screen.innerHTML=`<section class="entry scanner scroll">${brand}
       <div class="camera">
         <h1>${t('scanHeading')}</h1><p>${t('scanHelpTV')}</p>
+        <div class="mini-portal" aria-hidden="true" hidden></div>
         <div class="lens"><video muted autoplay playsinline></video></div>
         <div class="zoom" role="group" aria-label="${t('scanZoom')}" hidden>
           ${zoomLevels.map(level=>`<button type="button" data-zoom="${level}">${level}×</button>`).join('')}
@@ -58,15 +59,20 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     };
     const labels={pending:'scanAllow',scanning:'scanActive',denied:'scanDenied',busy:'scanBusy',
       unavailable:'scanUnavailable',unsupported:'scanUnsupported',paused:'scanPaused',wrong:'scanWrong',
-      multiple:'scanMultiple',tap:'scanTap',manual:'scanManual',invalid:'scanDigits'};
+      multiple:'scanMultiple',tap:'scanTap',manual:'scanManual'};
     const connecting=()=>{
       screen.innerHTML=`<section class="center" role="status">${brand}<h2>${t('connecting')}</h2></section>`;
     };
     scanner=mountEntry({video:find('video'),zoomGroup:find('.zoom'),form:input.form,input,scanButton,auto,origin:location.origin,
       async loadFallback(){await import('/jsqr.js');return globalThis.jsQR;},
-      setState(state,live){
+      setState(state,live,editing){
+        const panel=find('.scanner');
+        panel.classList.toggle('editing',live&&editing);
+        if(live&&editing)panel.scrollTop=0;
+        find('label').textContent=t(state==='denied'?'scanManual':'scanOr');
+        find('.mini-portal').hidden=state!=='denied';
         find('.lens').hidden=!live;
-        find('[role=status]').textContent=t(labels[state]);
+        find('[role=status]').textContent=t(live&&editing?'scanManual':labels[state]);
         scanButton.textContent=t(state==='paused'?'scanResume':'scanTap');
         scanButton.hidden=live;
       },

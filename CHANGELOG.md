@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Entering a room code keeps a small camera preview above the field. Closing the keyboard resumes scanning at the selected zoom. A small portal replaces the preview if camera access is denied.
+
 - The phone QR scanner offers 1×, 2×, 3× and 4× zoom. It uses the current camera’s zoom when available and crops locally so scanning follows the preview.
 
 - The TV camera pulls back and pans across one continuous landscape when entering a game. The portal stays anchored to its steps in both layouts. Chromecast loads a smaller texture, movement uses transforms and game previews wait for the pan before animating.

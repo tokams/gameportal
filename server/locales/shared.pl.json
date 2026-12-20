@@ -226,7 +226,7 @@
   "scanManual": "Wpisz kod z telewizora",
   "scanOr": "lub wpisz kod",
   "scanTap": "Włącz aparat",
-  "scanDenied": "Brak dostępu do aparatu. Wpisz kod lub zmień uprawnienia w przeglądarce.",
+  "scanDenied": "Brak dostępu do aparatu.",
   "scanBusy": "Aparat jest zajęty. Zamknij inną aplikację lub wpisz kod.",
   "scanUnavailable": "Aparat niedostępny. Wpisz sześć cyfr z telewizora.",
   "scanUnsupported": "Skanowanie niedostępne. Wpisz kod z telewizora.",

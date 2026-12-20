@@ -67,9 +67,20 @@ function cameraZoom(track){
 const release=s=>s?.getTracks().forEach(t=>t.stop())
 export function scanner({video,origin,getDecoder,onState,onInvite,onZoom,
   request=c=>navigator.mediaDevices.getUserMedia(c),interval=165}){
-  let epoch=0,timer,stream,changeZoom
+  let epoch=0,timer,stream,refresh,reading=true,level=1
+  function setReading(enabled){
+    if(reading===enabled)return
+    reading=enabled
+    refresh?.()
+  }
+  function setZoom(value){
+    if(!zoomLevels.includes(value))throw RangeError('Invalid scanner zoom')
+    if(!refresh||value===level)return
+    level=value
+    refresh()
+  }
   function stop(){
-    epoch++;clearTimeout(timer);timer=changeZoom=null
+    epoch++;clearTimeout(timer);timer=refresh=null
     release(stream);stream=null;video.pause();video.srcObject=null
   }
   async function start(){
@@ -83,7 +94,8 @@ export function scanner({video,origin,getDecoder,onState,onInvite,onZoom,
     if(epoch!==run)return release(next)
     stream=next
     for(const track of stream.getTracks())track.addEventListener('ended',()=>fail('unavailable'),{once:true})
-    let level=1,crop=1
+    level=1
+    let crop=1
     onZoom(level,crop)
     video.muted=true;video.playsInline=true;video.srcObject=stream
     try{await video.play()}catch{return fail('tap')}
@@ -92,43 +104,48 @@ export function scanner({video,origin,getDecoder,onState,onInvite,onZoom,
     try{decode=await getDecoder()}catch{return fail('unsupported')}
     if(epoch!==run)return
     const adjust=cameraZoom(stream.getVideoTracks()[0])
-    let prior='',revision=0,applied=0
-    changeZoom=value=>{
-      if(!zoomLevels.includes(value))throw RangeError('Invalid scanner zoom')
-      if(value===level)return
-      level=value;revision++
-      if(timer){clearTimeout(timer);tick()}
+    let prior='scanning',revision=0,applied=1,busy=false
+    // A tap or edit invalidates any outstanding detection. Finish it before
+    // sampling again so two camera adjustments or reads can never overlap.
+    refresh=()=>{
+      revision++
+      clearTimeout(timer)
+      if(!busy)tick()
     }
     onState('scanning')
     async function tick(){
-      if(epoch!==run)return
-      timer=null
-      // Only one camera adjustment or decode can be in flight. A new tap
-      // invalidates the previous frame even if the user returns to 1×.
+      if(epoch!==run||!reading)return
       const frame=revision
-      if(frame!==applied){
-        try{crop=await adjust(level)}
+      busy=true
+      await sample(frame)
+      busy=false
+      if(epoch!==run||!reading)return
+      if(frame!==revision)return tick()
+      timer=setTimeout(tick,interval)
+    }
+    async function sample(frame){
+      if(level!==applied){
+        const target=level
+        try{crop=await adjust(target)}
         catch(error){
           if(epoch===run)console.warn('Camera zoom failed',error.name)
           return fail('unavailable')
         }
         if(epoch!==run)return
-        if(frame!==revision)return tick()
-        applied=frame
-        onZoom(level,crop)
+        applied=target
+        onZoom(target,crop)
+        if(frame!==revision)return
       }
       let raw
       try{raw=await decode(video,crop)}catch{return fail('unsupported')}
-      if(epoch!==run)return
-      if(frame!==revision)return tick()
+      if(epoch!==run||frame!==revision)return
       const valid=raw.map(v=>readInvite(v,origin)).filter(Boolean)
       if(valid.length===1){stop();onInvite(valid[0]);return}
       const code=valid.length>1?'multiple':raw.length?'wrong':'scanning'
       if(code!==prior)onState(code)
       prior=code
-      if(epoch===run)timer=setTimeout(tick,interval)
     }
     tick()
   }
-  return {start,stop,setZoom:level=>changeZoom?.(level)}
+  return {start,stop,setZoom,setReading}
 }

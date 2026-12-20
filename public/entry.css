@@ -35,3 +35,13 @@
   .scanner .zoom {margin-bottom:6px}
   .scanner form,.scanner nav,.scanner .display-link,.scanner #scan,.scanner>small {grid-column:2}
 }
+
+/* Keep the same stream while the keyboard shares the visible viewport. */
+.scanner.editing :is(.brand,h1,.camera p,.camera [role=status]),
+.scanner:has(.mini-portal:not([hidden])) :is(.brand,h1,.camera p) {display:none}
+.scanner.editing .lens {width:88px;margin:0 auto;border-radius:18px}
+.scanner .mini-portal {
+  width:76px;aspect-ratio:4/5;margin:0 auto;
+  background:url('/icon.png') center 80% / 140% auto no-repeat;
+  mask-image:radial-gradient(ellipse closest-side,#000 82%,transparent);
+}

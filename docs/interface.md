@@ -26,6 +26,8 @@ Supply `art` for simple illustrated previews or export `preview(root, refresh)` 
 
 The phone starts each camera session at 1×. Offer 1×, 2×, 3× and 4× while scanning, including when a code is wrong or ambiguous. The scanner serializes changes with detection and discards results from an earlier selection. Use the current track’s reported zoom relative to its starting value. Apply any remaining magnification equally to the preview and the square sampled by both decoders. When the track exposes no zoom, the entire adjustment is a local crop. Keep the framing guide fixed and manual entry available at every level.
 
+Focusing the six-digit field keeps the same live track in a compact preview above the form. Suspend detection and hide zoom controls until blur or keyboard dismissal restores the full view. Neither action may request a new stream. Stop the stream on submission, page hide or disposal. Denial replaces the camera with a small static portal and leaves the code field and explicit retry available.
+
 ## Verification
 
 Run `npm.cmd run check`, `npm.cmd test`, `npm.cmd run test:browser` and `npm.cmd run test:docker`. The browser suite includes `tests/portal-controls.mjs`. It walks the whole shelf with two linked displays, reloads a phone in each lobby, checks guest permissions and room assignment, cancels a removal, then removes a seat during play and checks cleanup. Dedicated game tests cover the D-pad, controls, language changes, reconnect, results and replay. Check physical remotes and four-way rendering on the target Chromecast separately.

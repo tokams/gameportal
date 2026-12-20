@@ -96,6 +96,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
     p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
     p.on('websocket',socket=>frames.push(socket));
     p.setDefaultTimeout(4500);
+    if(path==='/join')await p.context().grantPermissions([],{origin});
     await p.goto(origin+path);
     return p;
   }
@@ -109,6 +110,8 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await shot(pl,'home-pl');
   const p1=await open(invite.slice(origin.length),'pl-PL',true);
   const p2=await open('/join','en-US',true);
+  await p2.locator('.mini-portal').waitFor();
+  assert.ok(await p2.locator('.lens').isHidden());
   await checkKeyboard(p2,'#code','.entry input,.entry button,.entry label');
   assert.equal(await p2.getByRole('link',{name:'Privacy policy'}).getAttribute('href'),'/privacy');
   await shot(p2,'code');
