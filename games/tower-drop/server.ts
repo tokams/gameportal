@@ -80,9 +80,11 @@ class TowerMatch implements Match {
     this.missing=new Set(unavailable.map(m=>m.id));
     this.updatePause(now);
   }
-  depart(ids:Set<string>){
+  canContinue(ids:ReadonlySet<string>){
+    return this.finished || this.builders.filter(b=>!b.departed&&!ids.has(b.id)).length>=2;
+  }
+  depart(ids:ReadonlySet<string>){
     for(const b of this.builders)if(ids.has(b.id))b.departed=true;
-    return this.finished || this.builders.filter(b=>!b.departed).length>=2;
   }
 
   private finish(){

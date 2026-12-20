@@ -14,7 +14,7 @@ export const action = z.discriminatedUnion('type', [
   z.strictObject({type:z.literal('pair'),code:z.string().regex(/^\d{8}$/),rosterRev:rev,rev}),
   z.strictObject({type:z.enum(['inviteTV','cancelTV']),request:z.uuid(),rev}),
   z.strictObject({type:z.literal('removeTV'),room:z.int(),count:z.int(),rev}),
-  z.strictObject({type:z.literal('removePlayer'),match:z.string(),player:z.string(),rosterRev:rev,rev}),
+  z.strictObject({type:z.literal('removePlayer'),match:z.string().optional(),player:z.string(),rosterRev:rev,rev}),
   z.strictObject({type:z.literal('requestSeat'),match:z.string(),name,rev}),
   z.strictObject({type:z.literal('decideSeat'),match:z.string(),request:z.uuid(),accept:z.boolean(),rev}),
   z.strictObject({type:z.literal('highlight'),game:z.string(),rev}),
@@ -140,11 +140,16 @@ export class Room {
     }
     this.removeSeats(this.seats.filter(s=>s.room===display),'ended');
   }
+  private endsMatch(ids:ReadonlySet<string>){
+    return !!this.match && !this.match.canContinue?.(ids);
+  }
   private removeSeats(departing:Seat[],reason:string) {
     if(!departing.length) return;
     for(const seat of departing) seat.peer?.end(reason);
     this.seats=this.seats.filter(s=>!departing.includes(s));
-    if(this.match && !this.match.depart?.(new Set(departing.map(s=>s.player.id)))) this.select(this.selected);
+    const ids=new Set(departing.map(s=>s.player.id));
+    if(this.endsMatch(ids))this.select(this.selected);
+    else this.match?.depart?.(ids);
     this.rosterChanged();
   }
   private get capacity() { return this.selected?.max ?? 8; }
@@ -153,9 +158,9 @@ export class Room {
   private get available() { return !!this.selected?.available(this.settings!,this.language); }
   private get hasSpace() { return !this.closed && !!this.host.peer && this.seats.length < this.capacity; }
   private get canJoin() { return this.hasSpace && !this.match; }
-  private get playerControls() {return !!(this.match && this.selected?.playerControls);}
+  private get seatRecovery() {return !!(this.match && this.selected?.seatRecovery);}
   private canRecover(display:Display) {
-    return this.playerControls && this.seats.some(s=>s.room===display && !s.peer);
+    return this.seatRecovery && this.seats.some(s=>s.room===display && !s.peer);
   }
   private allowAttempt(now:number) {
     this.attempts=this.attempts.filter(at=>now-at<60000);
@@ -238,7 +243,7 @@ export class Room {
     seat.peer=peer;
     if(seat.player) {
       seat.player.online=true;
-      if(this.playerControls) this.rosterRev++;
+      this.rosterRev++;
     }
     this.advance(now);
     this.broadcast(now);
@@ -258,7 +263,7 @@ export class Room {
     seat.left=now;
     if(seat.player) {
       seat.player.online=false;
-      if(this.playerControls) this.rosterRev++;
+      this.rosterRev++;
     }
     this.advance(now);
     this.broadcast(now);
@@ -374,10 +379,10 @@ export class Room {
       options:!this.match?this.selected?.options?.(this.language):undefined,
       rooms:[...this.displays.values()].map(d=>({number:d.number,host:d===this.host,online:!!d.peer})),
       rosterRev:host?this.rosterRev:undefined,
-      playerControls:display && this.playerControls?{
+      playerControls:display?{
         code:this.canRecover(local)?local.digits:undefined,
         requests:host?[...this.requests.values()].map(({seat,id,number})=>({player:seat.player.id,id,number})):undefined,
-        endsMatch:this.seats.length<=this.selected!.min
+        endsFor:host&&this.match?this.seats.filter(s=>this.endsMatch(new Set([s.player.id]))).map(s=>s.player.id):[]
       }:undefined,
       pairing:pair && {request:pair.request,code:pair.code,remaining:pair.expires-now},
       players:this.seats.map(s=>({...s.player,room:s.room.number})),capacity:this.capacity,catalog,
@@ -449,9 +454,9 @@ export class Room {
     }
     if(input.rev!==this.rev) return this.notify(peer,'stale');
     if(input.type==='requestSeat' || input.type==='decideSeat' || input.type==='removePlayer') {
-      if(!this.playerControls || input.match!==this.matchId) return this.notify(peer,'stale');
+      if(input.match!==this.matchId || (input.type!=='removePlayer'&&!this.seatRecovery)) return this.notify(peer,'stale');
       if(input.type==='requestSeat') return this.requestSeat(peer,input.name,now);
-      if(!host || this.exitRequestedAt!==undefined) return;
+      if(!host || this.pairing || this.exitRequestedAt!==undefined) return;
       if(input.type==='decideSeat') return this.decideSeat(input.request,input.accept,now);
       const target=this.seats.find(s=>s.player.id===input.player);
       if(!target || input.rosterRev!==this.rosterRev) return this.notify(peer,'stale');

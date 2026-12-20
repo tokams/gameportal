@@ -1,3 +1,4 @@
+import {raceGame} from '../games/race/server.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -32,12 +33,12 @@ test('each site challenges its own media forwarder and rejects foreign origins a
 });
 
 type Client=ReturnType<typeof inbox>;
-function network(){
+function network(modules=games){
   const pairs=new Map();
   let digits=100000,now=1;
   function create(origin='https://example.org'){
     const tv=inbox();
-    const room=new Room(origin,tv.peer,now,()=>String(++digits),'en',games,pairs);
+    const room=new Room(origin,tv.peer,now,()=>String(++digits),'en',modules,pairs);
     return {tv,room};
   }
   const {tv,room}=create();
@@ -186,11 +187,11 @@ test('Only the host can kick a current seat, pruning votes and ending below the 
   assert.equal(resume(c.key(),inbox()),'lost');
   assert.deepEqual(tv.view().readyIds,[]);
   assert.equal(tv.view().awards.length,2);
-  assert.equal(tv.view().playerControls.endsMatch,true);
+  assert.deepEqual(tv.view().playerControls.endsFor,[a.view().self,b.view().self]);
   disconnect(b);
   send(tv,'removePlayer',{match,rosterRev:tv.view().rosterRev,player:b.view().self});
   assert.equal(tv.view().phase,'lobby');
-  assert.equal(tv.view().playerControls,undefined);
+  assert.deepEqual(tv.view().playerControls.endsFor,[]);
   assert.equal(a.view().players.length,1);
 });
 
@@ -462,4 +463,40 @@ test('independent voice grants, interrupted presses, conditional transfer, off d
   assert.equal(packets.at(-1).id,'');
   voice.sync(displays.slice(0,1),members.slice(0,3),6000);
   assert.equal(phones[0].latest().routes.length,0);
+});
+
+for(const game of [...games,raceGame])test(game.id+' uses the host roster in setup and play',t=>{
+  const {room,tv,link,join,send,resume,disconnect}=network([...games,raceGame]);
+  t.after(()=>room.shutdown());
+  const remote=link(),a=join(tv,0),b=join(remote,1);
+  send(tv,'select',{game:game.id});
+  assert.equal(tv.view().players[1].room,2);
+  const kick=()=>({player:b.view().self,rosterRev:tv.view().rosterRev,match:tv.view().match});
+  const prior=kick();
+  for(const peer of [a,b,remote])send(peer,'removePlayer',prior);
+  assert.equal(tv.view().players.length,2);
+  disconnect(b);
+  send(tv,'removePlayer',prior);
+  assert.equal(tv.latest().key,'stale');
+  send(tv,'removePlayer',kick());
+  assert.equal(resume(b.key(),inbox()),'lost');
+  const c=join(remote,1);
+  if(game.id==='race'||game.id==='snout-scouts'){
+    for(const p of [a,c])send(p,'configure',{input:game.id==='race'?{op:'ready'}:{op:'ready',value:true}});
+  }
+  assert.equal(tv.view().canStart,true);
+  send(tv,'start');
+  const {match,rosterRev,playerControls}=tv.view();
+  assert.ok(match);
+  assert.ok(playerControls.endsFor.includes(c.view().self));
+  const target={player:c.view().self,match,rosterRev};
+  for(const peer of [c,remote])send(peer,'removePlayer',target);
+  send(tv,'removePlayer',{...target,match:'stale'});
+  assert.equal(tv.view().players.length,2);
+  send(tv,'removePlayer',target);
+  assert.equal(c.latest().reason,'removed');
+  assert.equal(resume(c.key(),inbox()),'lost');
+  assert.equal(tv.view().phase,'lobby');
+  assert.equal(tv.view().players.length,1);
+  assert.equal(remote.view().phase,'lobby');
 });

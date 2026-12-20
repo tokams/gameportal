@@ -75,10 +75,8 @@ export class ScoutMatch implements Match {
       else this.phase='reconnecting';
     }
   }
-  depart(ids:Set<string>){
-    const keep=!this.grid.some(e=>ids.has(e.id));
-    if(!keep)this.lobby.failure='lostConnection';
-    return keep;
+  canContinue(ids:ReadonlySet<string>){
+    return !this.grid.some(e=>ids.has(e.id));
   }
   displayAction(number:number,value:unknown):Result{
     const result=display.safeParse(value);

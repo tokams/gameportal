@@ -273,7 +273,10 @@ export class CategoryMatch implements Match {
   }
   publicView(now:number) {return this.view(now);}
   playerView(id:string,now:number) {return this.view(now,id);}
-  depart(ids:Set<string>) {
+  canContinue(ids:ReadonlySet<string>){
+    return !!this.finale || this.players.filter(p=>!ids.has(p.id)).length>=2;
+  }
+  depart(ids:ReadonlySet<string>) {
     this.players=this.players.filter(p=>!ids.has(p.id));
     this.eligibility++;
     this.online=this.onlineIds();
@@ -285,7 +288,6 @@ export class CategoryMatch implements Match {
       this.confirmed.delete(id);
       this.awards.delete(id);
     }
-    return !!this.finale || this.players.length>=2;
   }
   dispose() {
     this.firstSaves.clear();
@@ -305,7 +307,7 @@ export class CategoryMatch implements Match {
 export function categoryRush(dictionary:()=>DictionaryView):Game {
   const playable=(locale:Locale)=>[...new Set(dictionary().active[locale].map(p=>p.category))];
   return {
-    id:'category-rush',namespace:'rush',min:2,max:8,playerControls:true,
+    id:'category-rush',namespace:'rush',min:2,max:8,seatRecovery:true,
     defaults:settings.parse({rounds:10}),settings,
     options:locale=>({categories,playable:playable(locale),spelling,points:finaleRules.points,minimum:finaleRules.minimum}),
     unavailableKey:'rush.selection',

@@ -176,11 +176,12 @@ export class Match implements GameMatch {
   }
   publicView(now:number){return this.view(now);}
   playerView(id:string,now:number){return this.view(now,id);}
-  depart(ids:Set<string>){
-    if(ids.has(this.artist.id) && !this.finished) return false;
+  canContinue(ids:ReadonlySet<string>){
+    return (this.finished||!ids.has(this.artist.id)) && this.players.filter(p=>!ids.has(p.id)).length>=2;
+  }
+  depart(ids:ReadonlySet<string>){
     this.players=this.players.filter(p=>!ids.has(p.id));
     this.cycle=this.cycle.filter(p=>!ids.has(p.id));
-    return this.players.length>=2;
   }
   dispose(){
     this.attempts.clear();

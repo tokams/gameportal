@@ -28,8 +28,9 @@ export interface Match {
   publicView(now:number):object;
   playerView(id:string, now:number):object;
   handleAction(id:string, action:unknown, now:number, latency?:number):Effect;
-  // Return true only when the remaining players can continue this match.
-  depart?(ids:Set<string>):boolean;
+  /** Preview the same departure policy used when committing a removal. */
+  canContinue?(ids:ReadonlySet<string>):boolean;
+  depart?(ids:ReadonlySet<string>):void;
   dispose():void;
 }
 
@@ -40,8 +41,8 @@ export interface Studio {
 }
 
 export interface Game {
-  /** Allow host-managed seat recovery and permanent departures during a match. */
-  playerControls?:boolean;
+  /** Allow a replacement device to request an offline seat during play. */
+  seatRecovery?:boolean;
   expireSeats?:boolean;
   engineError?:string;
   openStudio?(path:string):{game:Game;studio:Studio};
