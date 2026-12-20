@@ -165,5 +165,9 @@
   "sensitivity": "Turn speed",
   "reduceMotion": "Reduce camera movement",
   "movePad": "Up and down to move, left and right to turn",
-  "holdRecover": "Hold for a second to get unstuck."
+  "holdRecover": "Hold for a second to get unstuck.",
+  "dogs": "Dog selection",
+  "huntTip": "Sniff, jump on furniture and nudge cushions.",
+  "packIntro": "Help every dog find all the items on their list.",
+  "versusIntro": "Be the first dog to find everything on your list."
 }

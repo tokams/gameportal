@@ -14,5 +14,8 @@
   "connected": "Connected",
   "off": "Disconnected",
   "disconnect": "Disconnect",
-  "set": "Set"
+  "set": "Set",
+  "practiceLabel": "Practice round",
+  "machine": "Two phones, one machine",
+  "tip": "Tell your partner what you see."
 }

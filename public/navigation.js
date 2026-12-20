@@ -27,7 +27,7 @@ function focus(el) {
 
 // One owner for keyboard events and same-document history on the display only.
 // A screen supplies its current depth, root, initial target and optional directional rules.
-export function navigation(screen) {
+export function navigation(screen,modalChanged) {
   screen.classList.add('display');
   const trail=[];
   let page,panel,question,paused=false,traversing=false;
@@ -61,12 +61,16 @@ export function navigation(screen) {
     scope.neighbors=items.map(key);
   });
   function restore(scope) {
+    if(scope.defer?.())return;
     const items=options(scope);
     const lookup=id=>items.find(el=>key(el)===id);
     let target=lookup(scope.focus);
+    if(!target && scope.focus?.match(/(Minus|Plus)$/)){
+      target=lookup(scope.focus.replace(/Minus$|Plus$/,x=>x==='Plus'?'Minus':'Plus'));
+    }
     if(!target && scope.neighbors) {
       const old=scope.neighbors, i=old.indexOf(scope.focus);
-      for(let n=1;n<old.length && !target;n++) target=lookup(old[i-n]) || lookup(old[i+n]);
+      for(let n=1;n<old.length && !target;n++) target=lookup(old[i+n]) || lookup(old[i-n]);
     }
     target??=items.find(el=>scope.initial && el.matches(scope.initial)) || items[0];
     if(target!==document.activeElement) focus(target);
@@ -75,6 +79,7 @@ export function navigation(screen) {
     if(!page || paused) return;
     screen.inert=!!panel;
     if(panel) panel.root.hidden=false;
+    modalChanged(!!active().modal);
     syncHistory();
     restore(active());
   }
@@ -133,6 +138,7 @@ export function navigation(screen) {
     question={root,depth:depth()+1,modal:true,back:close};
     document.body.append(root);
     root.showModal();
+    (input??no).focus();
     refresh();
   }
 

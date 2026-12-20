@@ -11,6 +11,7 @@ export function privacyArticle(t,linkEmail) {
     <h2>${t('privacyPlay')}</h2>
     <p>${t('privacyPlayers')}</p>
     <p>${t('privacySession')}</p>
+    <p>${t('privacyCamera')}</p>
     <h2>${t('privacyVoice')}</h2>
     <p>${t('privacyMicrophone')}</p>
     <h2>${t('privacyNetwork')}</h2>

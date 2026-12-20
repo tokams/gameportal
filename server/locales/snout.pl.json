@@ -165,5 +165,9 @@
   "sensitivity": "Szybkość skrętu",
   "reduceMotion": "Ogranicz ruch kamery",
   "movePad": "Góra i dół — ruch, lewo i prawo — skręt",
-  "holdRecover": "Przytrzymaj przez sekundę, aby wrócić w bezpieczne miejsce."
+  "holdRecover": "Przytrzymaj przez sekundę, aby wrócić w bezpieczne miejsce.",
+  "dogs": "Wybór psa",
+  "huntTip": "Węsz, wskakuj na meble i odsuwaj poduszki.",
+  "packIntro": "Pomóżcie każdemu psu znaleźć wszystkie przedmioty z listy.",
+  "versusIntro": "Kto pierwszy znajdzie wszystkie swoje przedmioty, wygrywa."
 }

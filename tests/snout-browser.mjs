@@ -47,11 +47,11 @@ test('Snout Scouts shares the house, keeps duplicate dog picks, freezes and resu
   for(const name of ['Ada','Jan','Michał','Ola','Ania'])phones.push(await join(host,name));
   const other=await join(guest,'Pola');
   await host.locator('[data-game=snout-scouts]').click();
-  await host.locator('#sc-mode').click();
-  await host.locator('#sc-seconds').filter({hasText:'Off'}).waitFor();
-  await host.locator('#sc-mode').click();
-  await host.locator('#sc-seconds').filter({hasText:'3 min'}).waitFor();
-  await guest.locator('#sc-mode:disabled').waitFor();
+  await host.locator('#sc-versus').click();
+  await host.locator('[data-row=seconds] output').filter({hasText:'Off'}).waitFor();
+  await host.locator('#sc-pack').click();
+  await host.locator('[data-row=seconds] output').filter({hasText:'3 min'}).waitFor();
+  await guest.locator('#sc-pack:disabled').waitFor();
   await phones[4].locator('#sc-role:disabled').waitFor();
   await click(host,'lang-pl');
   await phones[0].locator('h1').filter({hasText:'Wybierz psa'}).waitFor();

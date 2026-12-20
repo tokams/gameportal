@@ -1,8 +1,5 @@
 /* The match clock controls reveal boundaries. Animation is decorative. */
 .prize-guide {display:block;color:#ffdc82;font-size:.93em;line-height:1.14;margin-top:.22em}
-.lobby:has(.prize-guide) .description {font-size:.82em;gap:.45cqh;line-height:1.14}
-.lobby:has(.prize-guide) .description h1 {font-size:1.52em}
-.lobby:has(.prize-guide) img {width:16%}
 .finale.rush {
   --trim:#ffdc88;--deck:92%;--wing:11%;--seek:0ms;
   display:grid;position:relative;isolation:isolate;overflow:hidden;align-items:center;justify-items:center;

@@ -67,12 +67,17 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   }
   const shot=async(p,n)=>{if(process.env.PREVIEW)await p.screenshot({animations:'disabled',path:process.env.PREVIEW+'/'+n+'-'+lang+(hints?'-hints':'')+'.png'})};
   const remote = await open(origin,phone);
+  await remote.locator('.scanner #code').waitFor();
+  assert.equal(remote.url(),origin+'/join');
+  assert.equal(sent.get(remote).length,0);
+  await remote.locator('.display-link').tap();
   await remote.locator('.card').first().waitFor();
   await shot(remote,'small-home');
   const swipe = await touch(remote);
   const bounds = () => remote.evaluate(() => [
     window.scrollX, window.scrollY, visualViewport.offsetTop, document.querySelector('.card').getBoundingClientRect().top,
   ]);
+  await remote.locator('.card:focus').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   const before = await bounds();
   for (const [from,to] of [[735,100],[100,735]]) {
     await swipe('Start',[75,from]);
@@ -115,13 +120,11 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await tv.locator('.card').last().focus();
   await tv.keyboard.press('ArrowRight');
   await tv.keyboard.press('Enter');
-  await tv.locator('[data-act=settings]').click();
-  await tv.locator('[data-step="-1"]').click({clickCount:2});
-  await tv.locator('#hints-'+hints).check();
-  await tv.locator('#category-phrase').check();
+  for(let i=0;i<2;i++)await tv.click('#draw-roundsMinus');
+  if(hints)await tv.click('#draw-hintsPlus');
+  await tv.click('#draw-categoryMinus');
+  await tv.locator('[data-row=rounds] output').filter({hasText:'2'}).waitFor();
   await shot(tv,'settings');
-  await tv.locator('#settings .primary').click();
-  await tv.locator('#settings').waitFor({state:'hidden'});
   await tv.locator('[data-act=start]').click();
   const index = await Promise.race(players.map(async(p,i)=>{await p.locator('.offer').waitFor();return i;}));
   const artist=players[index],guesser=players[1-index];

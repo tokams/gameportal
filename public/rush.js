@@ -1,3 +1,4 @@
+import {optionsFor,buildApply} from './rush-settings.js';
 import {pauseScreen,countdown} from './ui.js';
 import {icon} from './rush-icons.js';
 import {review} from './rush-review.js';
@@ -16,23 +17,30 @@ export function summaryLine(v,t) {
   return [t('rush.'+v.settings.mode),t('rush.length',{count:v.settings.rounds}),t('rush.duration',{seconds:seconds(v)})].join(' · ');
 }
 export function summary(v,t) {
-  return `<p class="summary">${rules(v,t)}<b>${summaryLine(v,t)}</b></p>`;
+  const {selected,total}=optionsFor(v).rows[3];
+  return `<p class="summary">${rules(v,t)}<b>${summaryLine(v,t)} · ${t('rush.spelling')} ${t('rush.'+v.settings.spelling)} · ${t('rush.categories')} ${selected} / ${total}</b></p>`;
 }
-export function settings(v,t){
-  const {categories,playable,spelling}=v.options;
-  const time=(key,values,mode)=>({type:'time',key,label:t('rush.time'),values,
-    when:fields=>fields.get('mode')===mode,format:seconds=>t('rush.duration',{seconds})});
-  const format=x=>t('rush.'+x);
-  return [
-    {type:'segments',key:'mode',label:t('rush.mode'),values:['rush','classic'],format},
-    {type:'rounds',key:'rounds',label:t('rush.rounds'),min:1,max:24,less:t('rush.fewer'),more:t('rush.more')},
-    time('seconds',[15,30,45],'rush'),time('classicSeconds',[10,15,30,45],'classic'),
-    {type:'apply',help:t('rush.keyboard')},
-    {type:'select',key:'spelling',label:t('rush.spelling'),values:spelling,format,help:t('rush.keyboard')},
-    {type:'multiple',key:'categories',label:t('rush.categories'),values:categories,available:playable,initial:playable,
-      validate:picks=>!picks.length?t('rush.selection'):'',
-      format:x=>icon(x)+format(x)+(playable.includes(x)?'':'<small>'+t('rush.awaiting')+'</small>')}
-  ];
+export {buildApply};
+export function lobby(v,t){
+  const {modes,rows}=optionsFor(v);
+  const classic=v.settings.mode==='classic',format=x=>t('rush.'+x);
+  const categories=rows[3],enabled=categories.items.filter(x=>x.checked);
+  const example=enabled.find(x=>x.id==='city')??enabled[0];
+  const sample=example?t('rush.sample_'+example.id):null;
+  const art=sample?`<div class="flash"></div><div class="floating">
+    <div class="letter side">${icon('country')}</div><div class="letter side right">${icon(example.id)}</div>
+    <div class="letter">${sample[0]}</div></div><div class="example"><div class="eyebrow">
+    ${t('lobbyExample')} · ${format(example.id)}</div><div class="reveal">${sample}</div></div>`:undefined;
+  const mode={id:'rush-',key:'mode',label:t('rush.mode'),value:v.settings.mode,values:modes.map(x=>x.id),format};
+  return {mode,art,description:t(classic?'rush.classicDescription':'rush.rules'),
+    rules:(classic?t('rush.classicRules')+' ':'')+rules(v,t)+' '+t('rush.keyboard'),
+    blocked:!v.available?t('rush.selection'):null,goal:t(classic?'rush.classicGoal':'rush.rushGoal'),
+    tip:t(classic?'rush.classicTip':'rush.keyboard'),
+    rows:rows.map((f,i)=>({...f,key:f.id,id:'rush-'+f.id,label:t(i===0?'lobbyRoundLabel':f.key),
+      icon:['rounds','timer','spell','grid'][i],
+      ...(i===1?{format:seconds=>t('rush.duration',{seconds})}:i===2?{format}:i===3?
+        {open:'categories',value:f.selected+' / '+f.total,error:'rush.selection',locked:t('rush.awaiting'),invalid:t('rush.selection'),
+          items:f.items.map(x=>({...x,caption:icon(x.id)+format(x.id)}))}:{})}))};
 }
 
 const meter='<div class="rush-meter"><i></i></div>';

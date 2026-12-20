@@ -1,7 +1,7 @@
 import {countdown} from '../ui.js';
 import {ink} from './sprites.js';
 import {SHAPES,loadWidth} from './geometry.js';
-import {palette,text,rect,panel,light,star,icon,face,title,city,cutSprite,landscape} from './scene.js';
+import {palette,text,rect,panel,light,star,icon,face,city,cutSprite,landscape} from './scene.js';
 
 const {mint,gold,white,soft,red,plate,rim}=palette;
 const compact=(name,n)=>name.length>n?name.slice(0,n-1)+'…':name;
@@ -24,19 +24,6 @@ function reason(s,tr){
   if(kind==='placement')return points===100?tr('perfect'):tr('accuracy',{percent:String(points)});
   if(kind==='collapse')return tr('lost',{count:lost});
   return tr(s.fracture?.keptWidth===0?'crumbled':kind);
-}
-
-export function drawLobby(c,v,{tr}){
-  const {variant,limit}=v.settings;
-  const cut=variant==='breakaway';
-  title(c,118,33,upper(tr('title'),v).split(' '),.75);
-  text(c,tr(cut?'breakawayRules':'tagline'),118,93,7.3,white,'center',false,200,1);
-  panel(c,241,230,192,22,plate,rim,3);
-  if(v.setup.adjusted)text(c,tr('limitChanged',{height:String(limit)}),337,241,7,gold,'center',false,180);
-  else {
-    text(c,'100%',260,241,8,gold,'center',true);
-    text(c,tr(cut?'breakawayTip':'tip'),280,241,6.7,white,'left',false,146);
-  }
 }
 
 function heightGauge(c,s,{tr,width,units}){

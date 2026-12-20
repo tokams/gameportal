@@ -1,0 +1,33 @@
+.entry.scanner {
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:0 4px max(10px,env(safe-area-inset-bottom));font-weight:900;
+}
+.scanner>* {flex:none}
+.scanner .brand {width:56%;margin:8px auto 12px}
+.scanner h1 {font:400 1.5em/1.15 var(--title);padding-bottom:8px}
+.scanner p {font-size:.87em;font-weight:850;text-wrap:balance}
+.scanner .camera {width:100%}
+.lens {
+  position:relative;overflow:hidden;width:min(95%,36dvh);aspect-ratio:1;margin:12px auto;
+  background:#0c1537;border:2px solid #485d94;border-radius:1.4em;
+}
+.lens video {width:100%;height:100%;object-fit:cover}
+.lens::after {content:'';position:absolute;inset:8%;border:3px solid var(--mint);border-radius:10%}
+.scanner [role=status] {margin:6px auto;color:var(--mint);font-size:.86em;text-wrap:balance}
+.entry.scanner form:has(#code) {width:100%;gap:10px}
+.scanner label {display:flex;align-items:center;width:100%;gap:10px;color:var(--lavender);font-size:.87em}
+.scanner label::before,.scanner label::after {content:'';flex:1;height:1px;background:#485d94}
+.scanner #code {background:#091433;border-color:#485d94;font:400 1.3em var(--title);letter-spacing:.14em}
+.scanner #code:focus {border-color:var(--mint)}
+.scanner form .primary {font:400 1.18em var(--title);min-height:48px;background:linear-gradient(#70ffe0,#35e3bf)}
+.scanner a,.scanner button {min-height:48px;display:flex;align-items:center;justify-content:center}
+.scanner a,.scanner #switch-lang,.scanner #scan {font-size:.85em;color:var(--lavender);text-decoration:underline;background:none;border:0;box-shadow:none}
+.scanner small {font-size:.76em;font-weight:800}
+.scanner nav {gap:16px}
+@media(orientation:landscape) and (min-width:560px) and (max-height:540px) {
+  .entry.scanner {width:min(100%,820px);display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;align-content:start}
+  .scanner .camera {grid-row:1 / 7;align-self:start}
+  .scanner .brand {display:none}
+  .scanner .lens {width:min(58dvh,76%)}
+  .scanner form,.scanner nav,.scanner .display-link,.scanner #scan,.scanner>small {grid-column:2}
+}

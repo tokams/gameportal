@@ -54,11 +54,11 @@ for(const linked of [false,true])test(linked?'Wieża · eight players on three T
     displays.push(guest);
   }
   await tv.locator('[data-game=tower-drop]').click();
-  await tv.locator('.tower-lobby canvas').waitFor();
+  await tv.locator('.preview .crane').waitFor();
   await tv.locator('.steps').click();
   await tv.locator('.invite a').waitFor();
   await tv.keyboard.press('Escape');
-  await tv.locator('.tower-lobby canvas').waitFor();
+  await tv.locator('.preview .crane').waitFor();
   const names=['Lena','Kuba','Ola','Maks','Iga','Jan','Nina','Łucja-1234567890'];
   for(const name of names.slice(0,linked?8:2)){
     const p=await open(true);
@@ -77,10 +77,10 @@ for(const linked of [false,true])test(linked?'Wieża · eight players on three T
     await tv.locator('#tower-breakaway[aria-pressed=true]').waitFor();
     await tv.locator('#tower-modePlus').click();
     await tv.locator('#tower-modePlus[aria-label*="Różne"]').waitFor();
-    assert.equal(await displays[1].locator('.tower-lobby button:enabled').count(),0);
+    assert.equal(await displays[1].locator('.setup button:enabled').count(),0);
     await capture(tv,'lobby');
   }
-  await tv.locator('#tower-start').focus();
+  await tv.locator('[data-act=start]').focus();
   await tv.keyboard.press('Enter');
   await phase('count');
   const first=current();
@@ -151,7 +151,7 @@ for(const linked of [false,true])test(linked?'Wieża · eight players on three T
     await tv.keyboard.press('Escape');
     await tv.locator('[data-act=confirmExit]').click();
   }
-  await tv.locator('#tower-games').click();
+  await tv.locator('[data-act=games]').click();
   await tv.locator('[data-game=draw-and-guess]').click();
   await tv.locator('.lobby').waitFor();
   assert.deepEqual(errors,[]);

@@ -113,7 +113,11 @@ export function portal(screen) {
     }
   }
   function refresh() {
-    if (!qr) return;
+    if (!qr) {
+      if (reduced.matches || document.hidden) current?.pause();
+      else current?.play();
+      return;
+    }
     if (reduced.matches || failed || !qr.gif) return plain();
     if (document.hidden || !socket?.getClientRects().length) return current?.pause();
     current?.play();
@@ -127,7 +131,18 @@ export function portal(screen) {
   return {
     stop, hide,
     show(v,t,root) {
-      if (!v.link) return stop();
+      if (!v.link) {
+        if(link || opening)stop();
+        socket=root.querySelector('.aperture');
+        if(stage.parentElement!==socket)socket.append(stage);
+        if(!current){
+          current=startCurrent(art);
+          document.addEventListener('visibilitychange',refresh);
+          reduced.addEventListener('change',refresh);
+        }
+        refresh();
+        return;
+      }
       if (v.link!==link) {
         if (link) stop();
         link = v.link;

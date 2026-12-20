@@ -1,6 +1,6 @@
 # Snout Scouts / Psi trop
 
-Choose the game from the shelf. Each of 2–8 players joins through the TV they watch. Link screens before starting. The first four seats per TV can play. Other seats can watch or join a different screen. In setup a host can select a player to release or allocate their pane. Every phone can pick **Kaziu**, **Dobi** or **Fredziu**, including the same dog as another player. Use the seat number and color to find your view. Tap Ready after the host finishes setup.
+Choose the game from the shelf. Each of 2–8 players joins through the TV they watch. Link screens before starting. The first four seats per TV can play. Other seats can watch or join a different screen. In setup the host opens **Players** or **Dog selection** to release or allocate a pane. The preview shows phone choices and readiness. Every phone can pick **Kaziu**, **Dobi** or **Fredziu**, including the same dog as another player. Use the seat number and color to find your view. Tap Ready after the host finishes setup.
 
 ## Hunt
 

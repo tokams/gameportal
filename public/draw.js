@@ -1,4 +1,4 @@
-import {resultActions,pauseScreen,countdown,renderCountdown} from './ui.js';
+import {button,resultActions,pauseScreen,countdown,renderCountdown} from './ui.js';
 import { board,guess,graphemes } from './controls.js';
 
 export const waiting=v=>v.pending?'draw.waiting':null;
@@ -23,18 +23,21 @@ export function warnings(v,t,button) {
   `;
 }
 
-export function settings(v,t){
-  const field=(key,values,help)=>({key,label:t('draw.'+key),help,values,
-    type:typeof values[0]==='boolean'?'switch':'segments',
-    format:x=>typeof x==='boolean'?t(x?'on':'off'):t('draw.'+x)});
-  return [
-    {type:'rounds',key:'rounds',label:t('draw.rounds'),min:1,max:24,less:t('draw.fewer'),more:t('draw.moreRounds')},
-    field('hints',[false,true],t('draw.hintsOn')),
-    field('category',['mixed','noun','verb','adjective','phrase']),
-    field('difficulty',['mixed','easy','medium','hard']),
-    field('adult',[false,true],t('draw.adultInfo')),
-    {type:'apply',help:t('draw.turn')}
-  ];
+const drawing='<svg class="sheet" viewBox="0 0 340 300"><g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="9"><path id="doodle" pathLength="1" stroke="#1b2a50" d="M80 125Q64 83 68 50L128 88Q166 77 196 87L250 38Q263 63 249 121C309 253 41 274 80 125M108 140q9-24 24 0M185 140q9-24 24 1M150 158h19l-9 10zM161 168q-11 22-25 6m25-6q10 22 26 5M98 164l-57-7m54 25-51 7m174-26 67-7m-67 24 60 9"/><path stroke="#ff706f" d="M277 43c13-32 44-8 2 17-38-19-18-45-2-17M108 158h6m83 0h6"/></g></svg>';
+export function buildApply(v,key,value){return {settings:{...v.settings,[key]:value}};}
+export function lobby(v,t){
+  const s=v.settings;
+  const field=(key,icon,values,format=x=>t('draw.'+x))=>({key,id:'draw-'+key,label:t('draw.'+key),icon,value:s[key],values,format});
+  const short=s.rounds<v.players.length;
+  return {description:t(s.adult?'draw.adultInfo':'draw.rules'),
+    mode:{...field('adult',null,[false,true],x=>t(x?'draw.adultTab':'draw.familyMode')),id:'draw-'},
+    blocked:!v.available?t('draw.empty'):v.pending?t('draw.waiting'):null,
+    rows:[{key:'rounds',id:'draw-rounds',icon:'rounds',label:t('lobbyRoundLabel'),min:1,max:24,value:s.rounds},
+      field('category','grid',['mixed','noun','verb','adjective','phrase']),
+      field('difficulty','flag',['mixed','easy','medium','hard']),
+      field('hints','spell',[false,true],x=>t(x?'on':'off'))],
+    rules:t('draw.rules')+' '+t('draw.turn')+' '+summaryLine(v,t)+warnings(v,t,button),
+    goal:short?t('draw.short'):t('draw.drawTime'),tip:t('draw.drawTip'),art:drawing};
 }
 
 export function mount({screen,t,button,avatar,action,send}) {

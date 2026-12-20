@@ -1,33 +1,11 @@
-.building,.display:has(.tower-tv),main:has(.tower-phone) {
+.display:has(.tower-tv),main:has(.tower-phone) {
   background:#080e33 url('/tower/night-valley.png') center/cover;
 }
-.building::before,.building .brand:not(.expanded .brand),.building .rim {display:none}
-.building .room,.tower-tv {
+
+.tower-tv {
   width:min(100cqw,177.77778cqh);aspect-ratio:16/9;
   position:relative;place-self:center;container-type:size;
 }
-.building {display:grid}
-.building .stage,.tower-lobby {position:absolute;inset:0;height:100%}
-.building .top {
-  z-index:1;inset:2.8% 2.5% auto auto;height:auto;
-  font:900 2.3cqh Nunito;flex-direction:column;align-items:end;gap:1.7cqh;
-}
-.building #language,.building .top nav button {height:6.3cqh;min-height:0;min-width:6.3cqh;gap:.3em}
-.building #language button {width:7.3cqh;font-size:2.6cqh}
-.building .top nav {gap:1cqh}
-.building .top nav button {padding:0 .48em;width:auto}
-.building .top nav button svg {width:3.7cqh;height:3.7cqh}
-.building .gate {left:90%;top:56%;width:15.8%;height:auto;aspect-ratio:1}
-.building .steps {min-height:0}
-.building .gate .plain-qr {width:100%;display:block;border-radius:4%}
-.building .gate .plaque {
-  top:117%;gap:.25em;font:900 2.5cqh Nunito;padding:0 .65em;
-  min-width:0;height:6.3cqh;border-color:#414e82;
-}
-.building .gate .plaque strong {margin:0}
-.building .gate .game-code {font:900 2.6cqh Nunito}
-.building .gate:not(:has(.steps)) {display:none}
-
 main:has(.tower-tv,.tower-phone) {padding:0}
 main.display:has(.tower-tv) .playfield,main:has(.tower-phone) .playfield {
   place-items:center;border-radius:0;background:#080e33b0;
@@ -45,27 +23,14 @@ main.display:has(.tower-tv) .playfield,main:has(.tower-phone) .playfield {
   position:relative;height:100%;width:min(100%,56cqh);overflow:hidden;
   padding:0;
 }
-:is(.tower-phone,.tower-tv,.tower-lobby) canvas {display:block;width:100%;height:100%}
-.tower-controls {font:900 3cqh/1.2 var(--body)}
-.tower-controls>.gp-back,.tower-controls>.primary,.tower-options,.tower-tv .gp-results {position:absolute;min-height:0}
-.tower-controls>.gp-back {left:2%;top:4.4%;padding:.38em .85em;font-size:.8em}
-.tower-controls>.primary {left:4.4%;width:40.4%;top:82.6%;height:10%;font:400 1.28em var(--title);padding:0}
-.tower-options {inset:38% 55.2% 20% 4.4%;border-radius:.64em;padding:.38em 1em;text-align:left;color:var(--lavender)}
-.tower-fields .gp-segments {position:absolute;bottom:118%;left:0;right:0}
-.tower-fields .gp-segments button {font:400 1.02em var(--title);padding:.46em 0}
-.tower-members,.tower-members>div {display:flex;align-items:center}
-.tower-members {height:2.1em;gap:.6em;border-bottom:1px solid var(--line)}
-.tower-members>div {flex:1}
-.tower-members .portrait {width:1.55em;margin-right:-.48em}
-.tower-members .away {opacity:.45}
-.tower-options .gp-step {padding:.4em 0}
-.tower-options small {display:block;color:var(--gold);margin-top:.4em}
+:is(.tower-phone,.tower-tv) canvas {display:block;width:100%;height:100%}
+.tower-tv .gp-results {position:absolute;min-height:0}
 .tower-tv .gp-results {right:3%;bottom:6%;font-size:2.8cqh}
 .tower-phone button {position:absolute;min-height:0;border:none;padding:0;border-radius:1cqh;background:transparent;box-shadow:none;touch-action:none}
 .tower-phone button {top:50%;left:8%;width:84%;height:28%;border-radius:12%}
 .tower-phone button:disabled {pointer-events:none}
 .tower-phone button:focus-visible {outline:3px solid #60ffd3;outline-offset:3px}
-:is(.tower-phone,.tower-tv,.tower-lobby)>span[role=status] {
+:is(.tower-phone,.tower-tv)>span[role=status] {
   position:absolute;top:44%;left:50%;transform:translateX(-50%);text-align:center;
 }
 .tower-status {clip-path:inset(100%);width:1px;height:1px;overflow:hidden}

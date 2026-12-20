@@ -1,10 +1,14 @@
+import {mountEntry} from './entry.js';
+import {readCode} from './scanner.js';
 import {privacyPath} from './privacy.js';
 
 const themes=['animals','characters','halloween','newYear','christmas'];
 const group=id=>id<8?0:Math.floor(id/4)-1;
 const ids=Array.from({length:24},(_,i)=>i);
 
-export function controller({screen,brand,avatar,button,controllers,action,transport}) {
+export function controller({screen,brand,avatar,button,controllers,action,transport,language,translate}) {
+  let scanner;
+  function destroy(){scanner?.destroy();scanner=null;}
   let v,t,code='',draft='',choice,theme=0,editing=false,pending=false;
   const find=selector=>screen.querySelector(selector);
   const self=()=>v.players.find(p=>p.id===v.self);
@@ -15,23 +19,59 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     link.href=privacyPath(document.documentElement.lang);
     link.textContent=t('privacy');
   }
-  function entry(reason) {
-    screen.innerHTML=`<section class="entry scroll">${brand}<form>
-      <div class="friends">${[0,1,2].map(avatar).join('')}</div>
-      <label for="code">${t('codeEntry')}</label>
-      <input id="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{3} ?[0-9]{3}" required placeholder="000 000">
-      <small role="alert">${reason?t(reason):''}</small>
-      <button class="primary">${t(reason?'retryCode':'next')}</button></form>
-      <a target="_blank" rel="noopener"></a></section>`;
+  function entry(reason,auto=false) {
+    destroy();
+    screen.innerHTML=`<section class="entry scanner scroll">${brand}
+      <div class="camera">
+        <h1>${t('scanHeading')}</h1><p>${t('scanHelpTV')}</p>
+        <div class="lens"><video muted autoplay playsinline></video></div>
+        <div role="status"></div>
+      </div>
+      <form novalidate>
+        <label for="code">${t('scanOr')}</label>
+        <input id="code" inputmode="numeric" autocomplete="off" placeholder="000 000" aria-describedby="code-error">
+        <small id="code-error" role="alert">${reason?t(reason):''}</small>
+        <button class="primary" type="submit">${t('join')} ›</button>
+      </form>
+      <small>${t('scanLocal')}</small>
+      <button type="button" id="scan"></button>
+      <nav><button type="button" id="switch-lang">${t(document.documentElement.lang==='pl'?'en':'pl')}</button>
+        <a target="_blank" rel="noopener"></a></nav>
+      <a class="display-link" href="/?tv">${t('scanDisplay')}</a></section>`;
     privacyLink();
-    const input=find('#code');
+    const input=find('#code'),scanButton=find('#scan'),submit=find('[type=submit]');
     input.value=code;
-    if(reason) {input.focus({preventScroll:true});input.select()}
-    input.form.onsubmit=e=>{
-      e.preventDefault();
-      code=input.value.trim();
-      transport.code(code.replace(' ',''));
+    function validate(){
+      code=input.value;
+      submit.disabled=!readCode(code);
+      find('#code-error').textContent=code && submit.disabled?t('scanDigits'):'';
+    }
+    submit.disabled=!readCode(code);
+    input.oninput=validate;
+    find('#switch-lang').onclick=()=>{
+      language(document.documentElement.lang==='pl'?'en':'pl');
+      t=translate();
+      entry(reason);
     };
+    const labels={pending:'scanAllow',scanning:'scanActive',denied:'scanDenied',busy:'scanBusy',
+      unavailable:'scanUnavailable',unsupported:'scanUnsupported',paused:'scanPaused',wrong:'scanWrong',
+      multiple:'scanMultiple',tap:'scanTap',manual:'scanManual',invalid:'scanDigits'};
+    const connecting=()=>{
+      screen.innerHTML=`<section class="center" role="status">${brand}<h2>${t('connecting')}</h2></section>`;
+    };
+    scanner=mountEntry({video:find('video'),form:input.form,input,scanButton,auto,origin:location.origin,
+      async loadFallback(){await import('/jsqr.js');return globalThis.jsQR;},
+      setState(state){
+        const live=['pending','scanning','wrong','multiple'].includes(state);
+        find('.lens').hidden=!live;
+        find('[role=status]').textContent=t(labels[state]);
+        scanButton.textContent=t(state==='paused'?'scanResume':'scanTap');
+        scanButton.hidden=live;
+      },
+      submitCode(digits){connecting();transport.code(digits);},
+      resolveInvite({room,key}){connecting();location.replace('/join#'+room+'.'+key);}
+    });
+    if(reason){input.focus({preventScroll:true});input.select();}
   }
   function full() {
     return `<section class="center recovery"><div class="friends">${[0,1,2,3].map(avatar).join('')}</div>
@@ -57,7 +97,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
       screen.innerHTML=`<section class="center recovery"><span class="clock"></span>
         <h1>${t('invalid')}</h1><p>${t('scanAgain')}</p>${button('manual',t('expired'),'primary')}</section>`;
       find('button').onclick=manual;
-    } else entry(reason);
+    } else entry(reason,!reason);
   }
   function collection() {
     return `<nav>${button('prev','‹','back')}<b>${t(themes[theme])}</b>${button('next','›','back')}</nav>
@@ -187,7 +227,7 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
       picker();
     } else waiting();
   }
-  return {render,end,
+  return {render,end,destroy,
     unlock(saved) {
       pending=false;
       if(saved) editing=false;

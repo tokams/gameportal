@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The six games share a persistent TV lobby with immediate settings, live previews, a reversible portal pan and per-display mirroring. Players shows seat controls and TVs owns Race display names. Category Rush adds a draft picker and remembers each mode’s clock.
+- Fresh phone visits open the controller with local QR scanning and six-digit entry. Display and controller resumes, linked screens and match controls keep their existing session paths.
+
 - All six games share Tower Drop’s interface controls, bilingual settings, confirmations and results actions. The TV Players menu lists seats and rooms throughout play. It warns the host before a removal would end the match.
 
 - Snout Scouts now uses one analog stick, automatic pitch and procedural dog movement tied to travel.

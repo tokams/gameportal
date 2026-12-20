@@ -72,6 +72,9 @@ function readAssets(directory: URL, prefix: string) {
     .map(({name}) => [prefix + name, asset(new URL(name, directory))]));
 }
 const files = readAssets(root, '/');
+const decoder = new URL(import.meta.resolve('jsqr'));
+files.set('/jsqr.js',asset(decoder));
+files.set('/jsqr-license.txt',asset(new URL('../LICENSE',decoder)));
 const snoutAssets=readAssets(new URL('snout/',root),'/snout/');
 const three=new URL(import.meta.resolve('three'));
 for(const name of ['three.core.min.js','three.module.min.js'])

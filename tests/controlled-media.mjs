@@ -27,7 +27,8 @@ export function controlledMedia() {
   const route={id:crypto.randomUUID(),room:1,ack:0};
   const me={id:'local',name:'Ada'};
   const state={type:'voiceState',multiple:true,enabled:true,rooms:[1,2],self:me.id,routes:[route]};
-  navigator.mediaDevices.getUserMedia=()=>new Promise((resolve,reject)=>requests.push({resolve,reject}));
+  navigator.mediaDevices.getUserMedia=constraints=>constraints.video?
+    Promise.reject(new DOMException('Camera disabled in voice tests','NotAllowedError')):new Promise((resolve,reject)=>requests.push({resolve,reject}));
   window.media={
     commands,requests,tracks,me,route,
     start(){

@@ -4,6 +4,10 @@ Accepted 2026-12-17. Replaces the invitation, ownership and match rules of [ADR 
 
 ## Lifetimes
 
+Resolve the role before constructing the portal or connecting. Direct join links, a returning controller, explicit display intent and a reloading display retain their role. Classify a fresh touch device once by pointer and short screen edge. Phones replace the root path with `/join` and ambiguous tablets offer both roles.
+
+A fresh visible controller entry requests video once. Decode locally, accepting only the exact same HTTPS origin and fixed-length invitation grammar. Stop tracks before fragment handoff, on manual entry and on lifecycle interruptions. A rejected link never starts the camera automatically. A scan and a six-digit submission use the existing transport and seat recovery.
+
 The home display creates a session as soon as its controllers and both catalogs are available. The join route resolves an invitation without creating a display. QR credentials travel in a URL fragment. A six-digit code is unique among live sessions, including those with admission closed. The server limits failed lookups to five per device and fifteen per source in a rolling minute. It also bounds resolved attempts and waiting forms per session. Only the display receives invitations. They last until reset or session termination.
 
 Resolving an open invitation returns the locale, reserved avatars with their owner names, adult warning and admission status. The server checks admission again and assigns a nickname, character, stable index and separate credential atomically. The display receives the invitation and digits when admission is open. Entering a match or filling the room hides both by default. With space available, an invitation during a match resolves to a localized waiting screen with no seat, roster or match data. The server sends the join form when admission reopens.

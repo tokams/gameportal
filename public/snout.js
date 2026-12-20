@@ -1,45 +1,31 @@
 import {liveSettings} from './settings.js';
-import {startButton,lobbyBack} from './ui.js';
 import {mode,label,results} from './snout/ui.js';
 import {phoneGame} from './snout/phone.js';
 import {television} from './snout/tv.js';
 
-export const presentation={invitation:'plain'};
-export function settings(v,t){
-  const s=v.settings;
-  const option=(key,label,values,format)=>({key,id:'sc-'+key,type:'cycle',value:s[key],label:t('snout.'+label),values,format,
+export function lobby(v,t){
+  const s=v.settings,{entries,failure}=v.setup;
+  const active=entries.filter(e=>e.play),ready=active.filter(e=>e.ready).length;
+  const option=(key,label,values,format)=>({key,id:'sc-'+key,value:s[key],label:t('snout.'+label),values,format,
     command:value=>({op:'settings',settings:{...s,[key]:value}})});
-  return [option('mode','mode',['pack','versus'],x=>mode({mode:x},t)),
-    option('finds','findsPerDog',[1,2,3]),
-    option('seconds','timer',[0,120,180,300],x=>x?t('snout.minutes',{count:x/60}):t('snout.off'))];
+  const description=t(s.mode==='pack'?'snout.packRules':'snout.raceRules');
+  const picks=['Kaziu','Dobi','Fredziu'].map(dog=>{
+    const names=active.filter(e=>e.dog===dog).map(e=>e.name+(e.ready?' ✓':''));
+    return `<div><b>${t('snout.dog'+dog)}</b><small>${names.join(' · ')}</small></div>`;
+  });
+  return {description:t(s.mode==='pack'?'snout.packIntro':'snout.versusIntro'),rules:[description,t('snout.rules'),t('snout.sameDog'),t('snout.tvLimit')].join(' '),
+    mode:{...option('mode','mode',['pack','versus'],x=>mode({mode:x},t)),id:'sc-'},
+    rows:[{...option('finds','findsPerDog',[1,2,3]),count:true,min:1,max:3},
+      {...option('seconds','timer',[0,120,180,300],x=>x?t('snout.minutes',{count:x/60}):t('snout.off')),icon:'timer'},
+      {key:'dogs',icon:'users',open:'seats',id:'sc-players',local:true,label:t('snout.dogs'),value:ready+' / '+active.length}],
+    blocked:failure?t('snout.'+failure):v.rooms.some(r=>!r.online)?t('tvAway'):active.length<2?t('snout.needPlayers'):
+      t('snout.readyCount',{current:ready,total:active.length}),
+    art:'<img class="dogs" src="/snout/pack.png" alt=""><div class="dog-picks">'+picks.join('')+'</div>',
+    goal:t('snout.houseSunpatch'),tip:t('snout.huntTip')};
 }
-
-export function lobby({root,action}){
-  const configure=input=>action('configure',{input});
-  return {
-    render(v,t){
-      const s=v.settings,{entries,failure}=v.setup;
-      const active=entries.filter(e=>e.play);
-      root.innerHTML=`<article>
-        <small>${t('snout.houseSunpatch')}</small><h1>${t('snout.title')}</h1>
-        <img src="/snout.png" alt="">
-        <p>${t('snout.rules')}</p><b>${t('snout.tvLimit')}</b>
-      </article><div class="sc-settings gp-panel"><div class="sc-fields"></div>
-        <p>${t(s.mode==='pack'?'snout.packRules':'snout.raceRules')}</p>
-        <div class="sc-pack scroll">${entries.map(e=>`<button id="sc-p${e.slot}" ${e.canPlay?'':'disabled'}>
-          ${label(e,t)}<small>${t('snout.screen',{number:e.room})} · ${t('snout.'+e.pane)}</small>
-          <b>${e.play?t('snout.dog'+e.dog):t('snout.spectator')} ${e.ready?'✓':''}</b></button>`).join('')}</div>
-        <p class="sc-alert">${failure?t('snout.'+failure):active.length<2?t('snout.needPlayers'):
-          t('snout.readyCount',{current:active.filter(e=>e.ready).length,total:active.length})}</p>
-      </div><footer>${lobbyBack(t)}${startButton(v,t,t('snout.start')+' ▸')}</footer>`;
-      liveSettings(root.querySelector('.sc-fields'),v.host,settings(v,t),action);
-      for(const e of entries)root.querySelector('#sc-p'+e.slot).onclick=()=>configure({op:'role',play:!e.play,id:e.id});
-    },
-    initial:v=>v.canStart?'[data-act=start]':'#sc-mode',
-    rows:group=>['#sc-mode','#sc-finds','#sc-seconds','.steps',...Array.from({length:4},(_,i)=>
-      '.sc-pack button:nth-child('+(2*i+1)+'),.sc-pack button:nth-child('+(2*i+2)+')'),'footer button'].map(group),
-    destroy(){root.replaceChildren();}
-  };
+export function seat(e,t){
+  return {status:e.play?[t('snout.dog'+e.dog),t('snout.'+e.pane),t(e.ready?'snout.ready':'snout.notReady')].join(' · '):t('snout.spectator'),
+    allowed:e.canPlay,label:t(e.play?'snout.spectate':'snout.play'),input:{op:'role',id:e.id,play:!e.play}};
 }
 
 export function phoneSetup({screen,action}){

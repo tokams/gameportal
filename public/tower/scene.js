@@ -127,45 +127,14 @@ function city(c,frames,cam,owners,dropId){
     if(b.id!==dropId && b.shape==='cabin')for(let n of [-1,1])light(c,x+n*Math.min(16,w/4),y-13,Math.min(14,w/2),'#ffd25623');
   }
 }
-function title(c,x,y,words,big=1){
-  const one=words.length===2;
-  c.save();c.translate(x,y);c.scale(big,big);c.rotate(-.045);
-  for(let i=0;i<words.length;i++){
-    const s=one?(i?38:28):36, by=one?(i?15:-14):0;
-    c.textAlign='center';c.textBaseline='middle';c.font='400 '+s+'px Titan';c.lineJoin='round';
-    c.lineWidth=5;c.strokeStyle=ink;c.strokeText(words[i],0,by+2,166);c.strokeText(words[i],0,by,166);
-    text(c,words[i],0,by+2.5,s,i||!one?'#bb5029':'#5ba3c1','center',true,166);
-    const g=c.createLinearGradient(0,by-15,0,by+14);g.addColorStop(0,i||!one?'#fff5a8':'#ffffff');g.addColorStop(1,i||!one?'#ffab39':'#bff6ff');
-    text(c,words[i],0,by,s,g,'center',true,166);
-  }
-  star(c,-86,-7,2,gold);star(c,85,4,2,mint);star(c,-80,3,1,mint);star(c,79,-7,1,gold);
-  c.restore()
-}
 function worldArt(view,s){
   const {time,phase,cam,aim,shape,p,frames,owners,seq,turnT}=s;
   pix.clearRect(0,0,480,312);
   const bgC=skyBuffer.getContext('2d');
   skyline(bgC,motionQuiet.matches?0:time);view.imageSmoothingEnabled=false;
-  if(phase==='lobby'){
-    view.save();view.translate(480,0);view.scale(-1,1);view.drawImage(skyBuffer,0,0);view.restore()
-  }else view.drawImage(skyBuffer,0,0);
+  view.drawImage(skyBuffer,0,0);
   if(phase==='scores')return;
-  if(phase==='lobby'){
-    const x=332;
-    if(s.settings.variant==='breakaway'){
-      previewCuts(pix,x,time);view.drawImage(pixelScene,0,0);return
-    }
-    const art=['cabin','cabin','girder','house','cabin','cabin'];
-    let y=275;for(let i=0;i<art.length;i++){
-      let a=stamp[art[i]+[5,7,1,3,2,6][i]+true];y-=a.height;
-      pix.drawImage(a,x+[-7,-3,2,5,-3,0][i]-a.width/2,y);
-    }
-    drawTarget(pix,x,y,72,time);
-    const dx=Math.round(43*Math.sin(.95*time-.81)),hy=54-Math.round(Math.abs(dx)*.12);
-
-    for(let i=0;i<5;i++)star(pix,x+[46,58,-50,-46,73][i],y+[48,-20,26,-54,12][i],i%2?1:2,i%2?mint:gold)
-    drawWinch(pix,x,x+dx,hy,'cabin',0,hy+44);
-  }else{
+  {
     const yGoal=cam.y-s.settings.limit*PPU;
     if(s.settings.limit&&yGoal>18&&yGoal<=174){
       for(let i=110;i<366;i+=7)rect(pix,i,Math.round(yGoal),4,1,'#ffdf72bb');
@@ -197,8 +166,7 @@ function worldArt(view,s){
     }
   }
   view.imageSmoothingEnabled=false;
-  if(phase==='lobby')view.drawImage(pixelScene,0,0);
-  else view.drawImage(pixelScene,30,0,420,273);
+  view.drawImage(pixelScene,30,0,420,273);
 }
 
 
@@ -315,28 +283,4 @@ function fractureArt(c,event,age,cam,seat){
   }
   c.restore()
 }
-function previewCuts(c,x,t){
-  const widths=[3,2.8,2.25,2.1,1.7],xs=[0,2.4,-4.2,-2.4,-7.2];
-  for(let a=0;a<5;a++){
-    const img=cutSprite('cabin',[5,2,3,1,6][a],true,widths[a]);
-    c.drawImage(img,Math.round(x+xs[a]-img.width/2),270-24*(a+1));
-  }
-  const tx=x-7,y=150,before=1.7;
-  const q=motionQuiet.matches?1.41:t%4.25;
-  const a=Math.max(0,Math.min(1,(q-1.65)/.46));
-  const dx=q<1.65?-44*Math.cos(q*Math.PI/3.3):a*13;
-  const b=q<1.65?113-Math.round(9*Math.pow(dx/44,2)):Math.round(113+37*a*a);
-  const held=q<1.65;
-  if(q<2.11)drawTarget(c,tx,y,before*PPU,q);
-  drawWinch(c,tx,tx+dx,held?b-43:Math.max(1,70-a*90),'cabin',0,b,held,before);
-  if(!held&&q<2.11){let s=cutSprite('cabin',0,false,before);c.drawImage(s,Math.round(tx+dx-s.width/2),b-24)}
-  if(q>=2.11){
-    const since=q-2.11,kept=before-13/PPU;
-    const s=cutSprite('cabin',0,since>.44,kept);
-    c.drawImage(s,Math.round(tx+6.5-s.width/2),126);
-    fractureArt(c,{shape:'cabin',x:0,y:0,angle:0,shift:-6.5/PPU,keptWidth:kept,beforeWidth:before},since,{x:tx+13,y:150},0);
-    if(since>.5)drawTarget(c,tx+6.5,126,kept*PPU,t)
-  }
-}
-
-export {motionQuiet,palette,text,rect,panel,light,star,icon,face,title,worldArt,city,cutSprite,landscape};
+export {motionQuiet,palette,text,rect,panel,light,star,icon,face,worldArt,city,cutSprite,landscape};

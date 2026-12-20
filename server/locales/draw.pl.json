@@ -77,5 +77,8 @@
   "clockStart": "Czas zacznie płynąć po odliczaniu.",
   "canDraw": "Dasz radę to narysować?",
   "familyMode": "Rodzinne",
-  "hintsOn": "Z podpowiedziami"
+  "hintsOn": "Z podpowiedziami",
+  "adultTab": "Dla dorosłych 18+",
+  "drawTip": "Rysuj palcem na ekranie telefonu.",
+  "drawTime": "90 sekund na rysunek"
 }

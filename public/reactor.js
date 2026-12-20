@@ -1,5 +1,12 @@
 import {resultActions,pauseScreen} from './ui.js';
-export const settings=()=>[]; // Fixed two-player practice.
+export function lobby(v,t){
+  return {description:t('reactor.rules'),rules:t('reactor.rules')+' '+t('reactor.practice'),
+    rows:[{key:'players',label:t('players'),icon:'users',fixed:true,value:t('exact',{count:v.capacity})},
+      {key:'practice',label:t('reactor.practiceLabel'),icon:'rounds',fixed:true,value:1},
+      {key:'timer',label:t('lobbyTimer'),icon:'timer',fixed:true,value:t('off')}],
+    art:'<div class="machine"><img src="/machine.png" alt=""><i></i><i></i><i></i></div>',
+    goal:t('reactor.machine'),tip:t('reactor.tip')};
+}
 export const summaryLine=(_,t)=>t('reactor.practice');
 export const summary=(v,t)=>`<p class="summary">${summaryLine(v,t)}</p>`;
 

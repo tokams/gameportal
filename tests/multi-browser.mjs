@@ -420,9 +420,7 @@ for(const locale of ['en','pl']) test('linked drawing, guess slots and repairs i
   await join(host,p,'Ada',1);
   await join(guest,q,'Tom',2);
   await host.locator('[data-game=draw-and-guess]').click();
-  await click(host,'settings');
-  await host.locator('#hints-true').check();
-  await host.locator('#settings .primary').click();
+  await host.click('#draw-hintsPlus');
   await click(host,'start');
   const artist=await Promise.race([p,q].map(async page=>{await page.locator('.offer').waitFor();return page}));
   const guesser=p===artist?q:p;

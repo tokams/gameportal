@@ -1,6 +1,7 @@
 import {readFileSync,readdirSync} from 'node:fs';
 import {catalog,catalogs,pair} from './catalog.ts';
 import {games} from './registry.ts';
+import {categories} from '../games/category-rush/server/categories.ts';
 
 for(const directory of ['./admin/','../games/category-rush/server/studio/']){
   const read=(locale:string)=>JSON.parse(readFileSync(new URL(directory+locale+'.json',import.meta.url),'utf8'));
@@ -9,7 +10,7 @@ for(const directory of ['./admin/','../games/category-rush/server/studio/']){
 const bundle=catalogs(games);
 bundle.race=catalog('race');
 const root=new URL('../public/',import.meta.url);
-const sources=[...readdirSync(root),...['tower','snout'].flatMap(dir=>readdirSync(new URL(dir+'/',root)).map(file=>dir+'/'+file))];
+const sources=[...readdirSync(root),'fjord-run/portal.js',...['tower','snout'].flatMap(dir=>readdirSync(new URL(dir+'/',root)).map(file=>dir+'/'+file))];
 for(const file of sources.filter(f=>f.endsWith('.js')||f==='index.html')){
   const source=readFileSync(new URL(file,root),'utf8');
   for(const [,id] of source.matchAll(/\bt\('([\w.]+)'(?=[,)])/g)){
@@ -21,6 +22,13 @@ for(const file of sources.filter(f=>f.endsWith('.js')||f==='index.html')){
   }
   const literal=source.match(/(?:aria-label|placeholder|title)="[\p{L}][^"]*"|<[a-z][^<>]*>(?!Gameportal<)\s*\p{L}[^<$\n]*</u);
   if(literal) throw Error('Untranslated UI literal in '+file+': '+literal[0]);
+}
+for(const category of categories) {
+  if(!bundle.rush.en['sample_'+category])throw Error('Missing lobby example for '+category);
+}
+for(const file of ['entry.css','lobby.css','entry.js','scanner.js','intent.js','lobby.js','lobby-icons.js',
+  'rush-settings.js','snout/pack.png','tower/preview.js','tower/night-valley.png','fjord-run/miniature.js']){
+  readFileSync(new URL(file,root));
 }
 for(const game of games) {
   readFileSync(new URL(game.namespace+'.png',root));

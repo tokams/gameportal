@@ -1,11 +1,10 @@
 import {loadArt,worldArt,motionQuiet} from './tower/scene.js';
-import {liveSettings} from './settings.js';
-import {lobbyBack,startButton,resultActions,roster} from './ui.js';
-import {drawHud,drawPhone,drawLobby,drawResults,labels} from './tower/hud.js';
+import {resultActions} from './ui.js';
+import {drawHud,drawPhone,drawResults,labels} from './tower/hud.js';
+import {drawCrane} from './tower/preview.js';
 import {PPU} from './tower/sprites.js';
 import {TICK_HZ} from './tower/geometry.js';
 
-export const presentation={layout:'building',invitation:'plain'};
 export function summary(v,t){
   const {tr,units}=labels(t,v.locale);
   const {mode,variant,rounds,limit}=v.settings;
@@ -39,54 +38,28 @@ function stage(root,phone,t,paint){
   return ()=>{stopped=true;cancelAnimationFrame(frame);};
 }
 
-export function settings(v,t){
+export function lobby(v,t){
   const {tr,units}=labels(t,v.locale),s=v.settings;
-  const step=(key,format,values)=>({type:'step',key,label:tr(key),id:'tower-'+key,value:s[key],values,format,
+  const step=(key,icon,format,values)=>({key,label:tr(key),icon,id:'tower-'+key,value:s[key],values,format,
     disabled:dir=>!values&&!v.setup[key+(dir>0?'Plus':'Minus')],
     command:(value,step)=>values?{op:key,value}:{op:key,step}});
-  return [
-    {type:'segments',key:'variant',id:'tower-',value:s.variant,label:tr('title'),format:tr,
+  const cut=s.variant==='breakaway';
+  return {mode:{key:'variant',id:'tower-',value:s.variant,label:tr('title'),format:tr,
       values:['classic','breakaway'],command:value=>({op:'variant',value})},
-    step('mode',tr,['identical','mixed']),step('rounds'),step('limit',x=>x?units(x):tr('off'))
-  ];
+    description:tr(cut?'breakawayRules':'tagline'),
+    rules:[tr('rules'),tr(cut?'breakawayRules':'tagline'),tr(s.limit?'averageRule':'totalRule')].join(' '),
+    rows:[step('mode','grid',tr,['identical','mixed']),step('rounds','rounds'),step('limit','up',x=>x?units(x):tr('off'))],
+    goal:tr(cut?'edges':'aim'),tip:v.setup.adjusted?tr('limitChanged',{height:String(s.limit)}):tr(cut?'breakawayTip':'tip')};
 }
 
-export function lobby({root,action,avatar}){
-  let v,copy,stop,origin;
-  function paint(c,at){
-    if(!root.getClientRects().length)return;
-    worldArt(c,{...v,time:motionQuiet.matches?0:(at-origin)/1000});
-    drawLobby(c,v,copy);
-  }
-  return {
-    render(view,t){
-      v=view;
-      copy=labels(t,v.locale);
-      if(!stop){
-        origin=performance.now();
-        stop=stage(root,false,t,paint);
-        root.insertAdjacentHTML('beforeend','<div class="tower-controls"></div>');
-      }
-      const {tr}=copy;
-      root.querySelector('canvas').setAttribute('aria-label',tr('title')+' · '+tr('rules'));
-      const area=root.querySelector('.tower-controls');
-      const people=roster(v,t,avatar,(p,art)=>'<span data-player="'+p.id+'" title="'+p.name+'" class="'+(p.online?'':'away')+'">'+art+'</span>');
-      const waiting=t(v.players.length<2?(v.players.length?'oneMore':'waiting'):'away');
-      area.innerHTML=(v.host?lobbyBack(t,'tower-games'):'')+
-        '<div class="tower-options gp-panel"><div class="tower-members">'+t('players')+'<div>'+people+'</div><b>'+v.players.length+' / '+v.capacity+'</b></div>'+
-        '<div class="tower-fields"></div><small>'+tr(v.settings.limit?'averageRule':'totalRule')+'</small></div>'+
-        startButton(v,t,v.canStart||!v.host?t('start'):waiting,'tower-start');
-      liveSettings(area.querySelector('.tower-fields'),v.host,settings(v,t),action);
-    },
-    identify(id){
-      const el=root.querySelector('[data-player="'+id+'"]');
-      if(el&&!motionQuiet.matches)el.animate([{transform:'translateY(-35%)'},{transform:'none'}],600);
-    },
-    initial:view=>view.canStart?'[data-act=start]':'#tower-'+view.settings.variant,
-    rows:group=>['#tower-games','.gp-segments button','#tower-modeMinus,#tower-modePlus,.steps',
-      '#tower-roundsMinus,#tower-roundsPlus','#tower-limitMinus,#tower-limitPlus','#tower-start'].map(group),
-    destroy(){stop?.();}
-  };
+export function preview(root){
+  const canvas=document.createElement('canvas');
+  canvas.width=234;canvas.height=240;
+  canvas.className='crane';
+  root.append(canvas);
+  const context=canvas.getContext('2d');
+  let settings;
+  return {update(v){settings=v.settings;},draw(seconds){drawCrane(context,settings,seconds);}};
 }
 
 // Interpolate only consecutive samples of the same rigid body. A fracture replaces

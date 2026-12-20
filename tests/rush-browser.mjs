@@ -66,27 +66,28 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
     await tv.locator('.lobby').getByText(translate('rush.title'),{exact:true}).waitFor();
     assert.ok(await tv.locator('.lobby .description').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
 
-    await press('settings');
-    await tv.keyboard.press('ArrowDown');
-    assert.equal(await tv.evaluate(()=>document.activeElement.id),'seconds-30');
+    await tv.locator('#rush-timeMinus').focus();
     await tv.keyboard.press('ArrowLeft');
-    assert.equal(await tv.locator('#seconds-15').isChecked(),true);
-    if(classic) {
-      await tv.locator('#mode-classic').check();
-      assert.ok(await tv.locator('#classicSeconds-10').isChecked());
-      await tv.locator('#mode-rush').check();
-      assert.ok(await tv.locator('#seconds-15').isChecked());
-      await tv.locator('#mode-classic').check();
+    const clock=tv.locator('[data-row=time] output');
+    await clock.filter({hasText:'15'}).waitFor();
+    if(classic){
+      await tv.click('#rush-classic');
+      await clock.filter({hasText:'10'}).waitFor();
+      await tv.click('#rush-rush');
+      await clock.filter({hasText:'15'}).waitFor();
+      await tv.click('#rush-classic');
     }
     if(classic || liveOrigin) {
-      await tv.locator('#clear').click();
-      await tv.locator('#pick-city').check();
-      assert.equal(await tv.locator('#settings [type=checkbox]:disabled').count(),liveOrigin && locale==='pl'?0:13);
+      await press('categories');
+      await tv.click('#clear');
+      await tv.click('#pick-city');
+      assert.equal(await tv.locator('[data-choice]:disabled').count(),liveOrigin && locale==='pl'?0:13);
+      await tv.click('#apply');
+      await tv.locator('#rush-categories:focus').waitFor();
     }
     const dense=classic && !liveOrigin;
-    await tv.locator('#rounds').fill(dense?'2':'1');
-    await tv.locator('#settings .primary').click();
-    await tv.locator('#settings').waitFor({state:'hidden'});
+    for(let i=10;i>(dense?2:1);i--)await tv.click('#rush-roundsMinus');
+    await tv.locator('[data-row=rounds] output').filter({hasText:dense?'2':/^1$/}).waitFor();
     await press('start');
     await phase('countdown');
     await shot(tv,'countdown');

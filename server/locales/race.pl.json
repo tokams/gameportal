@@ -260,5 +260,11 @@
   "resultsHint": "Góra / dół   OK wybierz",
   "retryHint": "R ponów",
   "leave": "Wróć",
-  "retryRun": "Ponów"
+  "retryRun": "Ponów",
+  "options": "Ustawienia trasy",
+  "grid": "Pola startowe",
+  "setupTip": "Wybierz gokart na telefonie i potwierdź gotowość.",
+  "circuitTab": "Tor",
+  "sprintTab": "Sprint",
+  "roamTip": "Zwiedzaj wyspę we własnym tempie. Wybierz gokart na telefonie."
 }

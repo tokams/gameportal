@@ -4,7 +4,6 @@ import { televisions, tvControls } from './televisions.js';
 import { matchPlayers, playerControls } from './match-players.js';
 import { voice } from './voice.js';
 import { display } from './display.js';
-import { controller } from './phone.js';
 import { translator } from './i18n.js';
 import { session } from './session.js';
 
@@ -39,7 +38,7 @@ document.addEventListener('touchmove',event=>{
   if(event.cancelable && !event.target.closest('input,.shelf,.scroll,.mask,.guess')) event.preventDefault();
 },{passive:false});
 
-export function mount(controllers,bundle,invitation,lazy={}) {
+export async function mount(controllers,bundle,invitation,lazy={}) {
   let t,view,leaving=false;
   let activeGame,phoneSetup,pending;
   const loading=new Set();
@@ -65,7 +64,7 @@ export function mount(controllers,bundle,invitation,lazy={}) {
       }
     }).finally(()=>loading.delete(game));
   }
-  const nav=phone?null:navigation(screen);
+  const nav=phone?null:navigation(screen,visible=>tv?.modal(visible));
   function confirmRemoval(room) {
     const count=view.players.filter(p=>p.room===room).length;
     nav.confirmAction(t('disconnectTV',{n:room,count}),t('cancel'),t(view.host?'removeTV':'leaveTV'),
@@ -98,7 +97,7 @@ export function mount(controllers,bundle,invitation,lazy={}) {
       speaker.setAttribute('aria-label',t('music'));
     }
   }
-  language(stored?.locale ?? (phone?'en':preferred));
+  language(stored?.locale ?? preferred);
   const notify=feedback(notice);
   const message=key=>notify(key?t(key):'',key==='linkedTV'?2000:3000);
   function action(type,values={}) {
@@ -111,6 +110,7 @@ export function mount(controllers,bundle,invitation,lazy={}) {
     if(data.type==='unavailable') language(data.locale);
     else if(data.type==='notice') {
       if(tvs?.notice(data.key)) return;
+      if(['stale','error','rush.selection'].includes(data.key))tv?.reject();
       phoneUI?.unlock(data.key==='save');
       if(data.key!=='save') message(data.key);
     } else if(data.type==='identify') tv?.identify(data.id);
@@ -130,6 +130,7 @@ export function mount(controllers,bundle,invitation,lazy={}) {
     tv?.clear();
     screen.onclick=null;
     if(leaving && reason==='ended') return location.replace('/join');
+    phoneUI?.destroy();
     pending=view=null;
     phoneSetup?.destroy();phoneSetup=null;
     connection.hidden=true;
@@ -148,10 +149,10 @@ export function mount(controllers,bundle,invitation,lazy={}) {
     return `<span class="portrait a${id}" role="img" aria-label="${t('avatar'+id)}"></span>`;
   }
   const shared={screen,brand,avatar,button,controllers,action,transport};
-  const phoneUI=phone?controller(shared):null;
+  const phoneUI=phone?(await import('./phone.js')).controller({...shared,language,translate:()=>t}):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
   const players=phone?null:matchPlayers({...shared,nav,t:(...args)=>t(...args),markSpeakers:()=>audio.markSpeakers()});
-  const tv=phone?null:display({...shared,speaker,nav,invitation,joinOther() {
+  const tv=phone?null:display({...shared,speaker,nav,invitation,message,joinOther() {
     leaving=true;
     action('end');
   }});
@@ -209,6 +210,7 @@ export function mount(controllers,bundle,invitation,lazy={}) {
       initial:'[data-act=cancelExit]',back:v.host?()=>action('cancelExit'):null});
   }
   function render(v) {
+    phoneUI?.destroy();
     const previous=view;
     connection.hidden=true;
     screen.inert=false;

@@ -1,59 +1,13 @@
-.racing .stage,.race-lobby,.race-tv {height:100%;width:100%}
-.racing .top {z-index:2}
-.racing .gate,.racing .rim,.racing .seats,.racing::before {display:none}
-.race-lobby {background:linear-gradient(#63456c,#368996 68%,#202045);isolation:isolate;font-size:min(2.36cqh,1.42cqw)}
-.race-coast,.race-tv canvas,.race-lobby::before,.race-tv::before {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
-.race-coast {z-index:-2;opacity:.76;animation:coast-in 1.3s ease-out}
-@keyframes coast-in {from {opacity:0}}
-.race-lobby::before {content:"";z-index:-1;background:linear-gradient(#130f34e6,#1f174450 26%,#15103f66 68%,#0a0c28f5)}
-.race-table {position:absolute;inset:14% 2.8% 14%;display:grid;grid-template-columns:26% 48% 26%;align-items:stretch}
-.race-table>div {min-width:0;min-height:0}
-.race-settings,.race-grid {padding:2.3cqh 1.2cqw;display:flex;flex-direction:column;gap:1.3cqh;text-align:left}
-.race-table h2,.race-destination,.race-banner>b,.race-results>b {text-transform:uppercase;color:var(--mint);letter-spacing:.14em;font-size:1em;line-height:1.4}
-.race-table h2 {display:flex;gap:.7em;align-items:center}
-.race-table h2:before,.race-destination i {content:"";display:inline-block;width:1.6em;height:1em;background:repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0/.67em .67em;transform:skew(-12deg)}
-.race-settings>div {display:grid;grid-auto-rows:minmax(0,1fr);flex:1;min-height:0;align-content:start}
-.race-table button,.race-dock button {min-height:0}
-.race-settings .gp-cycle,.race-table [data-entry] {width:100%;background:transparent;border:0;box-shadow:0 1px var(--line);
- display:flex;align-items:center;justify-content:space-between;gap:.25em;min-width:0;padding:0 .35em;border-radius:.3em;font-size:.94em;text-align:left}
-.race-settings .gp-cycle {font-size:.89em}
-.race-settings .gp-cycle span {color:var(--lavender)}
-.race-settings .gp-cycle:focus,.race-table [data-entry]:focus {background:var(--key);outline-offset:0}
-.race-settings>.primary {text-transform:uppercase;letter-spacing:.06em;flex:none;height:7.45cqh;padding:0}
-
-.race-grid h3 {text-transform:uppercase;letter-spacing:.08em;font-size:.83em;color:#ffd483;margin:.52em 0 .15em}
-.race-rooms {flex:1;scrollbar-width:thin;padding:0 .25em}
-.race-grid [data-entry] {min-height:6.45cqh;padding:.13em 0}
-.race-grid [data-entry] span {flex:1;min-width:0}
-.race-grid :is(small,strong) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.race-grid canvas {width:18%;image-rendering:pixelated}
-.race-rooms.dense [data-entry] {min-height:5.25cqh;font-size:.86em;padding:0}
-.race-rooms.dense canvas {width:15%}
-.race-rooms.dense h3 {margin:.22em 0 .1em}
-.race-grid em {color:#ffd483;font-style:normal;font-size:.84em}
-.race-grid .ready {color:var(--mint)}
-.race-grid .inactive {color:var(--lavender)}
-.race-grid em::before {content:"";display:inline-block;width:.53em;height:.53em;border-radius:50%;background:currentColor;margin-right:.35em}
-.race-grid p {font-size:.85em;margin:.7em 0}
-.race-totals {border-top:1px solid #79769b80;padding-top:1em}
-.race-totals strong {display:inline}
-.race-totals p {margin:.3em 0 0;color:var(--mint);font-weight:600}
-.race-map {position:relative;display:grid;grid-template-rows:9% 73% 18%;align-items:center;justify-items:center;
-  text-shadow:0 .22em .6em #0c0c2a,0 .12em 0 #211538}
-.race-map canvas {width:106%;height:107%;max-width:72cqh;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 .8cqh #183355) drop-shadow(0 1.4cqh 1.4cqh #07112f99)}
-.race-destination {font-size:1.48em;letter-spacing:.26em;color:#fff5cd;display:flex;align-items:center;gap:1em}
-.race-destination i {font-size:.68em;color:#ffda74}
-.race-details {position:relative;align-self:end}
-.race-details h1,.race-banner h1 {font-size:5.9cqh;text-transform:uppercase;font-weight:900;letter-spacing:-.04em;line-height:1.1;font-style:italic}
-.race-details p,.race-banner p {font-size:1.12em;font-weight:600;color:#fff4d4;margin-top:.34em}
-.race-dock {position:absolute;inset:auto 2.8% 3.4%;display:flex;align-items:center;gap:1em}
-.race-dock>span {flex:1;color:#ffe1a4}
-.race-dock button {background:#171437e6}
+.race-tv {height:100%;width:100%}
+.race-tv canvas,.race-tv::before {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.race-banner>b,.race-results>b {text-transform:uppercase;color:var(--mint);letter-spacing:.14em;font-size:1em;line-height:1.4}
+.race-banner h1 {font-size:5.9cqh;text-transform:uppercase;font-weight:900;letter-spacing:-.04em;line-height:1.1;font-style:italic}
+.race-banner p {font-size:1.12em;font-weight:600;color:#fff4d4;margin-top:.34em}
 .race-error {position:absolute;top:45%;left:31%;width:38%;background:#421b3d;padding:1em}
 .race-tv {position:relative;overflow:hidden}
-.race-tv[data-time=day] canvas,.race-lobby[data-time=day] .race-coast {filter:brightness(1.15) saturate(.94) hue-rotate(-10deg)}
-.race-tv[data-weather=rain] canvas,.race-lobby[data-weather=rain] .race-coast {filter:saturate(.62) brightness(.8)}
-.race-tv[data-weather=rain]::before,.race-lobby[data-weather=rain]::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+.race-tv[data-time=day] canvas {filter:brightness(1.15) saturate(.94) hue-rotate(-10deg)}
+.race-tv[data-weather=rain] canvas {filter:saturate(.62) brightness(.8)}
+.race-tv[data-weather=rain]::before {content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
   background:repeating-linear-gradient(105deg,#d5f1ff6b,transparent 2px,transparent 60px) 0 0/120px 91px;
   mask:repeating-linear-gradient(0deg,#000,transparent 24px,transparent 91px);animation:race-rain .42s linear infinite}
 @keyframes race-rain {to {mask-position:0 182px}}
@@ -108,4 +62,4 @@
   .garage footer {grid-column:1/3;grid-template-columns:1fr 1fr;align-items:center}
   .garage-stats {font-size:11px}
 }
-@media(prefers-reduced-motion:reduce){.race-lobby::after,.race-tv::before,.race-coast {animation:none!important}}
+@media(prefers-reduced-motion:reduce){.race-tv::before {animation:none!important}}

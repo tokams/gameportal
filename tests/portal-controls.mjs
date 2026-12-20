@@ -57,18 +57,18 @@ test('one host panel manages the same linked seats through every game', {timeout
     const row=host.locator('.roster .member').filter({hasText:'Ada'});
     await row.getByText(/Connected.*Room 2/).waitFor();
     await host.locator('.roster .member').filter({hasText:'Ewa'}).getByText(/Connected.*Room 1/).waitFor();
-    await row.locator('button').click();
+    await row.locator('[data-act^=kick-]').click();
     await host.locator('#decline').click();
     await row.waitFor();
     await back(host);
     if(id==='category-rush'){
-      await click(host,'settings');
-      await host.locator('#clear').click();
-      await host.locator('#apply').click();
-      await host.locator('#settings [role=alert]').filter({hasText:/categor/i}).waitFor();
-      await host.locator('#all').click();
-      await host.locator('#spelling').focus();
+      await host.locator('#rush-spellingPlus').focus();
       await host.keyboard.press('ArrowRight');
+      await click(host,'categories');
+      await host.locator('#clear').click();
+      assert.ok(await host.locator('#apply').isDisabled());
+      await host.locator('.categories [role=alert]').filter({hasText:/categor/i}).waitFor();
+      await host.locator('#all').click();
       await shot(host,'settings');
       await click(host,'cancel');
     }
@@ -79,7 +79,7 @@ test('one host panel manages the same linked seats through every game', {timeout
     await shot(first,id+'-phone');
     await click(host,'start');
     await click(host,'matchPlayers');
-    await row.locator('button').focus();
+    await row.locator('[data-act^=kick-]').focus();
     await host.keyboard.press('Enter');
     await host.locator('#question').filter({hasText:'Ada'}).waitFor();
     await host.locator('#approve').click();

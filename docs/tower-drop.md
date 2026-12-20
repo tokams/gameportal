@@ -2,7 +2,7 @@
 
 Run `npm.cmd run local` and open the [shelf](http://127.0.0.1:8080/). Choose the crane cover. Join from two to eight separate controller tabs at [/join](http://127.0.0.1:8080/join). Use the TV remote to choose the rules and start. Each player watches the TV and taps **Drop** once when their load approaches the center stripe. Back on the host pauses for an exit decision.
 
-The [shared settings renderer](interface.md) supplies the variant, block mode, rounds and height controls. The host uses the same Players menu as in the other games. The canvas paints the scene and game art. Native lobby and result controls remain accessible to the remote.
+The [shared settings renderer](interface.md) supplies the variant, block mode, rounds and height controls. The host uses the same Players menu as in the other games. The lobby preview in `public/tower/preview.js` draws the winch, stripe and narrowing floors with the game sprites. The match canvas paints the scene and game art. Native lobby and result controls remain accessible to the remote.
 
 ## Rules
 

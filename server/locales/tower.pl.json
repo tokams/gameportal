@@ -76,5 +76,7 @@
   "now": "Teraz gra: {name}",
   "meter": "{value} m",
   "loading": "Ładowanie dźwigu…",
-  "failed": "Nie udało się wczytać gry Wieża."
+  "failed": "Nie udało się wczytać gry Wieża.",
+  "aim": "Traf w środek",
+  "edges": "Uważaj na krawędzie!"
 }

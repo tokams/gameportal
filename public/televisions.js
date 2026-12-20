@@ -14,7 +14,7 @@ export function tvControls(v,t) {
 }
 
 export function roomLabel(d,v,t) {
-  return [t('roomLabel',{n:d.number}),d.host?t('hostTV'):'',d.number===v.localRoom?t('ownTV'):''].filter(Boolean).join(' · ');
+  return [t('roomLabel',{n:d.number}),v.setup?.names?.[d.number],d.host?t('hostTV'):'',d.number===v.localRoom?t('ownTV'):''].filter(Boolean).join(' · ');
 }
 
 export function televisions({screen,button,action,nav,confirmRemoval,t}) {
@@ -65,6 +65,14 @@ export function televisions({screen,button,action,nav,confirmRemoval,t}) {
     root.innerHTML=`<section class="televisions scroll">
       <header><h2 id="tv-title">${title}</h2>${showing?'':`<button data-act="back" aria-label="${t('close')}">×</button>`}</header>
       ${contents()}</section>`;
+    if(!v.match && !request && v.setup?.names){
+      const rename=document.createElement('button');
+      rename.id='race-name';
+      rename.textContent=t('race.editRoom');
+      rename.onclick=()=>nav.confirmAction(t('race.roomPrompt'),t('cancel'),t('apply'),
+        name=>action('configure',{input:{op:'name',name}}),v.setup.names[v.localRoom]??'');
+      root.firstElementChild.append(rename);
+    }
     root.firstElementChild.scrollTop=scroll;
     if(showing) {
       const clock=root.querySelector('time');
@@ -117,8 +125,9 @@ export function televisions({screen,button,action,nav,confirmRemoval,t}) {
       },
       rows(items) {
         if(!keypad() || connecting) return lines(items);
-        const [back,show,...keys]=items;
-        return [[back],[show,...keys.slice(0,3)],keys.slice(3,6),keys.slice(6,9),keys.slice(9)];
+        const [back,show,...keys]=items.filter(el=>el.id!=='race-name');
+        const rename=items.filter(el=>el.id==='race-name');
+        return [[back],[show,...keys.slice(0,3)],keys.slice(3,6),keys.slice(6,9),keys.slice(9),rename].filter(row=>row.length);
       },
       vertical(row,from) {
         if(!keypad() || connecting) return;

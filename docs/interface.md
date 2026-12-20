@@ -4,22 +4,19 @@
 
 Register the server module and translations, then register the browser controller in `public/app.js`. Large optional modules can use the lazy registry. Export `mount` with `render` and `destroy`. Release timers, input captures, event subscriptions, animation frames and render targets on teardown. Stop transient input on pause or disconnect. The platform mounts only the current match and owns the global menu, history and score actions.
 
-Use `public/ui.js` and `ui.css` for controls, icons, panels, questions, player cards, countdowns, pauses, notifications and results. Pass translated labels. Render names from the validated room projection. Keep game illustrations and special gestures local. The default lobby uses the title and rules from the catalog, plus optional `summaryLine`, `warnings` and `waiting`. Export `summary` for waiting phones. An illustrated lobby can export `presentation` and `lobby` with directional rows, initial focus and cleanup. A phone with setup choices can export `phoneSetup`.
+Use `public/ui.js` and `ui.css` for controls, icons, panels, questions, player cards, countdowns, pauses, notifications and results. Pass translated labels. Render names from the validated room projection. Keep game illustrations and special gestures local. Export `summary` for waiting phones or `phoneSetup` for a live garage or picker.
 
 ## Settings
 
-Export `settings(view, translate)`. A fixed game returns an empty array. Each field has a unique key, a translated label and a type. Supply typed values and a formatter for translated choices. Help text supplies a tooltip. The game owns valid values, defaults, any localized validation message and the server schema.
+Export `lobby(view, translate)`. Supply a localized description, optional mode tabs, up to four rows, optional extra rows, rules, a blocking reason and a preview goal and tip. Rows have a stable key and ID, localized label, current typed value and optional formatter. Counts have bounds or server-supplied direction flags. Choices enumerate legal values. Fixed rows have no buttons. More opens extra rows in a focused overlay.
 
-| Control | Use |
-| --- | --- |
-| `switch`, `segments`, `time` | Single choice in a labelled group |
-| `number`, `rounds` | Native bounded number and two accessible step buttons |
-| `select` | Dropdown with left and right remote control |
-| `multiple` | Select available entries individually or in bulk |
-| `apply` | Submit the staged form with localized guidance |
-| Live `step`, `cycle`, `segments` | Immediate validated configuration of a game, seat, dog or vehicle |
+Return a configure command builder for incremental game or seat commands. For complete settings export `buildApply`. The shared queue permits one outstanding apply and coalesces later edits. A roster-only view cannot confirm a revision. Rejection, lost transport and game changes clear speculative edits. Only server `canStart` authorizes launch. A picker draft intersects the currently playable list, flags changes and sends one nonempty ordered selection on Apply.
 
-For a staged form, `when(formData)` controls visibility. Preserve alternate mode values across changes. `validate(value)` reports an error before submission. Presence updates preserve unsubmitted values. For `liveSettings`, pass an editable flag, field definitions with stable IDs, current values, command builders and the platform action dispatcher. Live values change when the server acknowledges the action. The server always checks permissions.
+Supply `art` for simple illustrated previews or export `preview(root, refresh)` with update, draw and optional destroy. A missing illustration uses the cover. The shared frame loop pauses behind dialogs and hidden documents and renders a still for reduced motion. Keep simulation and match input out of setup. Role-capable games export `seat` to describe their roster status and command. The server checks roles, roster and match identity.
+
+## Phone entry
+
+`intent.js` runs before platform initialization. `phone.js` mounts `entry.js` on stable video and form elements. `scanner.js` tries QR-capable BarcodeDetector and lazily loads the pinned same-origin jsQR package when needed. The session handles fragment resolution and manual codes. Keep the two paths mutually exclusive. Never log invitations, decoded frames or credentials.
 
 ## Verification
 

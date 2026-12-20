@@ -85,9 +85,9 @@ test('dev shelf opens the localized shared lobby and direct launches honor saved
     await page.locator('[data-game=race]:focus').waitFor();
     await capture(page,'shelf-'+locale);
     await page.keyboard.press('Enter');
-    await page.locator('.race-lobby #race-mode:focus').waitFor();
+    await page.locator('#race-circuitRace:focus').waitFor();
     assert.equal(page.url(),origin+'/');
-    await page.locator('.race-map canvas[width="640"]').waitFor();
+    await page.locator('canvas.miniature[width="640"]').waitFor();
     await capture(page,'lobby-'+locale);
     await page.route('**/scene.js',async route=>{
       await page.getByRole('status').filter({hasText:title+' · '+(locale==='pl'?'Wczytywanie toru…':'Loading the circuit…')}).waitFor();

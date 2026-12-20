@@ -2,6 +2,10 @@
 
 Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose EN or PL. The room opens before the group chooses a game. Scan the portal or enter the six digits at [Join](https://gameportal.hereme.no/join). Enter a nickname, pick a free Ludek and tap **Join**. Tap your character to identify yourself on the TV. Open **Players** on the shelf, in a lobby or during any game to see each avatar, nickname, connection and assigned TV.
 
+Open the same address on a phone to scan the TV or enter its six digits. Scanning uses the rear camera when available. Frames stay on the phone. Tap the code field to stop the camera. Choose **Use this device as a display** to host instead. Tablets can choose a role. Use [display mode](https://gameportal.hereme.no/?tv) to start a TV explicitly.
+
+From the shelf, select a game to move the same portal beside the settings. Use **Rules** for scoring and **Games** to return. Settings can move the portal to the other side of this TV. Use the speaker in the header for music.
+
 Only the host can remove a seat. Choose **Kick**, check the nickname and any warning that the match will end, then press **Right** and **OK**. Back cancels. A removed phone loses its seat and must join again. See the [shared controls and settings](docs/interface.md).
 
 Select the portal or the steps for a larger invitation. The spiral loops while the TV loads the invitation, then the droplets swirl into the QR code. If the camera struggles, use **Settings → Show plain QR code**. It works as soon as the invitation arrives, even while the animation loads. Reduced motion and devices unable to run the animation use a plain code automatically. Both views stay open for the next player. Back restores the previous view. Filling the room or starting a game hides both the QR and digits. A newcomer with an existing code can wait for the lobby if there is space.
@@ -12,7 +16,7 @@ Choose **Draw & Guess** for 2–8 people. The default is four turns with family 
 
 Only the artist sees the offered prompt. Choose **Another word** or **Accept word**. Drawing starts after three seconds. Guessers submit with **Guess** or Enter. With hints enabled, the last letter submits automatically. The first correct guess within 90 seconds earns one point for each of the artist and guesser. Spelling and Polish accents matter.
 
-Type a guess in the field on your phone. With hints each letter fills one slot. The typing controls stay near the top of the screen when the keyboard opens. In **Settings**, use − and + or type a round count, tap the options and choose **Apply**.
+Type a guess in the field on your phone. With hints each letter fills one slot. The typing controls stay near the top of the screen when the keyboard opens. In the lobby, use − and + to change the round count. The host’s changes appear on the phones.
 
 Choose **Don’t Press It!** for exactly two people. In this untimed practice round, read the instruction on your phone aloud. Operate your own control according to the other player's instruction. Either repair can happen first. The game pauses if either phone disconnects and returns to the lobby after 60 seconds without a return.
 
@@ -73,7 +77,7 @@ The mint ring marks the current action. The host starts on the first available g
 
 - Use **Left / Right** across the shelf, language buttons or a row of options. **Up** from a game reaches **TVs**. Move right for **Players** and **Settings**, or left for **Voice** when linked. **Down** reaches Join. Press **OK / Enter** once to activate. Hold a direction to move repeatedly.
 - Open **Settings → Privacy policy** on the shelf or in a lobby. Scroll with **Up / Down** and press **Back** to return to Settings without leaving the room. The phone’s code and nickname forms link to the same policy. Read it without starting a game at [`/privacy`](https://gameportal.hereme.no/privacy) or [`/privacy/pl`](https://gameportal.hereme.no/privacy/pl).
-- In game settings, use **− / +** for rounds. Move vertically between rows and horizontally to change a choice. Choose **Apply** to save. On a keyboard, Tab and Shift+Tab also reach the editable round count.
+- In a lobby move vertically between rows and horizontally to adjust a choice. Open **Categories** in Category Rush to edit a private selection. **Apply** sends the whole set once. Back cancels the draft. Rush and Classic remember separate times.
 - In the roster, use **Up / Down** to scroll. **TVs** counts online displays, including empty rooms. The list shows reconnecting rooms for up to 60 seconds. Hosts can remove guests and guests can leave, including during play and scores. Confirming disconnects that room’s players.
 - In a match, move left from **×** to music, then **TVs** and the **Voice** headphones when linked. Select **Enable sound** if needed. Mute all voices or individual remote rooms on this TV. Use **Left / Right** on the volume slider. Back returns to the headphones.
 - **Back / Escape** closes one layer. In play it asks the host whether to leave. Back again keeps playing. Only choosing **Exit game** ends the match. Back from the lobby returns to the shelf. At the root the Android TV app handles Back.

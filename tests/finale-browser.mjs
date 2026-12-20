@@ -38,11 +38,8 @@ test('Polish eight-seat ceremony across two TVs with personal stats and a remote
   }
   const act=id=>tv.locator('[data-act="'+id+'"]').click();
   await tv.click('[data-game=category-rush]');
-  await act('settings');
-  await tv.check('#mode-classic');
-  await tv.fill('#rounds','5');
-  await tv.click('#settings .primary');
-  await tv.waitForSelector('#settings',{state:'hidden'});
+  await tv.click('#rush-classic');
+  for(let i=0;i<5;i++)await tv.click('#rush-roundsMinus');
   assert.ok(await tv.locator('.description').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
   await act('start');
   const shot=async(p,label)=>{

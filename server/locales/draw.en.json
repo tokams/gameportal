@@ -77,5 +77,8 @@
   "clockStart": "The clock starts after the countdown.",
   "canDraw": "Can you draw this?",
   "familyMode": "Family",
-  "hintsOn": "Hints on"
+  "hintsOn": "Hints on",
+  "adultTab": "Adults 18+",
+  "drawTip": "Draw with your finger on your phone.",
+  "drawTime": "90 seconds per drawing"
 }

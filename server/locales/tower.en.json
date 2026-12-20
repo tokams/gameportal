@@ -76,5 +76,7 @@
   "now": "Building now: {name}",
   "meter": "{value} m",
   "loading": "Loading the crane…",
-  "failed": "Could not load Tower Drop."
+  "failed": "Could not load Tower Drop.",
+  "aim": "Aim for the centre",
+  "edges": "Watch the edges!"
 }

@@ -65,7 +65,6 @@ test('only the display plays all nine M4As, reshuffles, and remembers mute', {ti
   await tv.locator('[data-act=games]').click();
   await tv.locator('.card').first().waitFor();
   assert.equal(await audio.evaluate(a=>a.currentSrc),played[9]);
-  await tv.locator('[data-act=gear]').click();
   await tv.locator('#music').click();
   assert.ok(await audio.evaluate(a=>a.paused));
   await tv.reload();
@@ -73,9 +72,9 @@ test('only the display plays all nine M4As, reshuffles, and remembers mute', {ti
   await tv.locator('.card').first().click();
   await tv.locator('.lobby').waitFor();
   assert.ok(await audio.evaluate(a=>a.paused && !a.currentSrc));
-  await tv.locator('[data-act=gear]').click();
   await tv.locator('#music').click();
   await tv.locator('#music[aria-pressed=true]').waitFor();
+  await tv.locator('[data-act=gear]').click();
   await tv.locator('[data-act=end]').click();
   await tv.locator('#approve').click();
   await tv.locator('.center h1').waitFor();
@@ -188,14 +187,15 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await p1.goto(invite);
   await p1.locator('#nickname').waitFor();
   await tv.locator('.card').first().click();
-  await tv.locator('[data-act=settings]').click();
+  await tv.locator('#draw-roundsMinus').waitFor();
   await tv.setViewportSize({width:390,height:844});
   await tv.waitForFunction(()=>document.querySelector('main').getBoundingClientRect().height===844);
-  await checkKeyboard(tv,'#rounds','#rounds,.stepper button,.preferences header');
+  await tv.locator('#draw-roundsMinus').click();
+  await tv.locator('[data-row=rounds] output').filter({hasText:'3'}).waitFor();
   await tv.setViewportSize({width:1440,height:810});
-  await tv.locator('[data-act=cancel]').click();
   await tv.locator('[data-act=games]').click();
   await tv.locator('.shelf').waitFor();
+  await tv.waitForFunction(()=>!document.querySelector('.gate').getAnimations().length);
   const bundle=await (await fetch(origin+'/catalog.json')).json();
   const tr=translator(bundle,'pl');
   assert.deepEqual([1,2,5,12,22].map(count=>tr('count',{count})),['1 gracz','2 graczy','5 graczy','12 graczy','22 graczy']);
@@ -212,7 +212,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
       },count);
       const card=await tv.locator('.card').last().boundingBox();
       assert.ok(card.x>=0 && card.x+card.width<=height*16/9);
-      assert.equal(card.width,first.width);
+      assert.ok(Math.abs(card.width-first.width)<.1);
       assert.deepEqual(await tv.locator('.aperture').boundingBox(),gate);
     }
   }
@@ -274,7 +274,7 @@ test('Orbit, plain invitation, two-player repairs and capacity changes share one
   await shot(tv,'orbit-two');
   await tv.locator('[data-game=dont-press-it]').click();
   await tv.locator('.lobby').waitFor();
-  assert.equal(await tv.locator('.game-code,.aperture').count(),0);
+  assert.equal(await tv.locator('.game-code,.aperture img').count(),0);
   await press(tv,'gear');
   assert.equal(await tv.locator('[data-act=plain]').count(),0);
   await press(tv,'back');

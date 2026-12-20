@@ -260,5 +260,11 @@
   "resultsHint": "Up / Down   OK select",
   "retryHint": "R retry",
   "leave": "Back",
-  "retryRun": "Retry"
+  "retryRun": "Retry",
+  "options": "Race options",
+  "grid": "Starting grid",
+  "setupTip": "Choose a kart on your phone and confirm you’re ready.",
+  "circuitTab": "Circuit",
+  "sprintTab": "Sprint",
+  "roamTip": "Explore at your own pace. Pick your kart on your phone."
 }

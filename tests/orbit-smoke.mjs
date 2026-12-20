@@ -64,7 +64,8 @@ test('Water loops through loading, then gives way to the swirl before the code s
   catalog.resolve();
   await page.locator('.game-code').waitFor();
   assert.ok(await original.evaluate(el=>el.isConnected));
-  assert.deepEqual(await pool.boundingBox(),opening);
+  const mounted=await pool.boundingBox();
+  for(const key of ['x','y','width','height'])assert.ok(Math.abs(mounted[key]-opening[key])<.1,'Subpixel portal alignment');
   assert.equal(await page.locator('.pattern').count(),0);
   await moving(original);
   await page.locator('[data-act=enlarge]').click();

@@ -14,5 +14,8 @@
   "connected": "Podłączony",
   "off": "Odłączony",
   "disconnect": "Odłącz",
-  "set": "Ustaw"
+  "set": "Ustaw",
+  "practiceLabel": "Runda próbna",
+  "machine": "Dwa telefony, jedna maszyna",
+  "tip": "Mówcie sobie, co widzicie."
 }

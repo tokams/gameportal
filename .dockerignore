@@ -10,6 +10,7 @@
 !tsconfig.json
 !tests/
 !tests/*.ts
+!tests/*.unit.mjs
 !tests/race-physics.mjs
 !tests/snout-physics.mjs
 !tests/world.mjs
