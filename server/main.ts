@@ -1,7 +1,8 @@
 import {admin,adminConfig} from './admin.ts';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
+import { open } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
@@ -32,17 +33,50 @@ const mime: Record<string,string> = {
   '.wav':'audio/wav', '.ttf':'font/ttf', '.txt':'text/plain; charset=utf-8'
 };
 const root = new URL('../public/', import.meta.url);
+// Retain small modules, but leave large artwork, engine bundles and world data
+// on disk. Each transfer reuses its own buffer until the socket finishes writing.
+const chunkSize=32768;
+function asset(file:URL) {
+  const size=statSync(file).size;
+  return {file,size,bytes:size<=chunkSize?readFileSync(file):undefined};
+}
+async function transfer(file:URL,size:number,res:ServerResponse){
+  const handle=await open(file,'r');
+  try{
+    const buffer=Buffer.allocUnsafe(chunkSize);
+    let offset=0;
+    while(offset<size&&!res.destroyed){
+      const {bytesRead}=await handle.read(buffer,0,Math.min(buffer.length,size-offset),offset);
+      if(!bytesRead)throw Error('Truncated static asset');
+      if(res.destroyed)return;
+      await new Promise<void>((resolve,reject)=>{
+        res.write(buffer.subarray(0,bytesRead),error=>error?reject(error):resolve());
+      });
+      offset+=bytesRead;
+    }
+    if(!res.destroyed)res.end();
+  }finally{await handle.close();}
+}
+function serveAsset(entry:ReturnType<typeof asset>,path:string,res:ServerResponse){
+  res.writeHead(200,{'Content-Type':mime[extname(path)],'Content-Length':entry.size});
+  if(res.req.method==='HEAD'||entry.bytes)return res.end(entry.bytes);
+  void transfer(entry.file,entry.size,res).catch(error=>{
+    if(!res.destroyed||!['ECONNRESET','EPIPE','ERR_STREAM_DESTROYED'].includes(error.code))
+      console.error('Asset transfer failed',path,error);
+    res.destroy(error);
+  });
+}
 function readAssets(directory: URL, prefix: string) {
   return new Map(readdirSync(directory, {withFileTypes:true})
     .filter(entry => entry.isFile() && mime[extname(entry.name)])
-    .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
+    .map(({name}) => [prefix + name, asset(new URL(name, directory))]));
 }
 const files = readAssets(root, '/');
 const snoutAssets=readAssets(new URL('snout/',root),'/snout/');
 const three=new URL(import.meta.resolve('three'));
 for(const name of ['three.core.min.js','three.module.min.js'])
-  snoutAssets.set('/snout/'+name,readFileSync(new URL(name,three)));
-snoutAssets.set('/snout/LICENSE.txt',readFileSync(new URL('../LICENSE',three)));
+  snoutAssets.set('/snout/'+name,asset(new URL(name,three)));
+snoutAssets.set('/snout/LICENSE.txt',asset(new URL('../LICENSE',three)));
 const towerAssets = readAssets(new URL('tower/',root),'/tower/');
 // The shared game renders server frames. Only the standalone tools run Rapier in the browser.
 const raceAssets = new Set([
@@ -64,7 +98,7 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
   const policies = privacyPages(messages);
   const apk = installer(origin);
   const race = messages.race;
-  let engine:Buffer | undefined;
+  let engine:ReturnType<typeof asset> | undefined;
   const bundle = JSON.stringify(messages);
   const bridge=new Bridge();
   const mediaKey=mediaIdentity(origin);
@@ -113,8 +147,8 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
         const module=new URL(import.meta.resolve('@dimforge/rapier3d-compat'));
         if (path.endsWith('.txt')) return res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'})
           .end(readFileSync(new URL('../LICENSE',module)));
-        engine ??= readFileSync(module);
-        return res.writeHead(200, {'Content-Type':mime['.js']}).end(engine);
+        engine ??= asset(module);
+        return serveAsset(engine,path,res);
       }
       fjord ??= readAssets(new URL('fjord-run/', root), '/fjord-run/');
       assets = fjord;
@@ -125,8 +159,9 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
           res.getHeader('Content-Security-Policy')+"; script-src 'self' 'wasm-unsafe-eval'");
       }
     }
-    if (!assets.has(file)) return res.writeHead(404).end();
-    res.writeHead(200, {'Content-Type':mime[extname(file)]}).end(assets.get(file));
+    const entry=assets.get(file);
+    if (!entry) return res.writeHead(404).end();
+    return serveAsset(entry,file,res);
   });
   const sockets = new WebSocketServer({ noServer:true, maxPayload:16384, perMessageDeflate:false });
   const budgets = new Map<string, Budget>();

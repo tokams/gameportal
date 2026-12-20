@@ -264,7 +264,18 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
     start(b);
     await waitFor(()=>b.view.match || b.notice,'retry');
   }
-  await waitFor(()=>b.view.frame,'second room loads');
+  await Promise.all([
+    waitFor(()=>b.view.frame,'second room loads'),
+    ...['/world.png','/snout/three.core.min.js','/snout/sunpatch.png','/avatars.png','/plate.gz'].map(async path=>{
+      const res=await fetch('http://'+host+path);
+      assert.equal(res.status,200);
+      const bytes=Buffer.from(await res.arrayBuffer());
+      const file=path==='/snout/three.core.min.js'?new URL('./three.core.min.js',import.meta.resolve('three')):
+        new URL('../public'+path,import.meta.url);
+      assert.deepEqual(bytes,readFileSync(file));
+      assert.equal(bytes.length,Number(res.headers.get('content-length')));
+    })
+  ]);
   b.send({type:'requestExit',rev:b.view.rev});
   await waitFor(()=>b.view.phase==='confirmExit','race exit');
   b.send({type:'confirmExit',rev:b.view.rev});

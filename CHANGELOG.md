@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Large public assets stream from the image in 32 KiB chunks to leave room for simulation startup during concurrent joins.
+
 - Added Snout Scouts / Psi trop with two hunt modes, up to four local views per TV, duplicate picks of Kaziu, Dobi and Fredziu, and a low-poly Sunpatch House. Race and Snout Scouts share a single worker allowance on constrained hosts.
 
 - The mobile character picker keeps its full four-column grid below the theme controls. Category Rush award styles now apply only inside the finale.
