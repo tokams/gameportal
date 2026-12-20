@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The phone QR scanner offers 1×, 2×, 3× and 4× zoom. It uses the current camera’s zoom when available and crops locally so scanning follows the preview.
+
 - The TV camera pulls back and pans across one continuous landscape when entering a game. The portal stays anchored to its steps in both layouts. Chromecast loads a smaller texture, movement uses transforms and game previews wait for the pan before animating.
 
 - The six games share a persistent TV lobby with immediate settings, live previews, a reversible portal pan and per-display mirroring. Players shows seat controls and TVs owns Race display names. Category Rush adds a draft picker and remembers each mode’s clock.

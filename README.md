@@ -2,7 +2,7 @@
 
 Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose EN or PL. The room opens before the group chooses a game. Scan the portal or enter the six digits at [Join](https://gameportal.hereme.no/join). Enter a nickname, pick a free Ludek and tap **Join**. Tap your character to identify yourself on the TV. Open **Players** on the shelf, in a lobby or during any game to see each avatar, nickname, connection and assigned TV.
 
-Open the same address on a phone to scan the TV or enter its six digits. Scanning uses the rear camera when available. Frames stay on the phone. Tap the code field to stop the camera. Choose **Use this device as a display** to host instead. Tablets can choose a role. Use [display mode](https://gameportal.hereme.no/?tv) to start a TV explicitly.
+Open the same address on a phone to scan the TV or enter its six digits. Scanning uses the rear camera when available. Center the TV code in the preview and tap **2×**, **3×** or **4×** to zoom in. Tap **1×** to see the full scan area again. Frames stay on the phone. Tap the code field to stop the camera. Choose **Use this device as a display** to host instead. Tablets can choose a role. Use [display mode](https://gameportal.hereme.no/?tv) to start a TV explicitly.
 
 From the shelf, select a game to move the same portal beside the settings. Use **Rules** for scoring and **Games** to return. Settings can move the portal to the other side of this TV. Use the speaker in the header for music.
 

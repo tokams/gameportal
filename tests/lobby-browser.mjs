@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createPortal} from '../server/main.ts';
 import {games} from '../server/registry.ts';
+import {checkTargets} from './keyboard.mjs';
 import {liveOrigin} from './live.mjs';
 
 test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeout:60000},async t=>{
@@ -79,13 +80,17 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
       c.width=c.height=600;
       const ctx=c.getContext('2d');
       ctx.imageSmoothingEnabled=false;
-      window.paint=async src=>{
+      window.paint=async (src,size)=>{
         const img=new Image();
         img.src=src;
         await img.decode();
-        ctx.drawImage(img,0,0,600,600);
+        ctx.fillRect(0,0,600,600);
+        ctx.drawImage(img,(600-size)/2,(600-size)/2,size,size);
       };
-      const stream=c.captureStream(12);
+      const stream=c.captureStream();
+      // Start playback before displaying a code so the user can choose zoom first.
+      ctx.fillStyle='white';
+      ctx.fillRect(0,0,600,600);
       window.camera=stream.getVideoTracks()[0];
       return stream;
     };
@@ -94,8 +99,28 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
   await phone.waitForFunction(()=>window.camera?.readyState==='live');
   assert.equal(phone.url(),origin+'/join');
   assert.deepEqual(messages,[]);
+  const zoom=phone.getByRole('group',{name:'Camera zoom'});
+  await zoom.getByRole('button',{name:'1×',pressed:true}).waitFor();
+  await checkTargets(phone,'.zoom button');
+  const changeZoom=async level=>{
+    await zoom.getByRole('button',{name:level+'×'}).tap();
+    await zoom.getByRole('button',{name:level+'×',pressed:true}).waitFor();
+    const ratio=await phone.locator('video').evaluate(el=>el.getBoundingClientRect().width/el.offsetWidth);
+    assert.ok(Math.abs(ratio-level)<.03);
+  };
+  await changeZoom(4);
   await phone.setViewportSize({width:390,height:844});
-  await phone.evaluate(src=>window.paint(src),qr);
+  await checkTargets(phone,'.zoom button');
+  await changeZoom(1);
+  if(!liveOrigin){
+    // A frame-filling QR must disappear from detection when the preview crops it.
+    await phone.evaluate(src=>window.paint(src,600),qr);
+    await phone.locator('.camera [role=status]').filter({hasText:/Aim at/}).waitFor();
+    await changeZoom(2);
+    await phone.locator('.camera [role=status]').filter({hasText:/Looking for/}).waitFor();
+  }
+  await changeZoom(3);
+  await phone.evaluate(src=>window.paint(src,200),qr);
   if(liveOrigin){
     await phone.locator('#nickname').waitFor();
     assert.deepEqual(messages.filter(x=>x==='resolve'),['resolve']);
@@ -105,6 +130,7 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
     await phone.locator('#code').fill('12345678');
     assert.ok(await phone.locator('form button').isDisabled());
     assert.equal(await phone.evaluate(()=>window.camera.readyState),'ended');
+    assert.ok(await zoom.isHidden());
     await phone.locator('#code').fill(code);
     await phone.press('#code','Enter');
     await phone.locator('#nickname').waitFor();

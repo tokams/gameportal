@@ -9,7 +9,7 @@ function make(auto=true){
  const video={pause(){}}
  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator')
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:win.navigator})
- const e=mountEntry({win,doc,form,input,video,auto,scanButton,origin:'https://gameportal.invalid',setState:v=>states.push(v),submitCode:v=>codes.push(v)})
+ const e=mountEntry({win,doc,form,input,zoomGroup:new EventTarget(),video,auto,scanButton,origin:'https://gameportal.invalid',setState:v=>states.push(v),submitCode:v=>codes.push(v)})
  if(original)Object.defineProperty(globalThis,'navigator',original)
  else delete globalThis.navigator
  return {win,doc,input,form,states,codes,asks,e}

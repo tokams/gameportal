@@ -220,6 +220,7 @@
   "scanHeading": "Zeskanuj kod QR",
   "scanHelpTV": "Skieruj aparat na portal na ekranie telewizora.",
   "scanAllow": "Zezwól na dostęp do aparatu",
+  "scanZoom": "Powiększenie obrazu z aparatu",
   "scanActive": "Szukam kodu QR…",
   "scanLocal": "Obraz pozostaje na telefonie.",
   "scanManual": "Wpisz kod z telewizora",

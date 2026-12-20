@@ -220,6 +220,7 @@
   "scanHeading": "Scan the QR code",
   "scanHelpTV": "Point your camera at the portal on the TV.",
   "scanAllow": "Allow camera access",
+  "scanZoom": "Camera zoom",
   "scanActive": "Looking for a QR code…",
   "scanLocal": "Camera frames stay on your phone.",
   "scanManual": "Enter the TV code",

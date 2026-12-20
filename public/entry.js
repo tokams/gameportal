@@ -1,7 +1,7 @@
 // Synchronous disposal belongs to the phone entry screen. Call this ONCE per fresh mount.
 // Use a trusted, configured HTTPS origin (normally location.origin). No redirect to scanned text.
 import {scanner,decoder,readCode} from './scanner.js'
-export function mountEntry({video,form,input,scanButton,origin,loadFallback,setState,
+export function mountEntry({video,zoomGroup,form,input,scanButton,origin,loadFallback,setState,
   submitCode,resolveInvite,auto=true,doc=document,win=window}){
   const abort=new AbortController(), opts={signal:abort.signal}
   let active=true,scanning=false
@@ -10,9 +10,15 @@ export function mountEntry({video,form,input,scanButton,origin,loadFallback,setS
   function commit(fn,arg){if(active){destroy();fn(arg)}}
   function status(value){
     scanning=['pending','scanning','multiple','wrong'].includes(value)
-    setState(value)
+    zoomGroup.hidden=!scanning||value==='pending'
+    setState(value,scanning)
   }
   const engine=scanner({video,origin,getDecoder:()=>decoder(loadFallback),
+    onZoom(level,crop){
+      video.style.transform=crop===1?'':`scale(${crop})`
+      for(const button of zoomGroup.querySelectorAll('[data-zoom]'))
+        button.setAttribute('aria-pressed',String(Number(button.dataset.zoom)===level))
+    },
     onState:status,onInvite:data=>commit(resolveInvite,data)})
   function start(){
     if(!active||scanning||doc.hidden)return
@@ -28,6 +34,10 @@ export function mountEntry({video,form,input,scanButton,origin,loadFallback,setS
     const code=readCode(input.value)
     if(!code)return status('invalid')
     commit(submitCode,code)
+  },opts)
+  zoomGroup.addEventListener('click',event=>{
+    const button=event.target.closest('[data-zoom]')
+    if(button)engine.setZoom(Number(button.dataset.zoom))
   },opts)
   scanButton.addEventListener('click',start,opts) // type=button
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)hide()},opts)

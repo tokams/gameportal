@@ -1,5 +1,5 @@
 import {mountEntry} from './entry.js';
-import {readCode} from './scanner.js';
+import {readCode,zoomLevels} from './scanner.js';
 import {privacyPath} from './privacy.js';
 
 const themes=['animals','characters','halloween','newYear','christmas'];
@@ -25,6 +25,9 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
       <div class="camera">
         <h1>${t('scanHeading')}</h1><p>${t('scanHelpTV')}</p>
         <div class="lens"><video muted autoplay playsinline></video></div>
+        <div class="zoom" role="group" aria-label="${t('scanZoom')}" hidden>
+          ${zoomLevels.map(level=>`<button type="button" data-zoom="${level}">${level}×</button>`).join('')}
+        </div>
         <div role="status"></div>
       </div>
       <form novalidate>
@@ -59,10 +62,9 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     const connecting=()=>{
       screen.innerHTML=`<section class="center" role="status">${brand}<h2>${t('connecting')}</h2></section>`;
     };
-    scanner=mountEntry({video:find('video'),form:input.form,input,scanButton,auto,origin:location.origin,
+    scanner=mountEntry({video:find('video'),zoomGroup:find('.zoom'),form:input.form,input,scanButton,auto,origin:location.origin,
       async loadFallback(){await import('/jsqr.js');return globalThis.jsQR;},
-      setState(state){
-        const live=['pending','scanning','wrong','multiple'].includes(state);
+      setState(state,live){
         find('.lens').hidden=!live;
         find('[role=status]').textContent=t(labels[state]);
         scanButton.textContent=t(state==='paused'?'scanResume':'scanTap');
