@@ -31,7 +31,28 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
     const box=document.querySelector('.gate').getBoundingClientRect();
     return Math.abs(box.width-box.height)<1&&Math.abs(box.x+box.width/2-x)<.5;
   },x);
-  await tv.click('[data-game=category-rush]');
+  const landscape=await tv.locator('.landscape>img').elementHandle();
+  await landscape.evaluate(img=>img.decode());
+  const [path]=await Promise.all([tv.evaluate(async()=>{
+    const terrain=document.querySelector('.landscape>img'),portal=document.querySelector('.gate');
+    const logo=document.querySelector('.top .brand'),origin=logo.getBoundingClientRect();
+    const frames=[];
+    const end=performance.now()+9000;
+    do{
+      await new Promise(requestAnimationFrame);
+      const world=terrain.getBoundingClientRect(),ring=portal.getBoundingClientRect();
+      const brand=logo.getBoundingClientRect();
+      const x=ring.left+ring.width/2;
+      frames.push({x,scale:ring.width/world.width,aligned:
+        Math.abs(world.left+world.width/2-x)<.5&&Math.abs(world.top+world.height/2-ring.top-ring.height/2)<.5&&
+        world.left<=0&&world.right>=innerWidth&&world.top<=0&&world.bottom>=innerHeight&&
+        brand.left===origin.left&&brand.top===origin.top});
+      if(Math.abs(x-1368)<.5)break;
+    }while(performance.now()<end);
+    return frames;
+  }),tv.click('[data-game=category-rush]')]);
+  assert.ok(path.some(f=>f.x>801&&f.x<1367),'the camera moves through intermediate views');
+  assert.ok(path.every(f=>f.aligned&&Math.abs(f.scale-path[0].scale)<.0001),'the terrain follows the ring while the header stays fixed');
   await portalAt(1368);
   assert.ok(await original.evaluate(el=>el.isConnected));
   assert.ok(await header.evaluate(el=>el.isConnected));
@@ -102,10 +123,13 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
   await button('gear').click();
   await button('mirror').click();
   await portalAt(232);
+  assert.ok(await landscape.evaluate(el=>el.isConnected));
+  await tv.emulateMedia({reducedMotion:'reduce'});
   await tv.keyboard.press('Escape');
   await tv.locator('[data-game=category-rush]:focus').waitFor();
   await tv.click('[data-game=tower-drop]');
   await portalAt(232);
+  assert.equal(await landscape.evaluate(el=>el.parentElement.getAnimations().length),0);
   assert.ok(await original.evaluate(el=>el.isConnected));
   assert.equal(await tv.locator('.game-code').textContent(),code);
   await button('enlarge').click();
@@ -120,4 +144,44 @@ test('pan, mirror, picker draft, one camera handoff and same-room reload',{timeo
   await button('end').click();
   await tv.click('#approve');
   await tv.locator('.join-link').waitFor();
+});
+
+test('TV loads only the compact scenery and can reverse a pan before settings appear',{timeout:35000},async t=>{
+  const origin=liveOrigin??'http://127.0.0.1:18253';
+  if(!liveOrigin){
+    const server=createPortal(origin,'reverse',games).listen(18253,'127.0.0.1');
+    t.after(()=>server.close());
+  }
+  const browser=await chromium.launch({channel:'chrome'});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:1280,height:720},
+    userAgent:'Mozilla/5.0 (Linux; Android 12; Chromecast) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'});
+  page.setDefaultTimeout(9000);
+  const textures=new Set();
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(path.endsWith('.webp')&&path.includes('landscape'))textures.add(path);
+  });
+  await page.goto(origin);
+  const card=page.locator('[data-game=tower-drop]');
+  await card.waitFor();
+  const painting=page.locator('.room .landscape>img');
+  await painting.evaluate(img=>img.decode());
+  assert.equal(await painting.evaluate(img=>img.naturalWidth),2560);
+  assert.deepEqual([...textures],['/landscape-tv.webp']);
+  await card.click();
+  await page.waitForFunction(()=>{
+    const box=document.querySelector('.gate').getBoundingClientRect();
+    return box.width<330&&box.width>220;
+  });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-game=tower-drop]:focus').waitFor();
+  await page.waitForFunction(()=>!document.querySelector('.landscape').getAnimations().length);
+  const portal=await page.locator('.gate').boundingBox();
+  assert.ok(Math.abs(portal.x+portal.width/2-640)<.1);
+  assert.ok(await page.locator('.editor').evaluate(el=>el.inert));
+  await page.click('[data-act=gear]');
+  await page.click('[data-act=end]');
+  await page.click('#approve');
+  await page.locator('.join-link').waitFor();
 });

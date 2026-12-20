@@ -58,6 +58,13 @@ export async function verifyPublic({ verify, files }, options) {
       assert.equal(catalog.status, 200);
       const {shared,draw,tower} = JSON.parse(catalog.body);
       for (const locale of ['en','pl']) assert.ok(shared[locale].join && draw[locale].title);
+      if(files['/landscape.webp']){
+        for(const path of ['/landscape.webp','/landscape-tv.webp','/lobby-stars.svg']){
+          const landscape=await request(path,options);
+          assert.equal(landscape.status,200);
+          assert.equal(sha(landscape.body),files[path]);
+        }
+      }
       if(files['/lobby.js']){
         for(const locale of ['en','pl'])assert.ok(shared[locale].scanHeading && shared[locale].lobbyRules);
         for(const path of ['/entry.css','/lobby.css','/jsqr.js','/jsqr-license.txt','/snout/pack.png','/tower/preview.js']){

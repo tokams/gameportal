@@ -6,6 +6,12 @@ Register the server module and translations, then register the browser controlle
 
 Use `public/ui.js` and `ui.css` for controls, icons, panels, questions, player cards, countdowns, pauses, notifications and results. Pass translated labels. Render names from the validated room projection. Keep game illustrations and special gestures local. Export `summary` for waiting phones or `phoneSetup` for a live garage or picker.
 
+## Lobby camera
+
+The opening and the connected room use the same landscape markup from `public/portal-host.js`. The central 1672 × 941 crop of the 5376 × 2256 composition matches the original shelf. Android and TV browsers and displays reporting at most 4 GiB of memory load the 2560 × 1074 WebP. Other displays load the 4096 × 1719 version. Only one size loads per page. The center of the ring is the camera origin. The only moving background is `.landscape`, with the live portal inside it. One reversible transform takes that point from (800, 587) to (1368, 462) or (232, 462) at 66.1% scale. Reduced motion places it directly. The header, avatar paths and settings remain in TV coordinates.
+
+Animate position and scale with transforms. A delayed fade makes its controls available on the opacity transition start. Keep animated previews paused until the camera settles. Race sets `deferPreview` to start building its miniature after the move. Reduced motion and interrupted transitions must leave navigation usable.
+
 ## Settings
 
 Export `lobby(view, translate)`. Supply a localized description, optional mode tabs, up to four rows, optional extra rows, rules, a blocking reason and a preview goal and tip. Rows have a stable key and ID, localized label, current typed value and optional formatter. Counts have bounds or server-supplied direction flags. Choices enumerate legal values. Fixed rows have no buttons. More opens extra rows in a focused overlay.

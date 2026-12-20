@@ -15,7 +15,7 @@ body {
   background:linear-gradient(#09092080,#0e0d2c95),url("/world.png") left top / auto max(100%,var(--landscape,100%)) no-repeat;
 }
 /* Wait for the display's aligned world instead of flashing its unscaled background. */
-body:has(#retry[hidden]) {background:none}
+body:has(#retry[hidden],.home) {background:none}
 main {
   position:fixed;inset:0;height:100dvh;overflow:clip;
   display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);

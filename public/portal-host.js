@@ -4,6 +4,10 @@ import {startCurrent} from './portal-current.js';
 // The initial whirlpool is independent of the room and plays during loading.
 export function portal(screen) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const compact = /Android|CrKey|TV Bro|SmartTV|HbbTV/i.test(navigator.userAgent) || navigator.deviceMemory<=4;
+  const painting = compact?'/landscape-tv.webp':'/landscape.webp';
+  const landscape = `<div class="landscape"><img src="${painting}" alt="" draggable="false" fetchpriority="high">
+    <div class="gate"><div class="aperture"></div></div></div>`;
   const stage = document.createElement('span');
   stage.className = 'portal-art';
   stage.setAttribute('aria-hidden','true');
@@ -18,7 +22,7 @@ export function portal(screen) {
     opening = document.createElement('section');
     opening.className = 'home';
     opening.setAttribute('aria-hidden','true');
-    opening.innerHTML = '<div class="gate"><div class="aperture"></div></div>';
+    opening.innerHTML = landscape;
     opening.querySelector('.aperture').append(stage);
     screen.append(opening);
     current = startCurrent(art);
@@ -129,7 +133,7 @@ export function portal(screen) {
   }
 
   return {
-    stop, hide,
+    landscape, stop, hide,
     show(v,t,root) {
       if (!v.link) {
         if(link || opening)stop();

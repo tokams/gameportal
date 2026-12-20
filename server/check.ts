@@ -26,7 +26,7 @@ for(const file of sources.filter(f=>f.endsWith('.js')||f==='index.html')){
 for(const category of categories) {
   if(!bundle.rush.en['sample_'+category])throw Error('Missing lobby example for '+category);
 }
-for(const file of ['entry.css','lobby.css','entry.js','scanner.js','intent.js','lobby.js','lobby-icons.js',
+for(const file of ['entry.css','lobby.css','landscape.webp','landscape-tv.webp','lobby-stars.svg','entry.js','scanner.js','intent.js','lobby.js','lobby-icons.js',
   'rush-settings.js','snout/pack.png','tower/preview.js','tower/night-valley.png','fjord-run/miniature.js']){
   readFileSync(new URL(file,root));
 }

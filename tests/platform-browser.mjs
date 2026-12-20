@@ -195,7 +195,7 @@ test('TV sessions, live EN/PL changes, avatar race, browsing and separate displa
   await tv.setViewportSize({width:1440,height:810});
   await tv.locator('[data-act=games]').click();
   await tv.locator('.shelf').waitFor();
-  await tv.waitForFunction(()=>!document.querySelector('.gate').getAnimations().length);
+  await tv.waitForFunction(()=>!document.querySelector('.landscape').getAnimations().length);
   const bundle=await (await fetch(origin+'/catalog.json')).json();
   const tr=translator(bundle,'pl');
   assert.deepEqual([1,2,5,12,22].map(count=>tr('count',{count})),['1 gracz','2 graczy','5 graczy','12 graczy','22 graczy']);

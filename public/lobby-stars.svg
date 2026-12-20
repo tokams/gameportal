@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 555">
+  <defs>
+    <path id="glint" fill="#ffdd76" d="M0 -18Q4 -4 17 0Q4 4 0 18Q-4 4 -17 0Q-4 -4 0 -18Z"/>
+  </defs>
+  <use href="#glint" x="85" y="99"/>
+  <use href="#glint" x="475" y="69"/>
+  <use href="#glint" x="484" y="419"/>
+  <use href="#glint" x="51" y="367"/>
+  <use href="#glint" x="377" y="418"/>
+</svg>

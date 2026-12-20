@@ -31,7 +31,7 @@ export function lobby(v,t){
   const rows=fields.filter(primary);
   rows.push({key:'advanced',id:'race-options',icon:'settings',label:r('options'),value:t('lobbyMore'),open:'advanced',local:true});
   const drivers=entries.filter(e=>e.driver).length;
-  return {mode,rows,extra:fields.filter(f=>!primary(f)),description:r(s.mode==='roam'?'roamTip':'setupTip'),
+  return {mode,rows,deferPreview:true,extra:fields.filter(f=>!primary(f)),description:r(s.mode==='roam'?'roamTip':'setupTip'),
     rules:r('rules')+' '+r('chooseSeat')+(track?'<p>'+r(track.key)+' · '+(track.length/1000).toFixed(2)+' km · '+
       r(track.difficulty)+' · '+track.surfaces.map(r).join(' / ')+'</p>':''),
     blocked:failure?r(failure):v.rooms.some(d=>!d.online)?t('tvAway'):!drivers?r('chooseSeat'):r('getReady'),

@@ -37,8 +37,9 @@ function placePlayers(container,v,previous,t,avatar,left) {
     const row=Math.floor(i/4),size=Math.min(4,v.players.length-row*4);
     const x=v.game?(left?232:1368)+(i%4-(size-1)/2)*91:
       800+(i%2?1:-1)*[352,518,345,525][Math.floor(i/2)];
-    el.style.left=x+'px';
-    el.style.top=(v.game?(v.players.length>4?159+row*99:218):[494,578,696,755][Math.floor(i/2)])+'px';
+    const y=v.game?(v.players.length>4?159+row*99:218):[494,578,696,755][Math.floor(i/2)];
+    el.style.setProperty('--x',x+'px');
+    el.style.setProperty('--y',y+'px');
     el.title=p.name;
     el.classList.toggle('away',!p.online);
     if(!el.querySelector('.a'+p.avatar) || el.lang!==v.locale || el.dataset.online!==String(p.online)) {
@@ -69,7 +70,7 @@ function placePlayers(container,v,previous,t,avatar,left) {
 export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,nav,invitation,message}) {
   let v,t,dialog,selected,fromLarge=false,restore,draft,spec,art,layout,controls,editorMarkup;
   let left=localStorage.getItem('gameportal.portal')==='left';
-  let leaving=false,revealFrame;
+  let leaving=false,moving=false,modal=false;
   const pending=edits(action,()=>{leaving=false;message('lobbyRejected');});
   function games(){
     if(pending.saving)leaving=true;
@@ -188,18 +189,34 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
 
   function mount(){
     screen.innerHTML=`<section class="home"><div class="room">
-      <div class="valley"></div><div class="sky"></div><div class="panorama"></div><div class="rim"></div>
+      ${invitation.landscape}
       ${header()}<div class="stage"></div>
       <section class="lobby"><div class="editor"><div class="setup"></div><div class="launch"></div></div>
         <div class="preview"><div class="art"></div><div class="cue"></div></div>
       </section>
       <div class="seats"></div>
-      <div class="gate"><div class="aperture"></div></div>
       <button class="steps plaque" data-act="enlarge"></button>
       <button class="gp-back" data-act="games"></button>
       </div><div class="overlay" role="dialog" aria-modal="true" hidden></div></section>`;
     find('.top nav').prepend(speaker);
     find('.home').onclick=click;
+    const room=find('.room');
+    function transition(e){
+      const el=e.target;
+      if(e.propertyName==='transform'&&el.matches('.landscape')&&e.type!=='transitionstart'){
+        if(el.getAnimations().some(a=>a.transitionProperty==='transform'))return;
+        room.classList.remove('moving');
+        moving=false;
+        if(!screen.contains(room))return;
+        if(spec?.deferPreview && v.game)updateGame();
+        art?.pause(modal);
+      }
+      if(e.propertyName!=='opacity'||!el.inert||!el.matches(v.game?'.editor,.gp-back':'.stage'))return;
+      if(e.type==='transitioncancel' && Number(getComputedStyle(el).opacity)===0)return;
+      el.inert=false;
+      if(!el.matches('.gp-back'))nav.refresh();
+    }
+    for(const name of ['transitionstart','transitionend','transitioncancel'])room.addEventListener(name,transition);
     find('.home').addEventListener('focusin',e=>{
       const game=e.target.dataset.game;
       if(game && v.host && selected!==game) {
@@ -236,20 +253,33 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   function updateShelf(){
     if(!v.catalog)return;
     const stage=find('.stage');
-    if(stage.querySelectorAll('.card').length!==v.catalog.length)stage.innerHTML=shelf();
-    stage.querySelector('h2').textContent=t('choose');
+    const initial=stage.querySelectorAll('.card').length!==v.catalog.length;
+    if(initial)stage.innerHTML=shelf();
+    const translate=initial||stage.lang!==v.locale;
+    if(translate){
+      stage.lang=v.locale;
+      stage.querySelector('h2').textContent=t('choose');
+    }
     for(const [i,el] of stage.querySelectorAll('.card').entries()){
       const g=v.catalog[i],count=el.querySelector('small');
       const label=!g.available?'only':g.min===g.max?'exact':'range';
+      const changed=el.classList.contains('locked')===g.available;
       el.disabled=!v.host||!g.available;
       el.classList.toggle('locked',!g.available);
       el.classList.toggle('following',!v.host&&g.id===v.highlight);
-      count.setAttribute('aria-label',t(label,{min:g.min,max:g.max,count:g.max}));
-      count.innerHTML=(g.available?symbol('users'):lock)+(g.min===g.max?g.max:g.min+'–'+g.max);
-      const title=el.querySelector('strong');
-      title.textContent=t(g.namespace+'.title');
-      title.style.fontSize='';
-      if(title.scrollWidth>title.clientWidth)title.style.fontSize=22*title.clientWidth/title.scrollWidth+'px';
+      if(translate||changed){
+        count.setAttribute('aria-label',t(label,{min:g.min,max:g.max,count:g.max}));
+        count.innerHTML=(g.available?symbol('users'):lock)+(g.min===g.max?g.max:g.min+'–'+g.max);
+      }
+      if(translate){
+        const title=el.querySelector('strong');
+        title.textContent=t(g.namespace+'.title');
+        title.style.fontSize='';
+      }
+    }
+    if(translate){
+      const widths=[...stage.querySelectorAll('.caption strong')].map(el=>[el,el.clientWidth,el.scrollWidth]);
+      for(const [title,width,needed] of widths)if(needed>width)title.style.fontSize=22*width/needed+'px';
     }
     stage.querySelector('.following')?.scrollIntoView({inline:'nearest',block:'nearest'});
   }
@@ -275,24 +305,19 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     act('start').disabled=!markup.canStart;
     editorMarkup=markup;
     art??=preview(find('.preview'),game);
-    art.render(projected,t,spec);
+    art.pause(modal||moving);
+    art.render(projected,t,spec,moving);
   }
-  // Follow the actual fade, including reduced motion and an interrupted pan.
-  function reveal(){
-    cancelAnimationFrame(revealFrame);
+  function reveal(room){
     const stage=find('.stage'),editor=find('.editor'),back=act('games');
     stage.inert=!!v.game;
     editor.inert=back.inert=!v.game;
-    const entering=v.game?[editor,back]:[stage];
-    const check=()=>{
-      for(const el of entering)el.inert=Number(getComputedStyle(el).opacity)===0;
-      if(entering.some(el=>el.inert))revealFrame=requestAnimationFrame(()=>{
-        const pending=entering[0].inert;
-        check();
-        if(pending&&!entering[0].inert)nav.refresh();
-      });
-    };
-    check();
+    // Only the incoming controls with a delayed fade wait for transitionstart.
+    for(const el of v.game?[editor,back]:[stage]){
+      el.inert=Number(getComputedStyle(el).opacity)===0;
+    }
+    moving=find('.landscape').getAnimations().some(a=>a.transitionProperty==='transform');
+    room.classList.toggle('moving',moving);
   }
   function render(next,previous,translate) {
     v=next;t=translate;
@@ -313,8 +338,9 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     if(!canScan() && (dialog==='plain'||dialog==='enlarge'))dialog=null;
     room.classList.toggle('in',!!v.game);
+    const mirrored=room.classList.contains('left')!==left;
     room.classList.toggle('left',left);
-    if(changed)reveal();
+    if(changed||mirrored)reveal(room);
     act('games').disabled=!v.host;
     act('games').innerHTML=symbol('back')+t('games');
     updateHeader();
@@ -412,14 +438,14 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     render(v,v,t);
   }
   function release(){
-    cancelAnimationFrame(revealFrame);
+    moving=modal=false;
     art?.destroy();art=null;
     layout?.disconnect();
     editorMarkup=controls=dialog=draft=null;
     pending.clear();
   }
   return {render,
-    modal(value){art?.pause(value);},
+    modal(value){modal=value;art?.pause(modal||moving);},
     reject(){if(pending.saving){pending.reject();render(v,v,t);}},
     identify(id) {
       if(!reduced())find(`.seat[data-id="${id}"] .portrait`)?.animate(

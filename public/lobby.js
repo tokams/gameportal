@@ -96,10 +96,11 @@ export function preview(root,game) {
   quiet.addEventListener('change',refresh);
   document.addEventListener('visibilitychange',refresh);
   return {
-    render(v,t,spec){
-      if(game.preview){
-        scene??=game.preview(canvas,refresh);
+    render(v,t,spec,moving){
+      if(game.preview && (!moving||!spec.deferPreview||scene)){
+        if(!scene){canvas.replaceChildren();scene=game.preview(canvas,refresh);}
         scene.update(v,t);
+        if(moving)scene.draw(0);
       }else{
         const next=spec.art??cover(v.namespace);
         if(next!==html){canvas.innerHTML=next;html=next;}

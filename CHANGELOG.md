@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The TV camera pulls back and pans across one continuous landscape when entering a game. The portal stays anchored to its steps in both layouts. Chromecast loads a smaller texture, movement uses transforms and game previews wait for the pan before animating.
+
 - The six games share a persistent TV lobby with immediate settings, live previews, a reversible portal pan and per-display mirroring. Players shows seat controls and TVs owns Race display names. Category Rush adds a draft picker and remembers each mode’s clock.
 - Fresh phone visits open the controller with local QR scanning and six-digit entry. Display and controller resumes, linked screens and match controls keep their existing session paths.
 

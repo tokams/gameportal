@@ -41,7 +41,7 @@ test('one host panel manages the same linked seats through every game', {timeout
   assert.equal(ids.length,games.length+1);
   const preview=process.env.PREVIEW;
   async function shot(p,id){
-    if(preview)await p.screenshot({path:preview+'/ui-'+id+'.png',mask:[p.locator('.gate,.rim,[data-act=enlarge]')]});
+    if(preview)await p.screenshot({path:preview+'/ui-'+id+'.png',mask:[p.locator('.gate,[data-act=enlarge]')]});
   }
   for(const id of ids){
     const second=await join(guest,'Ada');
