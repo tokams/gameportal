@@ -1,7 +1,8 @@
+import {uiPalette} from '../ui.js';
 import {ink,PPU,paints,block,pad,hook,truss,sprite} from './sprites.js';
 import {SHAPES,swing,tierWidth} from './geometry.js';
 
-const palette={mint:'#60ffd3',gold:'#ffce58',white:'#fff9e8',soft:'#c5cafa',red:'#ff807f',dark:'#111436'};
+const palette={...uiPalette(),red:'#ff807f',dark:'#111436'};
 const {mint,gold,white}=palette;
 const shapeKeys=['cabin','girder','crate','house'];
 const stamp={};

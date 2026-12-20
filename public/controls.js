@@ -1,3 +1,4 @@
+import {confirmOnPhone} from './ui.js';
 import { capturePointer } from './pointer.js';
 
 // All board coordinates are fractions of a square, independent of CSS pixels.
@@ -95,10 +96,12 @@ export function board(canvas, initial, send, brush, t) {
       if (color === 'white') color = brush.pen;
       size = Number(data.size);
     }
-    if (data.op === 'undo' || (data.op === 'clear' && confirm(t('draw.confirm')))) {
+    const modify=()=>{
       undo.disabled=clear.disabled=true;
       transmit({op:data.op});
-    }
+    };
+    if(data.op==='undo')modify();
+    if(data.op==='clear')confirmOnPhone(tools.parentElement,t('draw.confirm'),t('cancel'),t('draw.clear'),modify);
     Object.assign(brush, {color, size});
     mark();
   };

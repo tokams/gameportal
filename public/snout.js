@@ -1,43 +1,38 @@
+import {liveSettings} from './settings.js';
+import {startButton,lobbyBack} from './ui.js';
 import {mode,label,results} from './snout/ui.js';
 import {phoneGame} from './snout/phone.js';
 import {television} from './snout/tv.js';
 
-export function lobby({root,action,button}){
+export const presentation={invitation:'plain'};
+export function settings(v,t){
+  const s=v.settings;
+  const option=(key,label,values,format)=>({key,id:'sc-'+key,type:'cycle',value:s[key],label:t('snout.'+label),values,format,
+    command:value=>({op:'settings',settings:{...s,[key]:value}})});
+  return [option('mode','mode',['pack','versus'],x=>mode({mode:x},t)),
+    option('finds','findsPerDog',[1,2,3]),
+    option('seconds','timer',[0,120,180,300],x=>x?t('snout.minutes',{count:x/60}):t('snout.off'))];
+}
+
+export function lobby({root,action}){
   const configure=input=>action('configure',{input});
   return {
     render(v,t){
       const s=v.settings,{entries,failure}=v.setup;
       const active=entries.filter(e=>e.play);
-      const controls=[
-        ['mode',mode(s,t),['pack','versus'],'mode'],
-        ['finds',s.finds,[1,2,3],'findsPerDog'],
-        ['seconds',s.seconds?t('snout.minutes',{count:s.seconds/60}):t('snout.off'),[0,120,180,300],'timer']
-      ];
       root.innerHTML=`<article>
         <small>${t('snout.houseSunpatch')}</small><h1>${t('snout.title')}</h1>
         <img src="/snout.png" alt="">
         <p>${t('snout.rules')}</p><b>${t('snout.tvLimit')}</b>
-      </article><div class="sc-settings">
-        ${controls.map(([key,value,,title])=>`<button id="sc-${key}"><span>${t('snout.'+title)}</span>
-          <strong>‹  ${value}  ›</strong></button>`).join('')}
+      </article><div class="sc-settings gp-panel"><div class="sc-fields"></div>
         <p>${t(s.mode==='pack'?'snout.packRules':'snout.raceRules')}</p>
-        <div class="sc-pack">${entries.map(e=>`<button id="sc-p${e.slot}" ${e.canPlay?'':'disabled'}>
+        <div class="sc-pack scroll">${entries.map(e=>`<button id="sc-p${e.slot}" ${e.canPlay?'':'disabled'}>
           ${label(e,t)}<small>${t('snout.screen',{number:e.room})} · ${t('snout.'+e.pane)}</small>
           <b>${e.play?t('snout.dog'+e.dog):t('snout.spectator')} ${e.ready?'✓':''}</b></button>`).join('')}</div>
         <p class="sc-alert">${failure?t('snout.'+failure):active.length<2?t('snout.needPlayers'):
           t('snout.readyCount',{current:active.filter(e=>e.ready).length,total:active.length})}</p>
-      </div><footer>${button('games','‹ '+t('games'))}${button('start',t('snout.start')+' ▸','primary',!v.canStart)}</footer>`;
-      for(const [key,,values] of controls){
-        const el=root.querySelector('#sc-'+key);
-        function step(dir){
-          const n=(values.indexOf(s[key])+dir+values.length)%values.length;
-          configure({op:'settings',settings:{...s,[key]:values[n]}});
-        }
-        el.onclick=e=>step(e.detail&&e.clientX<el.getBoundingClientRect().left+el.clientWidth/2?-1:1);
-        el.onkeydown=e=>{
-          if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
-        };
-      }
+      </div><footer>${lobbyBack(t)}${startButton(v,t,t('snout.start')+' ▸')}</footer>`;
+      liveSettings(root.querySelector('.sc-fields'),v.host,settings(v,t),action);
       for(const e of entries)root.querySelector('#sc-p'+e.slot).onclick=()=>configure({op:'role',play:!e.play,id:e.id});
     },
     initial:v=>v.canStart?'[data-act=start]':'#sc-mode',
@@ -56,8 +51,7 @@ export function phoneSetup({screen,action}){
       screen.innerHTML=`<section class="sc-select scroll">
         <header>${label(e,t)} · ${t('snout.screen',{number:e.room})} · ${t('snout.'+e.pane)}</header>
         <h1>${t(e.play?'snout.chooseDog':'snout.spectator')}</h1>
-        ${e.play?`<div class="sc-choose">${['Kaziu','Dobi','Fredziu'].map(id=>`<button data-dog="${id}" aria-pressed="${id===e.dog}">
-          <img src="/snout/${id}.png" alt="">${t('snout.dog'+id)}</button>`).join('')}</div>
+        ${e.play?`<div class="sc-choose"></div>
           <p>${t(e.ready?'snout.waitingHost':'snout.sameDog')}</p>
           <button id="sc-ready" class="primary">${t(e.ready?'snout.cancelReady':'snout.ready')}</button>`:
           `<p>${t(e.canPlay?'snout.joinNext':'snout.noSpace')}</p>`}
@@ -65,7 +59,10 @@ export function phoneSetup({screen,action}){
           <button id="sc-leave">${t('snout.leave')}</button></nav>
         <p>${t('snout.controls')}</p>
       </section>`;
-      for(const b of screen.querySelectorAll('[data-dog]'))b.onclick=()=>configure({op:'dog',id:b.dataset.dog});
+      if(e.play)liveSettings(screen.querySelector('.sc-choose'),true,[{
+        key:'dog',id:'sc-dog-',label:t('snout.chooseDog'),type:'segments',values:['Kaziu','Dobi','Fredziu'],value:e.dog,
+        format:id=>'<img src="/snout/'+id+'.png" alt="">'+t('snout.dog'+id),command:id=>({op:'dog',id})
+      }],action);
       if(e.play)screen.querySelector('#sc-ready').onclick=()=>configure({op:'ready',value:!e.ready});
       screen.querySelector('#sc-role').onclick=()=>configure({op:'role',play:!e.play});
       screen.querySelector('#sc-leave').onclick=()=>action('leave');

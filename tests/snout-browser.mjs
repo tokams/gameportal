@@ -57,8 +57,8 @@ test('Snout Scouts shares the house, keeps duplicate dog picks, freezes and resu
   await phones[0].locator('h1').filter({hasText:'Wybierz psa'}).waitFor();
   await shot(phones[0],'select');
   for(const p of [phones[0],phones[1],other]){
-    await p.locator('[data-dog=Fredziu]').click();
-    await p.locator('[data-dog=Fredziu][aria-pressed=true]').waitFor();
+    await p.locator('[data-value=Fredziu]').click();
+    await p.locator('[data-value=Fredziu][aria-pressed=true]').waitFor();
   }
   await Promise.all([...phones.slice(0,4),other].map(p=>p.locator('#sc-ready').click()));
   await host.locator('[data-act=start]:enabled').waitFor();
@@ -76,11 +76,20 @@ test('Snout Scouts shares the house, keeps duplicate dog picks, freezes and resu
   await phones[0].locator('#sc-sniff').tap();
   await phones[0].locator('.sc-hint strong').waitFor();
   const pad=await phones[0].locator('.sc-stick').boundingBox();
-  const mouse=phones[0].mouse;
-  await mouse.move(pad.x+pad.width/2,pad.y+10);
-  await mouse.down();
-  await phones[0].waitForTimeout(650);
-  await mouse.up();
+  const jump=await phones[0].locator('#sc-jump').boundingBox();
+  const touches=await phones[0].context().newCDPSession(phones[0]);
+  const stick={id:1,x:pad.x+pad.width/2,y:pad.y+10};
+  const press={id:2,x:jump.x+jump.width/2,y:jump.y+jump.height/2};
+  const touch=(type,...touchPoints)=>touches.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const since=[...frames.get(host).keys()].at(-1);
+  await touch('touchStart',stick);
+  await phones[0].waitForTimeout(160);
+  await touch('touchStart',stick,press);
+  await phones[0].waitForTimeout(520);
+  await touch('touchEnd');
+  const jumped=()=>[...frames.get(host).values()].some(f=>f.tick>since&&f.dogs[0].air&&f.dogs[0].pose[5]>0);
+  for(let i=0;i<40&&!jumped();i++)await phones[0].waitForTimeout(50);
+  assert.ok(jumped(),'Touching Jump while driving must produce forward airborne motion');
   const common=[...frames.get(host).keys()].filter(k=>frames.get(guest).has(k));
   assert.ok(common.length>3);
   const frame=frames.get(host).get(common.at(-1));

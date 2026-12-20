@@ -1,15 +1,10 @@
 * {box-sizing:border-box}
 :root {
   color-scheme:only light;
-  --mint:#70f4dc;
-  --ink:#0a0b29;
-  --cream:#fffef7;
-  --lavender:#c8c4e3;
   --purple:#8373bc;
-  --line:#625886;
   --gap:clamp(10px,2.3vmin,32px);
   --pad:clamp(12px,2.6vmin,38px);
-  font:600 clamp(16px,2.5vmin,38px)/1.25 "Segoe UI",system-ui,sans-serif;
+  font:600 clamp(16px,2.5vmin,38px)/1.25 var(--body);
   color:var(--cream);
   background:#03072a;
 }
@@ -39,17 +34,11 @@ small {font-size:.85em}
 b,time {color:var(--mint)}
 time {font:500 1.45rem/1 Consolas,monospace}
 button,input,.join-link,.back {font:inherit;color:inherit}
-button,.join-link {
-  cursor:pointer;padding:.55em 1em;background:#352b5c;
-  border:2px solid var(--line);border-radius:.6em;min-height:44px;touch-action:manipulation;
-}
+button,.join-link {cursor:pointer;padding:.55em 1em;min-height:44px;touch-action:manipulation}
 .join-link,.back {display:grid;place-items:center;min-height:44px;text-decoration:none}
 .back {background:none;border:0;padding:.4em}
 :focus-visible {outline:3px solid var(--mint);outline-offset:3px}
-button:disabled {opacity:.5;cursor:default}
-.primary {background:var(--mint);color:var(--ink);border-color:var(--mint);font-weight:700}
 .warning,em {color:#ffda82}
-.danger {background:#ac274c;border-color:#ff98a3;color:white}
 @media (hover:hover) {button:hover:enabled {filter:brightness(1.12)}}
 .brand {width:min(60vw,42cqh,470px);height:auto;display:block}
 .eyebrow {
@@ -119,7 +108,7 @@ ol li:first-child {background:#453382}
 .top .brand {position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:min(42cqh,36cqw)}
 .top nav {gap:1.5cqh;flex-wrap:nowrap}
 .top nav button,#language,.menu,.lobby,.stage>button,.actions button:not(.primary),.expanded button:not(.primary,.back) {
-  background:#191638;border:var(--border) solid var(--line);
+  background:var(--plate);border:var(--border) solid var(--line);
 }
 .top nav button,#language {
   display:flex;align-items:center;justify-content:center;border-radius:1.45cqh;
@@ -127,7 +116,6 @@ ol li:first-child {background:#453382}
 }
 #language {padding:.25cqh}
 #language button {width:max(6.7cqh,40px);min-height:0;height:100%;border:0;border-radius:1cqh;padding:0;background:none;font-weight:700}
-#language [aria-pressed=true] {background:var(--mint);color:var(--ink)}
 .top nav button {gap:.85em;min-width:max(6.45cqh,40px);padding:0 .55em;font-size:1.1em;white-space:nowrap}
 .top nav [data-act=roster] {padding:0 .8em}
 .top svg {width:1.2em;height:1.2em;fill-rule:evenodd}
@@ -243,7 +231,7 @@ ol li:first-child {background:#453382}
 .menu {
   position:absolute;right:var(--side);top:11.5cqh;width:min(51.7cqh,94cqw);max-height:84cqh;
   padding:2.3cqh 1.7cqh 3cqh;text-align:left;border-radius:2.7cqh;
-  background:#171530;box-shadow:0 .2em .2em #06051d;
+  background:var(--plate);box-shadow:0 .2em .2em #06051d;
 }
 .menu header {justify-content:space-between;gap:.4em;margin:0 .5em .9em}
 .menu h2 {font-size:1.55em;margin-right:auto}
@@ -259,7 +247,7 @@ ol li:first-child {background:#453382}
 .menu button small {display:block;font-size:.74em;margin-top:.2em;color:inherit}
 .menu button svg {width:1.6em;height:1.6em;fill-rule:evenodd}
 .menu>:is(button,a):is(:focus,:hover) {color:var(--ink);background:var(--mint);border-radius:.62em}
-.roster header {position:sticky;top:0;z-index:1;background:#171530}
+.roster header {position:sticky;top:0;z-index:1;background:var(--plate)}
 .member {display:flex;align-items:center;gap:.6em;margin:.3em;overflow-wrap:anywhere}
 .member .portrait {width:2.8em;flex:none}
 .member small {margin-left:auto;text-align:right}
@@ -396,37 +384,7 @@ main:has(.entry,.guess) {
 .entry small:empty,.warning:empty {display:none}
 
 /* Host settings */
-.preferences {width:min(100%,1160px);margin:0 auto;font-size:clamp(16px,1.6vw,26px);padding:1em 6px}
-.preferences header {justify-content:space-between;margin-bottom:1.2em}
-.preferences h2 {font-size:1.25em}
-.preferences button {font-size:inherit}
-#settings {display:flex;gap:.7em;width:min(100%,1040px);margin:auto;padding:1em 1.5em;flex-direction:column}
-.setting {display:flex;width:100%;justify-content:space-between;align-items:center;gap:.6em;text-align:left}
-.setting>div {display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.setting label {position:relative;color:var(--cream)}
-.setting label input {position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
-.setting label span,.setting>b,.stepper input {
-  display:grid;place-items:center;min-width:3.5em;min-height:44px;padding:.6em .8em;
-  border-radius:10px;background:#483a7d;font-size:.85em;color:#f5f1ff
-}
-.setting label input:checked+span {background:var(--mint);color:var(--ink);box-shadow:0 0 0 2px var(--mint)}
-.setting label input:hover+span {filter:brightness(1.12)}
-.setting>b,.setting .primary {width:13em}
-.setting small {color:#cdc4ed;font-size:.85em}
-.stepper button,.stepper input {padding:6px;width:4em;text-align:center;font-size:1em}
-.stepper input {appearance:textfield;border:0}
-.stepper input::-webkit-inner-spin-button {appearance:none}
-@container (width < 820px) {
-  .preferences {padding:6px 4px}
-  .preferences header {gap:4px;font-size:14px;margin-bottom:10px}
-  .preferences header h2 {font-size:1em}
-  #settings {padding:12px}
-  .setting {flex-wrap:wrap;gap:6px}
-  .setting>div {justify-content:flex-start}
-  .setting>b,.setting .primary {width:auto}
-  .stepper button,.stepper input {width:3em}
-  .setting label span {padding:.45em}
-}
+
 
 
 /* The shared display and private controllers */
@@ -539,14 +497,14 @@ canvas {color-scheme:only light;forced-color-adjust:none;display:block;border-ra
 .repair small {text-transform:uppercase;font:500 1em monospace;color:var(--mint)}
 .repair div+div {border-top:2px solid var(--line);padding-top:7cqh}
 .repair div+div small {color:var(--lavender)}
-.repair h1,output {font-size:1.6em}
+.repair h1,.repair output {font-size:1.6em}
 .repair nav {justify-content:space-around;font-size:1.3em}
 [hidden] {display:none!important}
 #connection[hidden]:has(section) {display:grid!important;visibility:hidden;pointer-events:none}
 
 /* Shared controls stay in the same order on the shelf and in a match. */
 .matchbar nav {gap:.5em;flex-wrap:nowrap}
-.matchbar nav button {background:#191638;display:flex;align-items:center;justify-content:center}
+.matchbar nav button {background:var(--plate);display:flex;align-items:center;justify-content:center}
 .matchbar [data-act=matchPlayers] {position:relative}
 .matchbar [data-act=matchPlayers] svg {width:60%;height:60%}
 .matchbar [data-act=matchPlayers] b {
@@ -683,7 +641,7 @@ body:has(.tv-shade:not([hidden])) .gate {display:none}
 }
 .speakers {
   position:fixed;bottom:2vh;left:2vw;max-width:25vw;display:flex;white-space:pre;
-  background:#171530ed;padding:.45em .8em;border-radius:1em;color:var(--mint);pointer-events:none;
+  background:var(--plate)ed;padding:.45em .8em;border-radius:1em;color:var(--mint);pointer-events:none;
 }
 .speakers span:first-child {overflow:hidden;text-overflow:ellipsis}
 @media (max-aspect-ratio:1/1) {.speakers {max-width:90vw;bottom:1vh;font-size:14px}}
@@ -705,7 +663,7 @@ body:has(.tv-shade:not([hidden])) .gate {display:none}
 .setting label input {scroll-margin:12px}
 .confirmation {
   max-width:min(92vw,34em);padding:1.6em;border:2px solid var(--line);border-radius:1em;
-  background:#171530;color:var(--cream);text-align:center;
+  background:var(--plate);color:var(--cream);text-align:center;
 }
 .confirmation nav {margin-top:1.5em}
 .confirmation::backdrop {background:#090822dc}

@@ -8,22 +8,19 @@
 .race-lobby::before {content:"";z-index:-1;background:linear-gradient(#130f34e6,#1f174450 26%,#15103f66 68%,#0a0c28f5)}
 .race-table {position:absolute;inset:14% 2.8% 14%;display:grid;grid-template-columns:26% 48% 26%;align-items:stretch}
 .race-table>div {min-width:0;min-height:0}
-.race-settings,.race-grid {background:linear-gradient(150deg,#211f49f7,#110f30f5);border:var(--border) solid #8982ba;border-radius:2.5cqh;
-  padding:2.3cqh 1.2cqw;box-shadow:0 .65cqh 0 #100c26a8,0 1cqh 5cqh #150b394d;display:flex;flex-direction:column;gap:1.3cqh;text-align:left}
+.race-settings,.race-grid {padding:2.3cqh 1.2cqw;display:flex;flex-direction:column;gap:1.3cqh;text-align:left}
 .race-table h2,.race-destination,.race-banner>b,.race-results>b {text-transform:uppercase;color:var(--mint);letter-spacing:.14em;font-size:1em;line-height:1.4}
 .race-table h2 {display:flex;gap:.7em;align-items:center}
 .race-table h2:before,.race-destination i {content:"";display:inline-block;width:1.6em;height:1em;background:repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0/.67em .67em;transform:skew(-12deg)}
 .race-settings>div {display:grid;grid-auto-rows:minmax(0,1fr);flex:1;min-height:0;align-content:start}
 .race-table button,.race-dock button {min-height:0}
-.race-table :is([data-option],[data-entry]) {width:100%;background:transparent;border:0;box-shadow:0 1px #79769b45;display:flex;align-items:center;justify-content:space-between;gap:.25em;min-width:0;padding:0 .35em;border-radius:.3em;font-size:.94em;text-align:left}
-.race-table :is([data-option],[data-entry]):disabled {opacity:1}
-.race-table [data-option] span {font-size:.92em;color:#cfcae8}
-.race-table [data-option] strong {text-align:right}
-.race-table :is([data-option],[data-entry]):focus {background:#534385;outline:.3cqh solid var(--mint);outline-offset:0}
-.race-table [data-option]:focus strong::before {content:"‹ ";color:var(--mint)}
-.race-table [data-option]:focus strong::after {content:" ›";color:var(--mint)}
+.race-settings .gp-cycle,.race-table [data-entry] {width:100%;background:transparent;border:0;box-shadow:0 1px var(--line);
+ display:flex;align-items:center;justify-content:space-between;gap:.25em;min-width:0;padding:0 .35em;border-radius:.3em;font-size:.94em;text-align:left}
+.race-settings .gp-cycle {font-size:.89em}
+.race-settings .gp-cycle span {color:var(--lavender)}
+.race-settings .gp-cycle:focus,.race-table [data-entry]:focus {background:var(--key);outline-offset:0}
 .race-settings>.primary {text-transform:uppercase;letter-spacing:.06em;flex:none;height:7.45cqh;padding:0}
-.race-settings>.primary:disabled {opacity:1;background:#38335d;border-color:#62547d;color:#bcb2db}
+
 .race-grid h3 {text-transform:uppercase;letter-spacing:.08em;font-size:.83em;color:#ffd483;margin:.52em 0 .15em}
 .race-rooms {flex:1;scrollbar-width:thin;padding:0 .25em}
 .race-grid [data-entry] {min-height:6.45cqh;padding:.13em 0}
@@ -65,7 +62,7 @@
 .race-banner {background:linear-gradient(transparent,#110d309c 48%,#110d30dc);font-size:3.5cqh}
 .race-banner h1 {font-size:10cqh}
 .race-banner div {position:absolute;bottom:8cqh;display:flex;gap:2em;font-size:2.7cqh}
-.race-count {font-weight:900;font-style:italic;font-size:21cqh;color:#fff5a4}
+.race-count {font-size:21cqh}
 .race-hud div {inset:auto auto 2% 2%;border-radius:.4em;background:#181135df;color:white;padding:.46em .88em;font-size:2.7cqh;white-space:pre;font-variant-numeric:tabular-nums}
 .race-hud div:first-child:not(:only-child) {bottom:52%}
 .race-hud:has(div:nth-child(2))::after {content:"";position:absolute;inset:calc(50% - 2px) 0 auto;height:4px;background:#171337}
@@ -84,12 +81,10 @@
 .garage-preview canvas {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .garage-stats {display:grid;grid-template-columns:1fr 1fr;gap:.35em 1em;color:var(--lavender);font-size:clamp(11px,3.3vw,16px)}
 .garage-stats strong {color:white}
-.garage-stats span,.garage-list button {display:flex;align-items:center;justify-content:space-between;gap:.2em}
+.garage-stats span {display:flex;align-items:center;justify-content:space-between;gap:.2em}
 .garage-list {flex:2 1 40%;display:flex;flex-direction:column;gap:4px;min-height:60px}
-.garage-list button {column-gap:8px;background:#27204b;border:0;flex:none;font-size:16px;min-height:46px;padding:0 12px 0 0}
-.garage-list button>span:nth-child(2) {flex:1;text-align:left;color:var(--lavender)}
-.garage-list :is(.minus,span:last-child) {color:var(--mint);font-size:24px}
-.garage-list .minus {padding:6px 14px}
+.garage-list.gp-settings button {flex:none;font-size:16px;min-height:46px}
+.garage-list button>span {color:var(--lavender)}
 .garage-list i {display:inline-block;width:.83em;height:.83em;border-radius:100%;margin-right:.45em}
 .garage-list #race-seat {justify-content:center;color:var(--mint)}
 .garage footer {display:grid;text-align:center;gap:6px}

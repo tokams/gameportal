@@ -1,3 +1,4 @@
+import {resultActions,renderCountdown} from '../ui.js';
 import {createScene} from './scene.js';
 import {islandRoad} from './navigation.js';
 import {interpolate} from './simulation.js';
@@ -11,12 +12,12 @@ function cinematic(road,time) {
   return {fly:true,pos,heading:p.rot+(approach?-.14:.12),pitch:approach?-.32:-.45};
 }
 
-export function television({screen,t,button,action,displaySend},world) {
+export function television({screen,t,button,displaySend},world) {
   const r=k=>t('race.'+k);
   let v,scene,road,frame,previous,received,renderId,origin,clock,started,paused,disposed=false;
   let loading=false,ack=false,failed=false,grid;
   screen.innerHTML=`<div class="race-tv"><canvas></canvas><div class="race-hud"></div>
-    <div class="race-banner"></div><div class="race-count"></div></div>`;
+    <div class="race-banner"></div><div class="race-count gp-countdown" role="timer"></div></div>`;
   const find=s=>screen.querySelector(s),canvas=find('canvas'),banner=find('.race-banner'),
     count=find('.race-count'),hud=find('.race-hud');
   function fail(error) {
@@ -73,8 +74,7 @@ export function television({screen,t,button,action,displaySend},world) {
         return car;
       });
       scene.render({time:v.setup.settings.time,sim:{road},width:640,height:360,views,panes:views.length,racers,clock:seconds,measure(){}});
-      const message=fly || elapsed>950?'':elapsed<0?String(Math.ceil(-elapsed/1000)):r('go');
-      if(count.textContent!==message)count.textContent=message;
+      renderCountdown(count,fly?0:-elapsed,fly||elapsed>950?'':r('go'));
       if(!ack && v.phase==='loading'){
         ack=true;
         displaySend({op:'loaded'});
@@ -89,9 +89,7 @@ export function television({screen,t,button,action,displaySend},world) {
         <span>${row.time===null?r('dnf'):row.time.toFixed(3)+' s'}</span></li>`;
     });
     screen.innerHTML=`<div class="race-results scores center"><b>${r(v.setup.settings.track)} · ${r('results')}</b>
-      <ol>${rows.join('')}</ol><nav>${v.host?button('start',r('rematch'),'primary',!v.canStart)+
-      button('nextTrack',r('nextTrack'))+button('lobby',r('backLobby')):''}</nav></div>`;
-    for(const el of screen.querySelectorAll('button'))el.onclick=()=>action(el.dataset.act);
+      <ol>${rows.join('')}</ol>${resultActions(v,t,{label:r('rematch'),extra:button('nextTrack',r('nextTrack'))})}</div>`;
   }
   function render(next) {
     v=next;

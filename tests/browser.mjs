@@ -197,11 +197,11 @@ test('QR, code, drawing, keyboard, reconnect, two turns and replay '+lang+' hint
   await waitForPixel(tv,paper);
   await artist.locator('[data-op=undo]').tap();
   await waitForPixel(tv,ink);
-  artist.once('dialog', dialog => dialog.dismiss());
   await artist.locator('[data-op=clear]').tap();
+  await artist.locator('#decline').tap();
   await waitForPixel(artist,ink);
-  artist.once('dialog', dialog => dialog.accept());
   await artist.locator('[data-op=clear]').tap();
+  await artist.locator('#approve').tap();
   await waitForPixel(tv,paper);
   await artist.locator('[data-op=undo]').tap();
   await waitForPixel(tv,ink);

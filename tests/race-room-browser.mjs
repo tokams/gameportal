@@ -43,10 +43,14 @@ test('Race keeps the room from carousel through a shared grid, local split and g
   await attach(host,guest);
   const a=await join(host,'Ada'),b=await join(guest,'Lars');
   await a.locator('.waiting').waitFor();
-  await click(host,'race');
+  await host.locator('[data-game=race]').click();
   await guest.locator('.race-map canvas[width="640"]').waitFor();
   assert.equal(host.url(),origin+'/');
   assert.equal(await guest.locator('#race-mode').isDisabled(),true);
+  await guest.locator('#race-name').click();
+  await guest.locator('.confirmation input').fill('North');
+  await guest.keyboard.press('Enter');
+  await host.locator('.race-rooms h3').filter({hasText:'North'}).waitFor();
   await host.locator('#race-mode').focus();
   await host.keyboard.press('ArrowLeft');
   await guest.locator('#race-mode').filter({hasText:'Free Roam'}).waitFor();
@@ -61,10 +65,10 @@ test('Race keeps the room from carousel through a shared grid, local split and g
   await host.locator('[data-entry]').filter({hasText:'Tomasz'}).click();
   await host.locator('[data-entry]:enabled').filter({hasText:'Kasia'}).click();
   await c.locator('#race-ready:disabled').waitFor();
-  await a.locator('[data-field=body]').click();
+  await a.locator('[data-option=body]').click();
   await guest.locator('[data-entry]').filter({hasText:'Yellow Arrow'}).waitFor();
   await a.reload();
-  await a.locator('[data-field=body]').filter({hasText:'Arrow'}).waitFor();
+  await a.locator('[data-option=body]').filter({hasText:'Arrow'}).waitFor();
   await checkTargets(a,'#race-ready');
   assert.equal(await host.locator('[data-act=start]').isDisabled(),true);
   await Promise.all([a,b,d].map(p=>p.locator('#race-ready').click()));

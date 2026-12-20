@@ -1,8 +1,11 @@
 import {loadArt,worldArt,motionQuiet} from './tower/scene.js';
-import {drawHud,drawPhone,drawLobby,drawResults,lobbyControls,resultControls,labels} from './tower/hud.js';
+import {liveSettings} from './settings.js';
+import {lobbyBack,startButton,resultActions,roster} from './ui.js';
+import {drawHud,drawPhone,drawLobby,drawResults,labels} from './tower/hud.js';
 import {PPU} from './tower/sprites.js';
 import {TICK_HZ} from './tower/geometry.js';
 
+export const presentation={layout:'building',invitation:'plain'};
 export function summary(v,t){
   const {tr,units}=labels(t,v.locale);
   const {mode,variant,rounds,limit}=v.settings;
@@ -36,35 +39,24 @@ function stage(root,phone,t,paint){
   return ()=>{stopped=true;cancelAnimationFrame(frame);};
 }
 
-function buttons(root,controls,v,action){
-  root.querySelectorAll('button').forEach(el=>el.remove());
-  if(!v.host)return;
-  for(const {id,input,label,disabled,selected,box:[x,y,w,h]} of controls){
-    const el=document.createElement('button');
-    el.type='button';
-    el.id='tower-'+id;
-    el.setAttribute('aria-label',label);
-    if(selected!==undefined)el.setAttribute('aria-pressed',selected);
-    el.disabled=!!disabled;
-    el.style.left=x/4.8+'%';
-    el.style.top=y/2.7+'%';
-    el.style.width=w/4.8+'%';
-    el.style.height=h/2.7+'%';
-    if(input)el.onclick=()=>action('configure',{input});
-    else {
-      el.dataset.act=id;
-      if(v.match)el.onclick=()=>action(id);
-    }
-    root.append(el);
-  }
+export function settings(v,t){
+  const {tr,units}=labels(t,v.locale),s=v.settings;
+  const step=(key,format,values)=>({type:'step',key,label:tr(key),id:'tower-'+key,value:s[key],values,format,
+    disabled:dir=>!values&&!v.setup[key+(dir>0?'Plus':'Minus')],
+    command:(value,step)=>values?{op:key,value}:{op:key,step}});
+  return [
+    {type:'segments',key:'variant',id:'tower-',value:s.variant,label:tr('title'),format:tr,
+      values:['classic','breakaway'],command:value=>({op:'variant',value})},
+    step('mode',tr,['identical','mixed']),step('rounds'),step('limit',x=>x?units(x):tr('off'))
+  ];
 }
 
-export function lobby({root,action}){
-  let v,copy,controls,stop,origin,highlight;
+export function lobby({root,action,avatar}){
+  let v,copy,stop,origin;
   function paint(c,at){
     if(!root.getClientRects().length)return;
     worldArt(c,{...v,time:motionQuiet.matches?0:(at-origin)/1000});
-    drawLobby(c,v,copy,controls,highlight?.until>at?highlight.id:null);
+    drawLobby(c,v,copy);
   }
   return {
     render(view,t){
@@ -73,14 +65,25 @@ export function lobby({root,action}){
       if(!stop){
         origin=performance.now();
         stop=stage(root,false,t,paint);
+        root.insertAdjacentHTML('beforeend','<div class="tower-controls"></div>');
       }
-      root.querySelector('canvas').setAttribute('aria-label',copy.tr('title')+' · '+copy.tr('rules'));
-      controls=lobbyControls(v,copy);
-      buttons(root,controls,v,action);
+      const {tr}=copy;
+      root.querySelector('canvas').setAttribute('aria-label',tr('title')+' · '+tr('rules'));
+      const area=root.querySelector('.tower-controls');
+      const people=roster(v,t,avatar,(p,art)=>'<span data-player="'+p.id+'" title="'+p.name+'" class="'+(p.online?'':'away')+'">'+art+'</span>');
+      const waiting=t(v.players.length<2?(v.players.length?'oneMore':'waiting'):'away');
+      area.innerHTML=(v.host?lobbyBack(t,'tower-games'):'')+
+        '<div class="tower-options gp-panel"><div class="tower-members">'+t('players')+'<div>'+people+'</div><b>'+v.players.length+' / '+v.capacity+'</b></div>'+
+        '<div class="tower-fields"></div><small>'+tr(v.settings.limit?'averageRule':'totalRule')+'</small></div>'+
+        startButton(v,t,v.canStart||!v.host?t('start'):waiting,'tower-start');
+      liveSettings(area.querySelector('.tower-fields'),v.host,settings(v,t),action);
     },
-    identify(id){highlight={id,until:performance.now()+850};},
+    identify(id){
+      const el=root.querySelector('[data-player="'+id+'"]');
+      if(el&&!motionQuiet.matches)el.animate([{transform:'translateY(-35%)'},{transform:'none'}],600);
+    },
     initial:view=>view.canStart?'[data-act=start]':'#tower-'+view.settings.variant,
-    rows:group=>['#tower-games','#tower-classic,#tower-breakaway','#tower-modeMinus,#tower-modePlus,.steps',
+    rows:group=>['#tower-games','.gp-segments button','#tower-modeMinus,#tower-modePlus,.steps',
       '#tower-roundsMinus,#tower-roundsPlus','#tower-limitMinus,#tower-limitPlus','#tower-start'].map(group),
     destroy(){stop?.();}
   };
@@ -133,7 +136,7 @@ export function mount({screen,phone,t,action,send,resync,effectsEnabled}){
   screen.replaceChildren(root);
   const audio=phone?null:sounds(effectsEnabled);
   const copy=labels(t,document.documentElement.lang);
-  let v,received,previous,latest,controls,held=true,waiting=false,pressed,timer;
+  let v,received,previous,latest,held=true,waiting=false,pressed,timer;
   let dirty=false,lastPaint=0;
   const stop=stage(root,phone,t,paint);
   const canvas=root.querySelector('canvas');
@@ -201,7 +204,7 @@ export function mount({screen,phone,t,action,send,resync,effectsEnabled}){
       s.crackAge=Math.max(0,age-v.fracture.tick/TICK_HZ);
     }
     worldArt(c,s);
-    if(v.phase==='scores')drawResults(c,s,copy,controls);
+    if(v.phase==='scores')drawResults(c,s,copy);
     else drawHud(c,s,copy);
   }
   function pause(){
@@ -230,8 +233,8 @@ export function mount({screen,phone,t,action,send,resync,effectsEnabled}){
       describe(scores?copy.tr('results'):copy.tr('now',{name:builder.name}));
       canvas.setAttribute('aria-label',v.rows.map(r=>r.name+' '+copy.score(r,v.settings.limit)).join(', '));
       if(scores){
-        controls=resultControls(v,copy);
-        buttons(root,controls,v,action);
+        root.querySelector('.gp-results')?.remove();
+        root.insertAdjacentHTML('beforeend',resultActions(v,t,{label:copy.tr('replay'),prefix:'tower-'}));
       }
     },
     event(frame){

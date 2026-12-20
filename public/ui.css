@@ -1,0 +1,106 @@
+@font-face {font-family:Titan;src:url('/titanone.ttf');font-display:swap}
+@font-face {font-family:Nunito;src:url('/nunito.ttf');font-weight:200 1000;font-display:swap}
+
+/* Tower Drop's palette, typography and raised controls are shared by every game. */
+:root {
+  --mint:#60ffd3;--gold:#ffce58;--cream:#fff9e8;--ink:#0d102c;--lavender:#c5cafa;
+  --line:#414e82;--plate:#0b1337f2;--key:#1c2c5e;--rim:#687ab4;--shade:#0c0d29;
+  --lift:0 .16em var(--shade);--radius:.55em;
+  --title:Titan,system-ui,sans-serif;--body:Nunito,system-ui,sans-serif;
+  font-family:var(--body);font-weight:750;
+}
+button,.join-link,select {
+  font:900 1em/1.2 var(--body);color:var(--cream);background:var(--key);
+  border:2px solid var(--rim);border-radius:var(--radius);box-shadow:var(--lift);
+}
+button:not(.card):active:enabled {filter:brightness(.9);box-shadow:none}
+button.primary,.join-link.primary {background:var(--mint);color:#0f2642;border-color:#b7ffe7;box-shadow:0 .16em #1f9c8c}
+button.danger {background:#512347;border-color:#bb627e;color:#ffb2b2}
+button.gp-icon {display:inline-flex;align-items:center;justify-content:center}
+button:disabled {opacity:.55;cursor:default}
+button[aria-pressed=true]:not(.primary,.card,[data-voice],#music,[data-color],[data-op],[data-size]),.gp-settings [aria-pressed=true] {
+  border-color:var(--gold);color:var(--gold);background:#4a3441;
+}
+:where(.description,.center,.waiting,.gp-panel,.preferences,.confirmation,.scores,.decision,.menu) :is(h1,h2) {
+  font-family:var(--title);font-weight:400;letter-spacing:0;color:var(--cream);text-shadow:0 .09em var(--shade);
+}
+:is(.gp-panel,.menu,.tile,.televisions,.listeners>.scroll,.confirmation,.decision:not([hidden]),.gp-pause) {
+  color:var(--cream);background:var(--plate);border:2px solid var(--line);
+  border-radius:.85em;box-shadow:0 .24em var(--shade),0 1em 3em #06051d45;
+}
+.gp-panel.preferences {border:0;box-shadow:none;background:transparent}
+.top nav button,#language,.matchbar nav button,.matchbar #music {
+  border-color:var(--line);background:var(--plate);box-shadow:none;border-radius:.4em;
+}
+#language button,.steps,.faces button,.card,.back {box-shadow:none}
+#language [aria-pressed=true] {color:var(--mint);background:none}
+.playfield .gp-countdown {
+  font-family:var(--title);font-weight:400;line-height:1;color:var(--cream);
+  font-variant-numeric:tabular-nums;text-shadow:0 .09em var(--ink);
+}
+.confirmation input {display:block;margin:1em auto 0;max-width:100%}
+.gp-results {gap:.7em}
+.gp-results button {min-height:2.55em}
+.gp-member>div {min-width:0;flex:1;text-align:left}
+.gp-member small {color:var(--lavender)}
+.gp-member button {flex:none}
+#notice:not(:empty) {background:var(--plate);color:var(--cream);border:2px solid var(--mint)}
+.gp-pause,.decision:not([hidden]) {padding:var(--pad);margin:auto;width:min(95%,44em);min-height:min(65%,21em)}
+.gp-pause h2,.decision .eyebrow {color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+  .confirmation,.tv-shade .gp-panel,.decision:not([hidden]),#notice:not(:empty),.gp-pause {animation:gp-in .16s ease-out}
+  @keyframes gp-in {from{opacity:0;translate:0 .5em}}
+}
+.gp-settings button {min-height:0}
+.gp-settings .gp-cycle {display:flex;align-items:center;justify-content:space-between;width:100%;gap:.6em;
+  padding:.5em .7em;text-align:left;background:var(--key);border:1px solid var(--line);font-size:.96em}
+.gp-cycle strong {color:var(--cream);white-space:nowrap}
+.gp-cycle strong::before {content:'‹ ';color:var(--mint)}
+.gp-cycle strong::after {content:' ›';color:var(--mint)}
+.gp-cycle:disabled strong::before,.gp-cycle:disabled strong::after {content:none}
+.gp-segments {display:flex;gap:.5em}
+.gp-segments button {flex:1;padding:.38em;border-radius:.38em}
+.gp-step {display:grid;grid-template-columns:1fr 1.9em 32% 1.9em;align-items:center;text-align:left;
+  border-bottom:1px solid var(--line);padding:.28em 0}
+.gp-step button {padding:0;height:1.75em;color:var(--mint);border:1px solid var(--rim);border-radius:.3em;box-shadow:none}
+.gp-step output {text-align:center;color:var(--cream);font-weight:900}
+.gp-many {width:100%}
+#settings .gp-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));margin-top:.6em}
+.gp-choices input:disabled+span {opacity:.55}
+.gp-choices input {width:100%}
+.gp-choices svg {width:1.16em;height:1.16em;vertical-align:-.2em;margin-right:.3em}
+.gp-validation:empty {display:none}
+.gp-validation {color:var(--gold)}
+#settings [hidden] {display:none}
+.setting select {padding:.5em .75em;min-height:44px}
+.preferences {width:min(100%,1160px);margin:0 auto;font-size:clamp(16px,1.6vw,26px);padding:1em 6px}
+.preferences header {justify-content:space-between;margin-bottom:1.2em}
+.preferences h2 {font-size:1.25em}
+.preferences button {font-size:inherit}
+#settings {display:flex;gap:.7em;width:min(100%,1040px);margin:auto;padding:1em 1.5em;flex-direction:column}
+.setting {display:flex;width:100%;justify-content:space-between;align-items:center;gap:.6em;text-align:left}
+.setting>div {display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.setting label {position:relative;color:var(--cream)}
+.setting label input {position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+.setting label span,.setting>b,.stepper input {
+  display:grid;place-items:center;min-width:3.5em;min-height:44px;padding:.6em .8em;
+  border-radius:10px;background:var(--key);font-size:.85em;color:#f5f1ff
+}
+.setting label input:checked+span {color:var(--gold);background:#4a3441;box-shadow:0 0 0 2px var(--gold)}
+.setting label input:hover+span {filter:brightness(1.12)}
+.setting>b,.setting .primary {width:13em}
+.setting small {color:#cdc4ed;font-size:.85em}
+.stepper button,.stepper input {padding:6px;width:4em;text-align:center;font-size:1em}
+.stepper input {appearance:textfield;border:0}
+.stepper input::-webkit-inner-spin-button {appearance:none}
+@container (width < 820px) {
+  .preferences {padding:6px 4px}
+  .preferences header {gap:4px;font-size:14px;margin-bottom:10px}
+  .preferences header h2 {font-size:1em}
+  #settings {padding:12px}
+  .setting {flex-wrap:wrap;gap:6px}
+  .setting>div {justify-content:flex-start}
+  .setting>b,.setting .primary {width:auto}
+  .stepper button,.stepper input {width:3em}
+  .setting label span {padding:.45em}
+}

@@ -1,9 +1,9 @@
+import {countdown} from '../ui.js';
 import {ink} from './sprites.js';
 import {SHAPES,loadWidth} from './geometry.js';
 import {palette,text,rect,panel,light,star,icon,face,title,city,cutSprite,landscape} from './scene.js';
 
-const {mint,gold,white,soft,red}=palette;
-const plate='#0b1337f2',rim='#414e82';
+const {mint,gold,white,soft,red,plate,rim}=palette;
 const compact=(name,n)=>name.length>n?name.slice(0,n-1)+'…':name;
 const sign=n=>n<0?'−'+(-n):'+'+n;
 const upper=(s,v)=>s.toLocaleUpperCase(v.locale);
@@ -26,74 +26,11 @@ function reason(s,tr){
   return tr(s.fracture?.keptWidth===0?'crumbled':kind);
 }
 
-function button(c,x,y,w,h,label,hot=false,n=9){
-  panel(c,x,y+2,w,h,hot?'#1f9c8c':'#0c0d29',ink,4);
-  panel(c,x,y,w,h,hot?mint:'#1c2c5e',hot?'#b7ffe7':'#687ab4',4);
-  text(c,label,x+w/2,y+h/2+.6,n,hot?'#0f2642':white,'center',hot,w-6);
-}
-
-// Each rectangle also positions a native, focusable control in the TV shell.
-export function lobbyControls(v,{t,tr,units}){
-  const {variant,mode,rounds,limit}=v.settings;
-  const controls=[
-    {id:'games',label:t('games'),box:[10,12,38,16]},
-    ...['classic','breakaway'].map((value,i)=>({
-      id:value,label:tr(value),box:[21+i*99,63,95,20],selected:variant===value,input:{op:'variant',value}
-    }))
-  ];
-  const values=[tr(mode),rounds,limit?units(limit):tr('off')];
-  for(const [i,op] of ['mode','rounds','limit'].entries()){
-    for(const step of [-1,1]){
-      const glyph=op==='mode'?step===1?'›':'‹':step===1?'+':'−';
-      const input=op==='mode'?{op,value:mode==='mixed'?'identical':'mixed'}:{op,step};
-      const id=op+(step===1?'Plus':'Minus');
-      const disabled=op!=='mode' && !v.setup[id];
-      controls.push({id,box:[step===1?192:114,132+i*21,14,14],
-        input,disabled,glyph,label:tr(op)+' '+glyph+' · '+values[i]});
-    }
-  }
-  controls.push({id:'start',label:t('start'),box:[21,223,194,27],disabled:!v.canStart});
-  return controls;
-}
-
-export function drawLobby(c,v,{t,tr,units},controls,highlight){
-  const {variant,mode,rounds,limit}=v.settings;
+export function drawLobby(c,v,{tr}){
+  const {variant,limit}=v.settings;
   const cut=variant==='breakaway';
   title(c,118,33,upper(tr('title'),v).split(' '),.75);
   text(c,tr(cut?'breakawayRules':'tagline'),118,93,7.3,white,'center',false,200,1);
-  panel(c,21,103,194,111,plate,rim,5);
-  const opts=[[t('players'),v.players.length+' / 8'],[tr('mode'),tr(mode)],[tr('rounds'),rounds],
-    [tr('limit'),limit?units(limit):tr('off')]];
-  for(const [i,[label,value]] of opts.entries()){
-    const y=118+i*21;
-    text(c,label,32,y,7.6,soft,'left',false,72);
-    if(!i)v.players.forEach((p,j)=>{
-      c.globalAlpha=p.online?1:.45;
-      if(highlight===p.id){
-        panel(c,111,110,96,16,'#184049',mint,2,.6);
-        text(c,p.name,160,118,7.5,mint,'center',false,85);
-      }
-      face(c,p.avatar,74+j*6.8,y,12);
-      c.globalAlpha=1;
-    });
-    if(i || !highlight)text(c,value,160,y,8,white,'center',false,60);
-    if(i<3)rect(c,31,y+10.3,174,.4,'#344372');
-  }
-  rect(c,30,192,176,.5,rim);
-  icon(c,'trophy',32,199,.89);
-  text(c,tr(limit?'averageRule':'totalRule'),46,203,6.6,gold,'left',false,160);
-  for(const {id,box:[x,y,w,h],glyph,label,disabled,selected} of controls){
-    if(selected!==undefined){
-      panel(c,x,y,w,h,selected?'#4a3441':plate,selected?gold:rim,3,selected?1.1:.75);
-      text(c,label,x+w/2,y+10.5,8.6,selected?gold:soft,'center',true,87);
-    }else if(glyph){
-      panel(c,x,y,w,h,'#253464','#445582',2,.55);
-      text(c,glyph,x+7,y+7,10,disabled?'#8391b4':mint,'center');
-    }else if(id==='start'){
-      const waiting=v.players.length<2?t(v.players.length?'oneMore':'waiting'):t('away');
-      button(c,x,y,w,h,v.canStart||!v.host?label:waiting,v.canStart,11.3);
-    }else if(v.host)button(c,x,y,w,h,'‹ '+label,false,6.3);
-  }
   panel(c,241,230,192,22,plate,rim,3);
   if(v.setup.adjusted)text(c,tr('limitChanged',{height:String(limit)}),337,241,7,gold,'center',false,180);
   else {
@@ -168,7 +105,7 @@ export function drawHud(c,s,labels){
   }
   scores(c,s,labels);
   heightGauge(c,s,labels);
-  if(s.phase==='count')text(c,String(Math.max(1,Math.ceil(3-s.turnT))),240,91,38,white,'center',true,80,3);
+  if(s.phase==='count')text(c,String(Math.max(1,countdown(3000-s.turnT*1000))),240,91,38,white,'center',true,80,3);
   if(s.phase==='feedback'){
     const {kind,points}=s.result,ok=kind==='placement',tint=ok?mint:red;
     const yy=68+Math.max(0,1-s.turnT*6)*5;
@@ -189,15 +126,7 @@ export function drawHud(c,s,labels){
   }
 }
 
-export function resultControls(v,{tr,t}){
-  if(!v.host)return [];
-  return [
-    {id:'games',label:t('games'),box:[10,12,38,16]},
-    {id:'lobby',label:t('lobby'),box:[204,224,98,26]},
-    {id:'start',label:tr('replay'),box:[311,224,152,26],disabled:!v.canStart}
-  ];
-}
-export function drawResults(c,s,{tr,units,score},controls){
+export function drawResults(c,s,{tr,units,score}){
   const winners=s.rows.filter(r=>r.rank===1);
   const list=winners.map(r=>compact(r.name,12));
   const h=Math.max(0,...s.frames.map(f=>f.y+SHAPES[f.shape].height));
@@ -230,7 +159,7 @@ export function drawResults(c,s,{tr,units,score},controls){
     else [r.attempts,r.best+'%',r.knocked,r.points,score(r,true)].forEach((v,i)=>
       text(c,v,xs[i+1],y,7.45,i===(s.settings.limit?4:3)?mint:white,'right',false,29));
   });
-  for(const {id,box,label,disabled} of controls)button(c,...box,label,id==='start'&&!disabled,id==='games'?6.3:id==='start'?10:9);
+
 }
 
 export function drawPhone(c,s,{t,tr,width},ready){

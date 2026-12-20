@@ -22,7 +22,8 @@ async function launch() {
   for(const catalog of Object.values(bundle)) {
     if(catalog!==bundle.shared && (!catalog.en.title || !catalog.pl.title)) throw Error('Incomplete game catalog');
   }
-  mount({'draw-and-guess':draw,'dont-press-it':reactor,'category-rush':rush,'tower-drop':tower,'snout-scouts':snout},bundle,invitation);
+  mount({'draw-and-guess':draw,'dont-press-it':reactor,'category-rush':rush,'tower-drop':tower,'snout-scouts':snout},bundle,invitation,
+    {race:()=>import('./fjord-run/portal.js')});
 }
 
 launch().catch(error=>{

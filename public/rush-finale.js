@@ -1,3 +1,4 @@
+import {resultActions} from './ui.js';
 import {icon,awardIcon} from './rush-icons.js';
 
 const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -183,7 +184,7 @@ export function finaleUI({screen,t,button,avatar,phone,displaySend,cue,silence})
       <strong>${label(story)}</strong><h2>${headline}</h2>${summary}</div>${ledger(v.ranking)}</div>`:
       `<div class="scroll results-list">${page==='stats'?personalStats():''}${awardRows(v.awards,!phone)}</div>`;
     return `${heading(label(page==='standings'?'final':page==='awards'?'browseAwards':'matchStats'))}${tabs}${content}
-      ${v.host?`<nav class="results-actions">${button('start',t('again'),'primary',!v.canStart)}${button('lobby',t('lobby'))}${button('games',t('games'))}</nav>`:''}`;
+      ${resultActions(v,t,{kind:'results-actions'})}`;
   }
 
   function phoneShow() {

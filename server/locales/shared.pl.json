@@ -213,5 +213,8 @@
   "nextSet": "Następna kolekcja",
   "identify": "Pokaż mnie na telewizorze",
   "waitStart": "Czekaj na start",
-  "close": "Zamknij"
+  "close": "Zamknij",
+  "offline": "Brak połączenia",
+  "selectAll": "Zaznacz wszystkie",
+  "clearAll": "Wyczyść"
 }

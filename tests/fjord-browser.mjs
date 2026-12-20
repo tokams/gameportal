@@ -77,12 +77,12 @@ test('dev shelf opens the localized shared lobby and direct launches honor saved
     page.on('request',r=>requests.push(r.url()));
     await page.goto(origin);
     await page.locator('[data-act=lang-'+locale+']').click();
-    const tile=page.locator('[data-act=race]');
+    const tile=page.locator('[data-game=race]');
     await tile.filter({hasText:title}).waitFor();
     assert.ok(requests.every(url=>!url.includes('/fjord-run/')));
     await page.locator('.card').first().focus();
     await page.keyboard.press('ArrowLeft');
-    await page.locator('[data-act=race]:focus').waitFor();
+    await page.locator('[data-game=race]:focus').waitFor();
     await capture(page,'shelf-'+locale);
     await page.keyboard.press('Enter');
     await page.locator('.race-lobby #race-mode:focus').waitFor();

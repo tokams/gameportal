@@ -1,16 +1,14 @@
 @import url('/rush-finale.css');
 /* Category Rush */
-@font-face {font-family:RushTitle;src:url('/titanone.ttf');font-display:swap}
-@font-face {font-family:RushText;src:url('/nunito.ttf');font-weight:200 1000;font-display:swap}
 .rush [hidden] {display:none!important}
 .rush {
   --gold:#ffdc62;--aqua:#78fff0;min-width:0;min-height:0;
-  font-family:RushText,system-ui,sans-serif;font-weight:750;
+  font-family:Nunito,system-ui,sans-serif;font-weight:750;
 }
-.rush :is(h1,h2,.rush-tile) {font-family:RushTitle,system-ui,sans-serif;font-weight:400;letter-spacing:0}
+.rush :is(h1,h2,.rush-tile) {font-family:Titan,system-ui,sans-serif;font-weight:400;letter-spacing:0}
 .rush h1 {text-shadow:0 .07em #6239af,0 .13em #0c062c}
 .rush svg {width:1.35em;height:1.35em;flex:none}
-.rush-categories svg,.rush-prompt h1 svg,.review-prompt svg {width:1.16em;height:1.16em;vertical-align:-.2em;margin-right:.3em}
+.rush-prompt h1 svg,.review-prompt svg {width:1.16em;height:1.16em;vertical-align:-.2em;margin-right:.3em}
 .rush-prompt h1 svg,.review-prompt svg {color:var(--aqua)}
 .rush-clue .rush-tag svg {width:1.9em;height:1.9em}
 .rush-stage,.rush-scores {
@@ -165,10 +163,6 @@
 @keyframes rush-spin {to {transform:rotate(1turn)}}
 @keyframes rush-pop {from {scale:.8} 65% {scale:1.08} to {scale:1}}
 
-#settings .setting[hidden] {display:none}
-#settings .rush-categories {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
-.rush-categories input:disabled+span {opacity:.67}
-.rush-categories input {width:100%}
 
 /* Live seats remain in room order as answers change. */
 .rush-stage header strong {max-width:38%;text-align:left}
@@ -191,7 +185,7 @@
 .rush-seat.fast {border-color:#aeedff;box-shadow:0 0 2cqh #61d1ffc7,inset 0 0 3cqh #598dff69}
 .rush-seat b {
   display:flex;align-items:center;position:absolute;top:-1.4em;border-radius:.5em;padding:.26em .5em;
-  font:400 min(2.15cqh,1.13cqw) RushTitle;transform:rotate(-6deg);background:#9ee8ff;color:#142157;
+  font:400 min(2.15cqh,1.13cqw) Titan;transform:rotate(-6deg);background:#9ee8ff;color:#142157;
 }
 .rush-seat b svg {fill:currentColor}
 .rush-seat.away {opacity:.68}
@@ -269,7 +263,7 @@
 }
 .reveal-cards article b {
   position:absolute;right:-.4em;top:-1em;padding:.32em .65em;border-radius:.7em;color:#170d36;
-  font:400 1em RushTitle;background:var(--tone);transform:rotate(7deg);
+  font:400 1em Titan;background:var(--tone);transform:rotate(7deg);
 }
 .reveal-cards h2 {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(5.6cqh,3.35cqw)}
 .faces-row {display:flex;justify-content:center;flex-wrap:wrap;position:relative}
@@ -290,7 +284,7 @@
 .spotlight strong {display:inline-block;vertical-align:bottom;max-width:37cqw}
 .spotlight .rush-tile {font-size:2.2em;width:2.1em;flex:none;transform:rotate(7deg)}
 .arithmetic {background:#180e3aee;border-radius:1em;padding:.5em 1.2em}
-.arithmetic strong,.arithmetic b {font:400 1.4em RushTitle}
+.arithmetic strong,.arithmetic b {font:400 1.4em Titan}
 .arithmetic strong {color:var(--gold)}
 @media (prefers-reduced-motion:no-preference) {
   .rush-seat.fast b {animation:rush-pop .35s ease-out}
@@ -303,7 +297,7 @@
 /* Only the personal content scrolls. The vote stays above the microphone. */
 .rush-mobile.rush-review {display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;font-size:clamp(16px,4.6vw,20px)}
 .rush-mobile .scroll {padding:2px 0;overflow-wrap:anywhere}
-.rush-mobile .review-prompt {margin:1em 0;font:400 1.45em RushTitle}
+.rush-mobile .review-prompt {margin:1em 0;font:400 1.45em Titan}
 .rush-mobile .rush-reveal {gap:16px;grid-template-columns:minmax(0,1fr)}
 .rush-mobile .rush-reveal h1 {overflow-wrap:anywhere;min-width:0}
 .receipt,.saved-answer {
@@ -316,12 +310,12 @@
 .receipt .word,.receipt .typed,.saved-answer strong {white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:isolate}
 .receipt p {font-size:.89em;font-weight:600}
 .breakdown {display:flex;align-items:center;gap:.35em;color:var(--tone);padding-top:.8em;border-top:1px solid #ffffff29}
-.breakdown strong {margin-left:auto;font:400 1.2em RushTitle}
+.breakdown strong {margin-left:auto;font:400 1.2em Titan}
 .breakdown svg {width:1.05em}
 .breakdown.gold svg {fill:currentColor}
 .sums {display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ffffff29;padding-top:.8em}
 .sums div+div {border-left:1px solid #ffffff29}
-.sums b,.sums strong {display:block;font:400 1.75em RushTitle;margin-top:.15em}
+.sums b,.sums strong {display:block;font:400 1.75em Titan;margin-top:.15em}
 .rush-mobile footer,.rush-mobile footer [role=status] {display:grid;gap:.35em;text-align:center}
 .rush-mobile footer {padding:.6em .25em .25em;background:linear-gradient(transparent,#0d0838dd)}
 .rush-mobile footer :empty:not(.vote-track,i) {display:none}

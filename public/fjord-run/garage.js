@@ -1,3 +1,4 @@
+import {liveSettings} from '../settings.js';
 import {capturePointer} from '../pointer.js';
 import {kartColors} from './art.js';
 import {bodyNames,tyreNames} from './equipment.js';
@@ -28,14 +29,9 @@ export function garage({screen,action}) {
   root.onclick=e=>{
     const button=e.target.closest('button');
     if(!button || button.disabled)return;
-    const key=button.dataset.field;
-    if(key){
-      const list=options[key],dir=e.target.closest('.minus')?-1:1;
-      const index=(list.indexOf(me.build[key])+list.length+dir)%list.length;
-      send({op:'equip',build:{...me.build,[key]:list[index]}});
-    }else if(button.id==='race-ready')send({op:'ready'});
+    if(button.id==='race-ready')send({op:'ready'});
     else if(button.id==='race-seat')send({op:'role',id:me.id});
-    else if(button.id==='race-leave' && confirm(t('confirmLeave')))action('leave');
+    else if(button.id==='race-leave')action('leave');
   };
   function render(v,translate){
     t=translate;
@@ -62,13 +58,14 @@ export function garage({screen,action}) {
     find('.garage-stats').innerHTML=Object.entries(me.stats).map(([key,n])=>
       `<span>${r(key)}<strong>${n}${key==='speed'?' km/h':'/100'}</strong></span>`).join('');
     const list=find('.garage-list'),scroll=list.scrollTop;
-    list.innerHTML=Object.entries(options).map(([key,choices])=>{
-      const value=b[key];
-      const name=choices===palette?`<i></i>${r(colours[value])}`:r(typeof value==='boolean'?value?'on':'off':value);
-      return `<button data-field="${key}"><span class="minus">‹</span><span>${r(labels[key]??key)}</span>
-        <strong>${name}</strong><span>›</span></button>`;
-    }).join('')+`<button id="race-seat" ${me.canDrive?'':'disabled'}>${r(me.driver?'watchOnly':me.canDrive?'takeSeat':'outOfSeats')}</button>`;
-    for(const dot of list.querySelectorAll('i'))dot.style.backgroundColor=kartColors[b[dot.closest('button').dataset.field]];
+    const fields=Object.entries(options).map(([key,values])=>({
+      key,id:'equip-'+key,type:'cycle',values,value:b[key],label:r(labels[key]??key),
+      format:value=>values===palette?'<i></i>'+r(colours[value]):r(typeof value==='boolean'?value?'on':'off':value),
+      command:value=>({op:'equip',build:{...b,[key]:value}})
+    }));
+    liveSettings(list,true,fields,action);
+    list.insertAdjacentHTML('beforeend',`<button id="race-seat" ${me.canDrive?'':'disabled'}>${r(me.driver?'watchOnly':me.canDrive?'takeSeat':'outOfSeats')}</button>`);
+    for(const dot of list.querySelectorAll('i'))dot.style.backgroundColor=kartColors[b[dot.closest('button').dataset.option]];
     list.scrollTop=scroll;
     find('footer').innerHTML=`${warning?'<small>'+r('saveError')+'</small>':''}
       <small>${r(v.setup.settings.track||'roam')} · ${r(v.setup.settings.time)}</small>

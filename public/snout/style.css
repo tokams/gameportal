@@ -1,7 +1,7 @@
 /* Sunpatch uses the portal's controls, invitation and voice surfaces. */
 .home:has(.snout-lobby),main:has(.sc-phone,.sc-select,.sc-tv,.sc-results) {
-  background:radial-gradient(ellipse at 20% 0%,#523653,#281e3a 60%);
-  color:#fff6e2;font-family:Nunito,system-ui,sans-serif;
+  background:radial-gradient(ellipse at 20% 0%,#243966,#0b1337 60%);
+  color:var(--cream);
 }
 .home:has(.snout-lobby)::before,.home:has(.snout-lobby) .rim {display:none}
 .home:has(.snout-lobby) .stage {height:100%}
@@ -16,14 +16,13 @@
 .snout-lobby img {width:100%;border-radius:.5em;box-shadow:0 .25em #ab604f}
 .snout-lobby p,.sc-select p {color:#fff6e2;margin:.6em 0;line-height:1.32;font-weight:600}
 .sc-settings {display:flex;flex-direction:column;gap:1cqh;justify-content:center}
-.sc-settings button,.sc-phone button,.sc-select button,.sc-results button,.snout-lobby button,.sc-tv button {
-  background:#49365d;border:0;box-shadow:0 .18em #181125;border-radius:.48em;min-height:0;font-weight:900;
-}
+.snout-lobby button {min-height:0}
+.sc-settings {padding:1em;min-height:0}
+.sc-fields {display:grid;gap:.45em}
 .sc-settings button,.sc-result,.sc-pack button {display:flex;align-items:center;gap:.55em;padding:.56em .8em}
-.sc-settings>button strong {margin-left:auto;color:#ffd354;white-space:nowrap}
 .sc-settings p {margin:.35em 0}
 .sc-settings .sc-alert {color:#71e8c2;font-weight:800}
-.sc-pack {display:grid;gap:1cqh;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sc-pack {min-height:0;overflow:auto;display:grid;gap:1cqh;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sc-pack button {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.05em .45em;text-align:left;font-size:.86em}
 .sc-pack small {grid-column:2/-1}
 .sc-pack b {grid-area:1/3}
@@ -33,7 +32,7 @@
 .sc-seat.s4 {background:#c6abff}.sc-seat.s5 {background:#ff9ccc}.sc-seat.s6 {background:#c4ec68}.sc-seat.s7 {background:#83e9fa}
 .snout-lobby footer {grid-column:1/-1;display:flex;justify-content:space-between}
 .snout-lobby footer button {padding:.7em 1.8em}
-.snout-lobby .primary,.sc-results .primary,.sc-select .primary,.sc-phone .primary,#sc-jump {
+#sc-jump {
   background:#ffd354;color:#281e3a;box-shadow:0 .22em #ce7953;
 }
 .sc-select,.sc-results {align-self:center;justify-self:center;width:min(100%,650px);max-height:100%;overflow:auto;padding:.7em}
@@ -44,9 +43,9 @@
 .sc-select button,.sc-phone button,.sc-results button {min-height:48px}
 .sc-select nav,.sc-results nav {margin:1em auto;gap:.7em}
 .sc-select .primary {width:100%}
-.sc-choose {display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.sc-choose .gp-segments {display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
 .sc-choose button {padding:.45em .12em;font-size:clamp(14px,4vw,20px);border:3px solid transparent}
-.sc-choose button[aria-pressed=true] {color:#281e3a;background:#fff6e2;border-color:#71e8c2;box-shadow:0 .24em #39a48e}
+
 .sc-choose img {width:100%;display:block}
 .sc-select p {font-size:.95em;margin:1.1em 0;color:#ded0e9}
 @media (orientation:landscape) and (max-height:540px){
@@ -84,6 +83,7 @@
 .sc-preferences,.sc-wait,.sc-banner {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   flex-direction:column;gap:1em;background:#281e3aea;z-index:1;color:#ffd354}
 .sc-wait,.sc-banner {font:normal 2em Titan,system-ui}
+.sc-banner.gp-countdown {font-size:21cqh}
 .sc-banner {font-size:6cqh;background:#281e3a85;text-shadow:0 .08em #281e3a}
 @container (aspect-ratio < 1/1){
   .sc-phone header {flex-wrap:wrap;font-size:clamp(13px,4.2cqw,19px)}

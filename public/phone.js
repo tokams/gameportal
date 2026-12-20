@@ -166,7 +166,6 @@ export function controller({screen,brand,avatar,button,controllers,action,transp
     if(id==='cancel') {editing=false;return waiting()}
     if(id==='manual') return manual();
     if(id==='check') return transport.recheck();
-    if(id==='leave' && !confirm(t('confirmLeave'))) return;
     if(id==='yes'||id==='no') return action('consent',{accept:id==='yes'});
     action(id);
   }

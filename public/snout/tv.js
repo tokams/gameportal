@@ -1,3 +1,4 @@
+import {renderCountdown} from '../ui.js';
 import {palette,label,clock,mode,card,hint,room} from './ui.js';
 
 function cue(audio,key){
@@ -73,11 +74,7 @@ export function television({screen,t,displaySend,effectsEnabled}){
         scene.draw(previous,frame,panes,at,received,v.phase==='hunt');
         if(!ack){displaySend({op:'loaded',revision:scene.revision});ack=true;}
       }
-      if(v.phase==='countdown'){
-        const n=Math.ceil((countdown-at)/1000);
-        const text=n>0?String(n):t('snout.go');
-        if(banner.textContent!==text)banner.textContent=text;
-      }
+      if(v.phase==='countdown')renderCountdown(banner,countdown-at,t('snout.go'));
       raf=requestAnimationFrame(draw);
     }catch(error){fail(error);}
   }
@@ -97,7 +94,9 @@ export function television({screen,t,displaySend,effectsEnabled}){
       el('header span').textContent=mode(v.settings,t)+' · '+t('snout.screen',{number:v.localRoom});
       countdown=performance.now()+v.countdown;
       banner.hidden=v.phase==='hunt';
-      if(!banner.hidden)banner.textContent=v.phase==='countdown'?String(Math.ceil(v.countdown/1000)):t('snout.'+v.phase);
+      banner.classList.toggle('gp-countdown',v.phase==='countdown');
+      if(v.phase==='countdown')renderCountdown(banner,v.countdown,t('snout.go'));
+      else if(!banner.hidden)banner.textContent=t('snout.'+v.phase);
       receive(v.frame);
       if(v.frame&&!loading){
         loading=true;

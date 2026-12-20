@@ -1,3 +1,5 @@
+import {liveSettings} from '../settings.js';
+import {startButton,lobbyBack} from '../ui.js';
 import {loadWorld} from './world.js';
 import {islandRoad} from './navigation.js';
 import {createScene} from './scene.js';
@@ -34,12 +36,20 @@ function landscape(canvas,w,t){
     dispose:scene.dispose
   };
 }
-export function lobby({root,button,action}) {
+export const presentation={layout:'racing',invitation:'dock',guestControls:'#race-name,.race-dock [data-act=enlarge]'};
+export function settings(v,t){
+  const {settings,options}=v.setup;
+  return Object.keys(options).map(key=>({key,id:'race-'+key,type:'cycle',label:t('race.'+key),
+    value:settings[key],values:options[key],
+    format:x=>typeof x==='number'?x:t('race.'+(typeof x==='boolean'?x?'on':'off':x)),
+    command:(_,dir)=>({op:'step',key,dir})}));
+}
+export function lobby({root,button,action,nav}) {
   const send=input=>action('configure',{input});
   root.innerHTML=`<canvas class="race-coast"></canvas><div class="race-table">
-    <div class="race-settings"></div>
+    <div class="race-settings gp-panel"></div>
     <div class="race-map"><div class="race-destination"></div><canvas></canvas><div class="race-details"></div></div>
-    <div class="race-grid"></div></div><div class="race-dock"></div>`;
+    <div class="race-grid gp-panel"></div></div><div class="race-dock"></div>`;
   const find=s=>root.querySelector(s);
   let v,scene,draw,frame,worldId,disposed=false,last=0,back=0;
   function animate(now){
@@ -72,17 +82,15 @@ export function lobby({root,button,action}) {
   }
   function render(next,t){
     v=next;
-    const r=k=>t('race.'+k),{settings:s,options,entries,names,track,bots,failure}=v.setup;
-    const value=k=>typeof s[k]==='boolean'?r(s[k]?'on':'off'):typeof s[k]==='number'?s[k]:r(s[k]);
+    const r=k=>t('race.'+k),{settings:s,entries,names,track,bots,failure}=v.setup;
     if(s.world!==worldId)load(s.world,r);
     root.dataset.weather=s.weather;
     root.dataset.time=s.time;
     const scroll=find('.race-rooms')?.scrollTop;
-    find('.race-settings').innerHTML=`<h2>${r('event')}</h2><div>${Object.keys(options).map(k=>
-      `<button id="race-${k}" data-option="${k}" ${v.host && options[k].length>1?'':'disabled'}>
-        <span>${r(k)}</span><strong>${value(k)}</strong></button>`).join('')}</div>
-      ${v.host?button('start',r(s.mode==='roam'?'startRoam':'startRace'),'primary',!v.canStart):
+    find('.race-settings').innerHTML=`<h2>${r('event')}</h2><div></div>
+      ${v.host?startButton(v,t,r(s.mode==='roam'?'startRoam':'startRace')):
         '<small>'+r('hostSetup')+'</small>'}`;
+    liveSettings(find('.race-settings>div'),v.host,settings(v,t),action);
     find('.race-destination').innerHTML=`<i></i>${r(s.world)}<i></i>`;
     find('.race-details').innerHTML=`<h1>${r(track?.key??'roam')}</h1>
       <p>${track?(track.length/1000).toFixed(2)+' km &nbsp;·&nbsp; '+r(track.difficulty)+' &nbsp;·&nbsp; '+track.surfaces.map(r).join(' / '):r('explore')}</p>`;
@@ -104,31 +112,22 @@ export function lobby({root,button,action}) {
         <p>${r('driverCount')} ${entries.filter(e=>e.driver).length} &nbsp; ${r('botCount')} ${bots}</p></div>`;
     find('.race-rooms').scrollTop=scroll??0;
     for(const e of entries)portrait(find('#grid-'+e.id+' canvas'),e.build)(.64);
-    find('.race-dock').innerHTML=`${v.host?button('games','‹ &nbsp;'+t('games')):''}
+    find('.race-dock').innerHTML=`${v.host?lobbyBack(t):''}
       <button id="race-name">${r('editRoom')}</button>
       <span>${failure?r(failure):v.host && v.canStart?r('allReady'):r('getReady')}</span>
       ${v.code?button('enlarge',t('join')+' &nbsp; <b>'+v.code.slice(0,3)+' '+v.code.slice(3)+'</b> ↗'):''}`;
-    find('#race-name').onclick=()=>{
-      const name=prompt(r('roomPrompt'),names[v.localRoom]??'');
-      if(name!==null)send({op:'name',name});
-    };
+    find('#race-name').onclick=()=>nav.confirmAction(r('roomPrompt'),t('cancel'),t('apply'),
+      name=>send({op:'name',name}),names[v.localRoom]??'');
   }
   root.onclick=e=>{
     const el=e.target.closest('button');
     if(!el || el.disabled)return;
-    if(el.dataset.option)send({op:'step',key:el.dataset.option,dir:1});
     if(el.dataset.entry)send({op:'role',id:el.dataset.entry});
   };
   return {render,
     rows:group=>[...group('[data-option],[data-act=start]').map(el=>[el]),group('.race-dock button'),
       ...group('[data-entry]').map(el=>[el])],
-    shortcut(key){
-      const option=document.activeElement.dataset.option;
-      if(option && (key==='ArrowLeft'||key==='ArrowRight')){
-        send({op:'step',key:option,dir:key==='ArrowLeft'?-1:1});
-        return true;
-      }
-    },
+    initial:v=>'#race-'+v.setup.focus,
     destroy(){disposed=true;cancelAnimationFrame(frame);scene?.dispose();}
   };
 }

@@ -1,5 +1,7 @@
+import {resultActions,pauseScreen,countdown,renderCountdown} from './ui.js';
 import { board,guess,graphemes } from './controls.js';
 
+export const waiting=v=>v.pending?'draw.waiting':null;
 export function summaryLine(v,t) {
   const s=v.settings;
   return [t('draw.length',{count:s.rounds}),t(s.hints?'draw.hintsOn':'draw.noHints'),
@@ -21,39 +23,22 @@ export function warnings(v,t,button) {
   `;
 }
 
-export function settings(v,t,button) {
-  const field=(name,options)=>`<div class="setting" role="radiogroup" aria-labelledby="${name}">
-    <span id="${name}">${t('draw.'+name)}</span>
-    <div>${options.map(value=>`<label><input id="${name}-${value}" type="radio" name="${name}" value="${value}" ${v.settings[name]===value?'checked':''}>
-      <span>${typeof value==='boolean'?t(value?'on':'off'):t('draw.'+value)}</span></label>`).join('')}</div></div>`;
-  return `<section class="scroll preferences"><header>${button('cancel','← '+t('lobby'))}<h2>${t('draw.title')}</h2><b>${t('settings')}</b></header>
-    <form id="settings" class="tile">
-    <div class="setting">${t('sessionLanguage')}<b>${t(v.locale)}</b></div>
-    <div class="setting"><label for="rounds">${t('draw.rounds')}</label>
-      <div class="stepper"><button type="button" data-step="-1" aria-label="${t('draw.fewer')}">−</button>
-      <input type="number" id="rounds" name="rounds" inputmode="numeric" required min="1" max="24" value="${v.settings.rounds}">
-      <button type="button" data-step="1" aria-label="${t('draw.moreRounds')}">+</button></div></div>
-    ${field('hints',[false,true])}
-    ${field('category',['mixed','noun','verb','adjective','phrase'])}
-    ${field('difficulty',['mixed','easy','medium','hard'])}
-    ${field('adult',[false,true])}
-    <div class="setting"><small>${t('draw.turn')}</small><button id="apply" class="primary">${t('apply')}</button></div>
-  </form></section>`;
+export function settings(v,t){
+  const field=(key,values,help)=>({key,label:t('draw.'+key),help,values,
+    type:typeof values[0]==='boolean'?'switch':'segments',
+    format:x=>typeof x==='boolean'?t(x?'on':'off'):t('draw.'+x)});
+  return [
+    {type:'rounds',key:'rounds',label:t('draw.rounds'),min:1,max:24,less:t('draw.fewer'),more:t('draw.moreRounds')},
+    field('hints',[false,true],t('draw.hintsOn')),
+    field('category',['mixed','noun','verb','adjective','phrase']),
+    field('difficulty',['mixed','easy','medium','hard']),
+    field('adult',[false,true],t('draw.adultInfo')),
+    {type:'apply',help:t('draw.turn')}
+  ];
 }
-export function bindSettings(form) {
-  const rounds=form.elements.rounds;
-  for(const el of form.querySelectorAll('[data-step]')) el.onclick=()=>rounds.stepUp(Number(el.dataset.step));
-}
-export function read(fields) {
-  return {rounds:Number(fields.get('rounds')),category:fields.get('category'),difficulty:fields.get('difficulty'),
-    hints:fields.get('hints')==='true',adult:fields.get('adult')==='true'};
-}
-
 
 export function mount({screen,t,button,avatar,action,send}) {
   let view, controller, received, brush, draft, interrupted=false;
-  const back=button('lobby',t('lobby'));
-  const games=button('games',t('games'));
   const canvas=`<canvas aria-label="${t('draw.board')}"></canvas>`;
   const tools=`<div class="tools"><div>
     ${['black','red','blue','green'].map(c=>`<button data-color="${c}" aria-label="${t('draw.'+c)}"></button>`).join('')}
@@ -83,9 +68,8 @@ export function mount({screen,t,button,avatar,action,send}) {
     if(v.phase==='scores') return `<section class="center scores">
       <h2 class="eyebrow">${t('draw.finish')}</h2><h1>${v.ranking.length===2?t('draw.solved',{count:v.solved,total:v.total}):t('draw.final')}</h1>
       <ol>${v.ranking.map(p=>`<li><span>${p.rank}. ${p.name}</span><b>${p.score}</b></li>`).join('')}</ol>
-      ${v.host?`<nav>${button('start',t('again'),'primary',!v.canStart)}${back}${games}</nav>`:t('watch')}</section>`;
-    if(v.phase==='paused') return `<section class="center"><h2>${t('draw.pause')}</h2>
-      <h1>${!v.displayOnline?t('tvAway'):t('draw.paused',{name:v.missing})}</h1><time></time></section>`;
+      ${resultActions(v,t)||t('watch')}</section>`;
+    if(v.phase==='paused')return pauseScreen(t('draw.pause'),!v.displayOnline?t('tvAway'):t('draw.paused',{name:v.missing}),'<time></time>');
     if(v.phase==='offer') return artist?`<section class="center offer">${identity}
       <small>${t('draw.private')}</small><div class="tile">
       <p>${t('draw.'+v.category)} · ${t('draw.'+v.difficulty)}</p><h1>${v.answer}</h1></div>
@@ -94,7 +78,7 @@ export function mount({screen,t,button,avatar,action,send}) {
       `<section class="center choosing">${identity}<h2 class="eyebrow">${round}</h2>
       ${avatar(v.artistAvatar)}<h1>${t('draw.choosing',who)}</h1><p>${t('draw.clockStart')}</p></section>`;
     if(v.phase==='countdown') return `<section class="center countdown"><h2>${round}</h2>
-      <h1>${artist?t('draw.draw'):t('draw.drawing',who)}</h1><time></time></section>`;
+      <h1>${artist?t('draw.draw'):t('draw.drawing',who)}</h1><time class="gp-countdown"></time></section>`;
     if(host) return `<section class="tv">
       ${canvas}<footer><small>${round}</small>
       ${avatar(v.winnerAvatar??v.artistAvatar)}<h1>${result?correct:t('draw.drawing',who)}</h1>
@@ -112,8 +96,10 @@ export function mount({screen,t,button,avatar,action,send}) {
   function clock() {
     const target=screen.querySelector('time');
     if(!target) return;
-    const n=Math.max(0,Math.ceil((view.remaining-(performance.now()-received))/1000));
-    const text=view.phase==='countdown'?String(n||t('draw.go')):String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+    const left=view.remaining-(performance.now()-received);
+    if(view.phase==='countdown')return renderCountdown(target,left,t('draw.go'));
+    const n=countdown(left);
+    const text=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
     if(target.textContent!==text) target.textContent=text;
   }
   const timer=setInterval(clock,100);
@@ -130,13 +116,10 @@ export function mount({screen,t,button,avatar,action,send}) {
     controller?.destroy?.();
     controller=null;
     screen.innerHTML=markup(v);
-    for(const el of screen.querySelectorAll('[data-act]')) el.onclick=()=>{
+    for(const el of screen.querySelectorAll('[data-act=accept],[data-act=swap]')) el.onclick=()=>{
       const type=el.dataset.act;
-      if(type==='swap'||type==='accept') {
-        for(const b of screen.querySelectorAll('button')) b.disabled=true;
-        return send({type,round:v.round,offer:v.offer});
-      }
-      action(type);
+      for(const b of screen.querySelectorAll('button'))b.disabled=true;
+      send({type,round:v.round,offer:v.offer});
     };
     const surface=screen.querySelector('canvas');
     if(surface) controller=board(surface,v.board,v.role==='artist'?data=>send({...data,round:v.round}):null,brush,t);

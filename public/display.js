@@ -1,10 +1,12 @@
+import {playerControls} from './match-players.js';
+import {preferences,bindSettings} from './settings.js';
+import {startButton,lobbyBack} from './ui.js';
 import {cover} from './covers.js';
 import {lines} from './navigation.js';
 import {privacyArticle,privacyPath} from './privacy.js';
-import {tvControls,roomLabel} from './televisions.js';
+import {tvControls} from './televisions.js';
 
 const glyph=path=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
-const user=glyph('M7 7a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 19q0-6 9-6t9 6q0 3-3 3H6q-3 0-3-3');
 const gear=glyph('M9 1h6l.5 2.2 2 .9 2-1.1 3 4-1.8 1.8.6 2.1L24 12l-1 5-2.6-.2-1.4 2 .8 2.3-4.8 2.2-1.1-2-3.1.1-1.2 2-5-2 .9-2.6L4 17l-2.6.2L0 12l2.7-1 .5-2L1.4 7l3.1-4 2 1 2-.7zM6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0');
 const lock=glyph('M5 10V8a7 7 0 0 1 14 0v2q3 0 3 3v7q0 3-3 3H5q-3 0-3-3v-7q0-3 3-3m2.5 0h9V8a4.5 4.5 0 0 0-9 0zM10 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0');
 const scan=glyph('M1 1h9v9H1zm2 2v5h5V3zm11-2h9v9h-9zm2 2v5h5V3zM1 14h9v9H1zm2 2v5h5v-5zm11-2h4v4h-4zm6 0h3v6h-3zm-6 6h4v3h-4zm6 1h3v2h-3z');
@@ -63,26 +65,23 @@ function placePlayers(container,v,previous,t,avatar) {
   }
 }
 
-export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,markSpeakers,nav,invitation}) {
+export function display({screen,brand,button,avatar,controllers,action,speaker,joinOther,nav,invitation}) {
   let gameLobby;
   function closeLobby(){gameLobby?.destroy();gameLobby=null;}
   let v,t,dialog,selected,fromLarge=false,restore,draft;
   const find=sel=>screen.querySelector(sel);
-  const readingPane=()=>find('.roster,.privacy-reader .scroll');
+  const readingPane=()=>find('.privacy-reader .scroll');
   const act=id=>find(`[data-act="${id}"]`);
   const close=()=>button('back','×','close');
   const canScan=()=>!!v?.link;
   function header() {
     return `<header class="top"><div id="language" role="group" aria-label="${t('language')}">${['en','pl'].map(l=>
       `<button data-act="lang-${l}" aria-label="${t(l)}" aria-pressed="${v.locale===l}">${l.toUpperCase()}</button>`).join('')}</div>
-      ${brand}<nav>${tvControls(v,t)}${button('roster',user+v.players.length+' / '+v.capacity)}
+      ${brand}<nav>${tvControls(v,t)}${playerControls(v,t)}
       ${button('gear',gear)}</nav></header>`;
   }
   function shelf() {
-    const preview=v.catalog.some(g=>g.id==='race') ? `<button class="card" data-act="race" data-game="race">
-      ${cover('race')}<span class="caption"><strong>${t('race.title')}</strong><small>${t('range',{min:1,max:8,count:8})}</small><span class="play"></span></span></button>` : '';
     return `<h2 class="eyebrow">${t('choose')}</h2><div class="shelf">${v.catalog.map(g=>{
-      if(g.id==='race')return preview;
       const label=!g.available?'only':g.min===g.max?'exact':'range';
       return `<button class="card" data-game="${g.id}" ${g.available?'':'disabled'}>
         ${cover(g.namespace)}<span class="caption"><strong>${t(g.namespace+'.title')}</strong>
@@ -91,32 +90,30 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
   }
   function lobby() {
     const game=controllers[v.game];
-    const reason=v.pending?'draw.waiting':v.players.length<2?v.players.length?'oneMore':'waiting':
-      v.players.some(p=>!p.online)?'away':null;
-    return `${button('games','‹  '+t('games'))}<div class="lobby">
+    const reason=game.waiting?.(v)??(v.players.length<2?v.players.length?'oneMore':'waiting':
+      v.players.some(p=>!p.online)?'away':null);
+    return `${lobbyBack(t)}<div class="lobby gp-panel">
       ${cover(v.namespace)}
       <div class="description scroll"><h1>${t(v.namespace+'.title')}</h1>
-        <p>${game.rules?.(v,t)??t(v.namespace+'.rules')}</p><b>${game.summaryLine(v,t)}</b>
+        <p>${game.rules?.(v,t)??t(v.namespace+'.rules')}</p><b>${game.summaryLine?.(v,t)??''}</b>
         ${game.warnings?.(v,t,button)??''}</div>
-      <div class="actions">${button('start',t('start'),'primary',!v.canStart)}
+      <div class="actions">${startButton(v,t)}
         ${reason?`<small>${t(reason)}</small>`:''}
-        ${game.settings?button('settings',t('gameSettings')):''}</div></div>`;
+        ${game.settings?.(v,t).length?button('settings',t('gameSettings')):''}</div></div>`;
   }
   function overlay() {
     if(!dialog) return '';
-    if(dialog==='settings') return controllers[v.game].settings(v,t,button);
+    if(dialog==='settings') return preferences(v,t,controllers[v.game].settings(v,t));
     if(dialog==='privacy') return `<section class="privacy-reader">
       <header>${button('back','‹  '+t('back'))}<small>${t('privacyScroll')}</small></header>
       <div class="scroll">${privacyArticle(t,false)}</div></section>`;
-    if(dialog==='gear'||dialog==='roster') {
-      const roster=dialog==='roster';
+    if(dialog==='gear') {
       const option=(id,key)=>button(id,t(key)+'<span>›</span>');
-      const list=roster ? v.rooms.map(d=>(v.rooms.length>1?'<h3>'+roomLabel(d,v,t)+'</h3>':'')+(v.players.filter(p=>p.room===d.number).map(p=>`<div class="member" data-player="${p.id}">${avatar(p.avatar)}<span>${p.name}</span>
-        <small>${t(p.online?'online':'away')}</small></div>`).join('')||`<p>${t('waiting')}</p>`)).join('') :
+      const list=
         `${canScan()?button('plain',scan+`<span>${t('plain')}<small>${t('plainInfo')}</small></span><span>›</span>`):''}
         <a data-act="privacy" href="${privacyPath(v.locale)}">${t('privacy')}<span>›</span></a>
         ${v.host?option('other','otherRoom')+option('reset','resetCode')+option('end','end'):''}`;
-      return `<aside class="menu scroll ${roster?'roster':''}"><header><h2>${t(roster?'players':'settings')}</h2>${close()}</header>${list}</aside>`;
+      return `<aside class="menu scroll"><header><h2>${t('settings')}</h2>${close()}</header>${list}</aside>`;
     }
     const plain=dialog==='plain';
     return `<section class="expanded invite ${plain?'plain':''}">
@@ -160,7 +157,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     }
     const card=items=>items.find(el=>el.dataset.game===selected) || items.find(el=>el.dataset.game);
     let initial='[data-act=tvs]';
-    if(v.host && gameLobby) initial=gameLobby.initial?.(v)??'#race-'+v.setup.focus;
+    if(v.host && gameLobby) initial=gameLobby.initial(v);
     else if(v.host && v.game) {
       const action=find('.actions button:enabled') || act('games');
       initial='[data-act="'+action.dataset.act+'"]';
@@ -202,16 +199,15 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     draft=null;
     if(fresh || (previous?.game!==v.game && v.host)) dialog=null;
     if(!canScan() && (dialog==='plain'||dialog==='enlarge')) dialog=null;
-    const stage=find('.stage'),racing=v.game==='race';
-    find('.home').classList.toggle('racing',racing);
-    find('.home').classList.toggle('building',v.game==='tower-drop');
-    if(previous?.game!==v.game)closeLobby();
-    const createLobby=controllers[v.game]?.lobby;
+    const stage=find('.stage'),game=controllers[v.game];
+    const {layout,invitation:invite,guestControls}=game?.presentation??{};
+    find('.home').className=layout?'home '+layout:'home';
+    if(previous?.game!==v.game){closeLobby();if(v.host&&v.setup?.focus)restore=v.namespace+'-'+v.setup.focus;}
+    const createLobby=game?.lobby;
     if(createLobby) {
       if(!gameLobby){
-        if(v.host && racing)restore='race-'+v.setup.focus;
         stage.innerHTML=header()+'<div class="'+v.namespace+'-lobby"></div>';
-        gameLobby=createLobby({root:find('.'+v.namespace+'-lobby'),action,button});
+        gameLobby=createLobby({root:find('.'+v.namespace+'-lobby'),action,button,avatar,nav});
       }else find('.top').outerHTML=header();
       gameLobby.render(v,t);
     } else {
@@ -219,7 +215,9 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       stage.innerHTML=header()+(v.game?lobby():shelf());
     }
     if(!v.host) {
-      for(const b of screen.querySelectorAll('.stage button:not(.top nav button,.race-lobby button)')) b.disabled=true;
+      for(const b of stage.querySelectorAll('button:not(.top nav button)')) {
+        if(!guestControls || !b.matches(guestControls))b.disabled=true;
+      }
       const card=find('[data-game="'+v.highlight+'"]')||find('.card');
       card?.classList.add('following');
       card?.scrollIntoView({inline:'nearest',block:'nearest'});
@@ -230,16 +228,14 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
       }
     }
     act('gear').setAttribute('aria-label',t('settings'));
-    act('roster').setAttribute('aria-label',t('players')+' '+v.players.length+' / '+v.capacity);
     const gate=find('.gate');
-    gate.innerHTML=racing?'':canScan()?`<button class="steps" data-act="enlarge">
-      ${['tower-drop','snout-scouts'].includes(v.game)?'<img class="plain-qr" alt="'+t('scan')+'">':'<span class="aperture"></span>'}<span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
+    gate.innerHTML=invite==='dock'?'':canScan()?`<button class="steps" data-act="enlarge">
+      ${invite==='plain'?'<img class="plain-qr" alt="'+t('scan')+'">':'<span class="aperture"></span>'}<span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
       `<span class="plaque">${t('full')}</span>`;
     if(!gameLobby)placePlayers(find('.seats'),v,previous,t,avatar);
     else find('.seats').replaceChildren();
     const panel=find('.overlay');
     panel.innerHTML=overlay();
-    if(dialog==='roster') markSpeakers();
     const reader=readingPane();
     if(reader) reader.scrollTop=readerScroll??0;
     panel.hidden=!dialog;
@@ -247,33 +243,25 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     find('.room').hidden=dialog==='enlarge'||dialog==='plain'||dialog==='settings';
     if(dialog==='gear') panel.querySelector('header h2').after(speaker);
     panel.querySelector('.close')?.setAttribute('aria-label',t('close'));
-    if(dialog==='gear'||dialog==='roster') {
+    if(dialog==='gear') {
       act(dialog).classList.add('open');
     }
-    if(racing && !find('.expanded'))invitation.hide();
+    if(invite==='dock' && !find('.expanded'))invitation.hide();
     else invitation.show(v,t,find('.expanded')||gate,find('.rim'));
     const settings=find('#settings');
     if(settings) {
-      const game=controllers[v.game];
-      if(fields) for(const field of settings.elements) {
-        if(field.type==='checkbox') field.checked=fields.getAll(field.name).includes(field.value);
-        else if(field.type==='radio') field.checked=fields.get(field.name)===field.value;
-        else if(fields.has(field.name)) field.value=fields.get(field.name);
-      }
-      game.bindSettings(settings);
-      settings.onsubmit=e=>{
-        e.preventDefault();
+      bindSettings(settings,controllers[v.game].settings(v,t),fields,result=>{
         dialog=null;
         restore='settings';
-        action('apply',{settings:game.read(new FormData(settings))});
-      };
+        action('apply',{settings:result});
+      });
     }
     if(v.host && scroll!=null && find('.shelf')) find('.shelf').scrollLeft=scroll;
     navigation(panel);
   }
   function back() {
     if(!dialog) return;
-    restore={privacy:'privacy',plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',roster:'roster',settings:'settings'}[dialog];
+    restore={privacy:'privacy',plain:fromLarge?'plain':'gear',enlarge:'enlarge',gear:'gear',settings:'settings'}[dialog];
     dialog=dialog==='privacy'?'gear':dialog==='plain'&&fromLarge?'enlarge':null;
     render(v,v,t);
   }
@@ -284,7 +272,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     if(el.dataset.game) return action('select',{game:el.dataset.game});
     const id=el.dataset.act;
     if(id==='privacy') e.preventDefault();
-    if(id==='tvs') return;
+    if(id==='tvs'||id==='roster') return;
     if(id==='cancel'||id==='back') return back();
     if(id.startsWith('lang-')) {
       if(v.locale!==id.slice(5)) action('language',{locale:id.slice(5)});
@@ -303,7 +291,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
         });
     }
     if(id==='more') return action('apply',{settings:{...v.settings,rounds:v.players.length}});
-    if(!['plain','enlarge','roster','gear','settings','privacy'].includes(id)) return action(id);
+    if(!['plain','enlarge','gear','settings','privacy'].includes(id)) return action(id);
     fromLarge=dialog==='enlarge';
     dialog=id;
     render(v,v,t);

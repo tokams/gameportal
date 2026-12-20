@@ -1,4 +1,5 @@
-const controls='button, input, a[href], [tabindex="0"]';
+import {questionDialog} from './ui.js';
+const controls='button, input, select, a[href], [tabindex="0"]';
 const available=el=>!el.matches(':disabled') &&
   !el.closest('[hidden],[inert]') && el.getClientRects().length;
 const targets=root=>[...root.querySelectorAll(controls)].filter(available);
@@ -123,18 +124,11 @@ export function navigation(screen) {
     root.close();
     root.remove();
   }
-  function confirmAction(message,cancel,accept,run) {
-    const root=document.createElement('dialog');
-    root.className='confirmation';
-    root.setAttribute('aria-labelledby','question');
-    root.innerHTML='<h2 id="question"></h2><nav><button id="decline"></button><button id="approve" class="danger"></button></nav>';
-    root.querySelector('h2').textContent=message;
-    const [no,yes]=root.querySelectorAll('button');
-    no.textContent=cancel;
-    yes.textContent=accept;
+  function confirmAction(message,cancel,accept,run,initial) {
+    const {root,no,yes,input}=questionDialog(message,cancel,accept,initial);
     const close=()=>{dismiss();refresh()};
     no.onclick=close;
-    yes.onclick=()=>{close();run()};
+    yes.onclick=()=>{close();run(input?.value)};
     root.oncancel=e=>{e.preventDefault();close()};
     question={root,depth:depth()+1,modal:true,back:close};
     document.body.append(root);
@@ -185,6 +179,12 @@ export function navigation(screen) {
     if(e.key==='Enter' || e.key==='Select') {
       e.preventDefault();
       if(!e.repeat && options(scope).includes(el)) el.click();
+      return;
+    }
+    if(el.tagName==='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();
+      const n=el.selectedIndex+(e.key==='ArrowLeft'?-1:1);
+      if(n>=0&&n<el.options.length){el.selectedIndex=n;el.dispatchEvent(new Event('change',{bubbles:true}));}
       return;
     }
     if(scope.shortcut?.(e.key,e.repeat)) {

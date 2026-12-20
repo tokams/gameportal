@@ -71,11 +71,11 @@
 .crest>div {height:100%}
 .crest .laurel {width:.42em;height:.92em;margin:.14em -.055em 0;overflow:visible}
 .crest .rush-icon {height:.56em;width:.56em;filter:drop-shadow(0 .025em #34113a)}
-.counter {font:.49em/1 RushTitle;color:#fff6bb;text-shadow:0 .06em #ce782d,0 .1em #380d29}
+.counter {font:.49em/1 Titan;color:#fff6bb;text-shadow:0 .06em #ce782d,0 .1em #380d29}
 .rank-label,.soloist strong,.calling {
   background:linear-gradient(#83365d,#43173f);border:.075em solid var(--trim);
   color:#fff9dd;text-shadow:0 .07em #57102d;box-shadow:0 .1em #8d461d,0 .2em .4em #20072666;
-  border-radius:.3em;padding:.21em 1em;line-height:1.05;font:1.9em/1.1 RushTitle;
+  border-radius:.3em;padding:.21em 1em;line-height:1.05;font:1.9em/1.1 Titan;
 }
 .rank-label {z-index:1;margin-top:-.48em;min-width:6.6em;transform:rotate(-2deg)}
 .match-letters {gap:1.3cqh}
@@ -90,8 +90,8 @@
   background:repeating-conic-gradient(from 4deg at 50% 62%,#ffda6e3b 0deg,transparent 8deg 17deg);
   mask-image:radial-gradient(ellipse,#000 16%,transparent 69%);
 }
-.calling {font:900 1.33em/1.1 RushText;background:#251341;border-radius:2em;display:flex;align-items:center;gap:1em;padding:.2em .3em .2em 1em}
-.calling b {font:1.15em RushTitle;background:linear-gradient(#fff2a5,#ffbc4a);color:#461635;text-shadow:none;padding:.12em .7em;border-radius:1em}
+.calling {font:900 1.33em/1.1 Nunito;background:#251341;border-radius:2em;display:flex;align-items:center;gap:1em;padding:.2em .3em .2em 1em}
+.calling b {font:1.15em Titan;background:linear-gradient(#fff2a5,#ffbc4a);color:#461635;text-shadow:none;padding:.12em .7em;border-radius:1em}
 .cast {display:flex;gap:2cqw;align-items:center;justify-content:center;width:100%}
 .soloist {display:grid;justify-items:center;min-width:0}
 .cameo {font-size:min(30cqh,16cqw);width:1em;background:radial-gradient(circle,#ffc972,#e06933 62%,#7e3247 63%) padding-box,linear-gradient(130deg,#fff5aa,#ed902d,#fff7ae) border-box}
@@ -106,7 +106,7 @@
 .lower-places {position:absolute;right:2%;bottom:1%;width:46%;height:25%;display:grid;grid-template:repeat(3,1fr)/repeat(2,minmax(0,1fr));gap:.68cqh}
 .lower-places>div {display:flex;gap:.6em;align-items:center;padding:.16em .7em;background:#352251;border:1px solid #af96f957;border-radius:.55em;min-width:0}
 .lower-places .portrait {width:2em;flex:none}
-.lower-places span {color:var(--trim);font-family:RushTitle}
+.lower-places span {color:var(--trim);font-family:Titan}
 .lower-places b {margin-left:auto;color:#fff1aa}
 .placing>.podium {position:absolute;bottom:1.2%;left:2%;width:48%;height:25%;font-size:.88em}
 .placing .honouree .portrait {width:3em}
@@ -127,7 +127,7 @@
   color:var(--medal);height:var(--rise);flex:none;width:100%;border-radius:.55em .55em .28em .28em;
   display:flex;align-items:center;justify-content:center;gap:1em;box-shadow:inset 0 .28em .8em #8f57ba4a,0 .5em 1em #0d032d72;
 }
-.plinth span {font:1.12em/1 RushTitle;color:#321631;display:grid;place-items:center;width:1.74em;aspect-ratio:1;background:linear-gradient(135deg,white,var(--medal) 68%);border-radius:50%;box-shadow:0 .09em #15082e,inset 0 0 0 .1em var(--medal)}
+.plinth span {font:1.12em/1 Titan;color:#321631;display:grid;place-items:center;width:1.74em;aspect-ratio:1;background:linear-gradient(135deg,white,var(--medal) 68%);border-radius:50%;box-shadow:0 .09em #15082e,inset 0 0 0 .1em var(--medal)}
 .plinth b {font-size:1.65em;color:#fff}
 .step[data-size="0"] {opacity:.46}
 .occupants {display:flex;justify-content:center;align-items:end;flex-wrap:wrap;gap:.2em;width:100%}
@@ -157,7 +157,7 @@
 .metrics {width:98%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em}
 .metrics>div {display:flex;gap:.45em;align-items:center;text-align:left;background:#110b2b99;border-radius:.52em;padding:.48em .7em;font-size:.93em}
 .metrics>div:only-child {grid-column:1/-1;justify-content:center;font-size:1.25em}
-.metrics b {font:1.54em RushTitle;color:var(--aqua);margin-left:auto}
+.metrics b {font:1.54em Titan;color:var(--aqua);margin-left:auto}
 .metrics svg,.decisions svg {color:var(--trim)}
 .profiles small {color:var(--trim);text-transform:uppercase;letter-spacing:.07em}
 .matches,.matches>span {display:flex;align-items:center;justify-content:center;gap:.35em;flex-wrap:wrap}

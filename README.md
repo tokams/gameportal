@@ -1,10 +1,12 @@
 # Gameportal
 
-Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose EN or PL. The room opens before the group chooses a game. Scan the portal or enter the six digits at [Join](https://gameportal.hereme.no/join). Enter a nickname, pick a free Ludek and tap **Join**. Tap your character to identify yourself on the TV. Open the seat count on the TV to see names and connection states.
+Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose EN or PL. The room opens before the group chooses a game. Scan the portal or enter the six digits at [Join](https://gameportal.hereme.no/join). Enter a nickname, pick a free Ludek and tap **Join**. Tap your character to identify yourself on the TV. Open **Players** on the shelf, in a lobby or during any game to see each avatar, nickname, connection and assigned TV.
+
+Only the host can remove a seat. Choose **Kick**, check the nickname and any warning that the match will end, then press **Right** and **OK**. Back cancels. A removed phone loses its seat and must join again. See the [shared controls and settings](docs/interface.md).
 
 Select the portal or the steps for a larger invitation. The spiral loops while the TV loads the invitation, then the droplets swirl into the QR code. If the camera struggles, use **Settings → Show plain QR code**. It works as soon as the invitation arrives, even while the animation loads. Reduced motion and devices unable to run the animation use a plain code automatically. Both views stay open for the next player. Back restores the previous view. Filling the room or starting a game hides both the QR and digits. A newcomer with an existing code can wait for the lobby if there is space.
 
-Choose **[Snout Scouts / Psi trop](docs/snout-scouts.md)** for 2–8 people. Explore Sunpatch House in first person, jump onto furniture and sniff out hidden toys together or compete for the first complete list. Each TV supports four views. Everyone can pick Kaziu, Dobi or Fredziu, including duplicate picks.
+Choose **[Snout Scouts / Psi trop](docs/snout-scouts.md)** for 2–8 people. Explore Sunpatch House in first person, jump onto furniture and sniff out hidden toys together or compete for the first complete list. Each TV supports four views. Everyone can pick Kaziu, Dobi or Fredziu, including duplicate picks. Push the stick forward or back, steer left or right and push farther to run. The view tilts automatically toward nearby toys and jumpable surfaces.
 
 Choose **Draw & Guess** for 2–8 people. The default is four turns with family prompts and no letter hints. Settings let the host choose 1–24 turns, hints, category, difficulty and an optional adult pack. The adult pack requires each player to opt in privately. This is self-declaration. A decline restores family play.
 
@@ -42,8 +44,6 @@ Each match bonus pays once. Tied contenders share recognition. A one-round match
 | Rush | Longest winning streak, at least two | +1 |
 
 If you disconnect, reopen your original tab. If you lost it, go to the join address on your TV, enter the six digits and use your original nickname. Show the four-digit number on your phone to the host. The host opens **Players** on their TV and selects **Allow** for the matching number. Each TV shows its own room code while a local seat is offline.
-
-On the TV, select the people icon with the remote and use **Up / Down** to browse players. Only the host can kick a player. Select **Kick**, check the nickname, then press **Right** and **OK** to confirm. Dropping below two seats returns everyone to the lobby.
 
 The room language selects the published dictionary. Accents and capitalization are optional. **Łódź** plays under L. Strict requires an exact normalized label or approved alias. Normal and Relaxed allow limited typos when the closest match is unique. A match defaults to 10 rounds, adjustable from 1 to 24. Play pauses if the host TV disconnects or fewer than two phones remain online. The TV shows an example when nobody scores.
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- All six games share Tower Drop’s interface controls, bilingual settings, confirmations and results actions. The TV Players menu lists seats and rooms throughout play. It warns the host before a removal would end the match.
+
 - Snout Scouts now uses one analog stick, automatic pitch and procedural dog movement tied to travel.
 
 - The relay runs precompiled server modules with V8 memory savings and keeps one copy of the Race island per simulation.

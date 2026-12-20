@@ -14,6 +14,8 @@ The relay image compiles the TypeScript entry points and rewrites their imports 
 
 The web service inventories public files at startup. It caches files up to 32 KiB and sends larger files from the immutable image using one reusable 32 KiB buffer per response. This avoids retaining the house, world meshes, audio effects, fonts and engine bundles for the lifetime of a worker. Advance the file cursor only after each socket write completes. Keep the allowlists and content types unchanged.
 
+A single signed drive and turn command replaces independent movement and camera input. The same fixed clock smooths speed, turn rate and vertical aim. Record actual motion after collision resolution. Once per display frame, use the interpolated travel distance and vertical velocity to pose the four legs, body, head, ears and tail. The animated bones and first-person nose never write to Rapier.
+
 ## Consequences
 
 The TV lazy-loads Three.js and baked assets on the same origin. There is one WebGL 2 context and at most four scissored cameras. A joint palette transforms each animated dog in a single body draw. Doorway culling, detail level, field of view and pixel resolution are presentation choices and cannot affect collision shapes. The browser needs WebGL 2 and gzip DecompressionStream support. No additional browser WebAssembly permission is required. See [Snout Scouts](../snout-scouts.md) for measurements and verification.

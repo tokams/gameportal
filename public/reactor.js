@@ -1,15 +1,16 @@
+import {resultActions,pauseScreen} from './ui.js';
+export const settings=()=>[]; // Fixed two-player practice.
 export const summaryLine=(_,t)=>t('reactor.practice');
 export const summary=(v,t)=>`<p class="summary">${summaryLine(v,t)}</p>`;
 
-export function mount({screen,t,button,action,send}) {
+export function mount({screen,t,button,send}) {
   let sequence=0;
   function markup(v) {
     const host=v.role==='display';
-    if(v.phase==='paused') return `<section class="center"><h1>${t('paused')}</h1>
-      <p>${t(v.displayOnline?'reactor.wait':'tvAway')}</p></section>`;
+    if(v.phase==='paused')return pauseScreen(t('paused'),t(v.displayOnline?'reactor.wait':'tvAway'));
     if(v.phase==='scores') return `<section class="center scores"><h1>${t('reactor.saved')}</h1>
       <b>${t('reactor.progress',{count:v.repairs})}</b>
-      ${v.host?`<nav>${button('start',t('again'),'primary',!v.canStart)}${button('lobby',t('lobby'))}${button('games',t('games'))}</nav>`:t('watch')}</section>`;
+      ${resultActions(v,t)||t('watch')}</section>`;
     if(host) return `<section class="machine center"><h2>${t('reactor.title')}</h2>
       <img src="/machine.png" width="620" height="312" alt="">
       <b>${t('reactor.progress',{count:v.repairs})}</b></section>`;
@@ -28,7 +29,6 @@ export function mount({screen,t,button,action,send}) {
     if(!type) return;
     if(type==='plus'||type==='minus') send({type:'turn',seq:++sequence,step:type==='plus'?1:-1});
     else if(type==='disconnect'||type==='set') send({type});
-    else action(type);
   };
   return {
     render(v) {

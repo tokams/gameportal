@@ -25,12 +25,11 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
   const browser=await chromium.launch({channel:'chrome',args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required','--mute-audio']});
   t.after(async()=>{await browser.close();if(server)server.close()});
   const errors=[];
-  const permitLeave=new WeakMap();
   async function page(phone=false) {
     const p=await browser.newPage({locale:'en-US',...(phone?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{})});
     p.setDefaultTimeout(10000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-    permitLeave.set(p,observePage(p,errors));
+    observePage(p,errors);
     if(live) await p.addInitScript(force=>{
       const Native=window.RTCPeerConnection;
       window.meters=[];
@@ -62,7 +61,7 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
   await join(a,p,'Ada',1);
   await join(b,q,'Jan',2);
   await click(b,'roster');
-  assert.match(await b.locator('.menu').innerText(),/Room 2/);
+  assert.match(await b.locator('.roster').innerText(),/Room 2/);
   await back(b);
   await b.reload();
   await b.locator('.seat').first().waitFor();
@@ -130,10 +129,9 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
     await p.mouse.up();
     await extra.getByText('Other TVs will hear you',{exact:true}).waitFor();
     await b.locator('.speakers').filter({hasText:/^Room 3 · Kai$/}).waitFor();
-    permitLeave.get(extra)();
-    const leave=extra.waitForEvent('dialog').then(async d=>{assert.equal(d.message(),'Leave this session?');await d.accept()});
     await click(extra,'leave');
-    await leave;
+    assert.equal(await extra.locator('#question').textContent(),'Leave this session?');
+    await extra.locator('#approve').click();
     await menu(a);
     await click(a,'remove-3');
     await a.locator('#approve').click();

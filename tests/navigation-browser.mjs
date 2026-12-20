@@ -23,7 +23,7 @@ async function focused(page,id) {
   assert.ok(await locator.evaluate(el=>{
     const marker=el.type==='radio'?el.nextElementSibling:el.querySelector('.plaque')||el;
     const {outlineColor,outlineWidth,outlineStyle,boxShadow}=getComputedStyle(marker);
-    const mint='rgb(112, 244, 220)';
+    const mint='rgb(96, 255, 211)';
     const ring=outlineColor===mint && outlineStyle==='solid' && parseFloat(outlineWidth)>=3;
     const rect=marker.getBoundingClientRect();
     return (ring || boxShadow.includes(mint)) && rect.top>=0 && rect.bottom<=innerHeight+1 &&
@@ -108,7 +108,7 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await tv.keyboard.down('ArrowRight');
   await tv.keyboard.up('ArrowRight');
   await focused(tv,rush);
-  await go(['ArrowRight','[data-game=tower-drop]'],['ArrowRight','[data-game=snout-scouts]'],['ArrowRight','race'],['ArrowRight',draw]);
+  await go(['ArrowRight','[data-game=tower-drop]'],['ArrowRight','[data-game=snout-scouts]'],['ArrowRight','[data-game=race]'],['ArrowRight',draw]);
   await go(['ArrowUp','tvs'],['ArrowLeft','lang-pl']);
   if(lang==='pl') await go(['ArrowLeft','lang-en']);
   await go(['Enter']);
@@ -176,13 +176,18 @@ for(const lang of ['en','pl']) test('D-pad shelf, settings and rematches in '+la
   await go(['ArrowRight',rush],['Enter','start'],['ArrowDown','settings'],['Enter',minus],
     ['ArrowDown','#seconds-30'],['ArrowRight','#seconds-45'],['ArrowDown','#settings .primary'],
     ['Enter','settings'],['Escape',rush]);
-  await go(['ArrowRight','[data-game=tower-drop]'],['ArrowRight','[data-game=snout-scouts]'],['ArrowRight','race'],['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
+  await go(['ArrowRight','[data-game=tower-drop]'],['ArrowRight','[data-game=snout-scouts]'],['ArrowRight','[data-game=race]'],['ArrowRight',draw],['ArrowUp','tvs'],['ArrowRight','roster'],['Enter','back']);
   for(const name of ['Dot','Ellen','Fay','Greg']) await join(link,name);
   await tv.locator('.member').nth(6).waitFor();
   await tv.setViewportSize({width:320,height:375});
   await tv.waitForFunction(()=>{const list=document.querySelector('.roster');return list.scrollHeight>list.clientHeight;});
-  await go(['ArrowDown','back']);
+  const players=tv.locator('.roster [data-act^="kick-"]');
+  for(let i=0;i<7;i++){
+    await tv.keyboard.press('ArrowDown');
+    assert.ok(await players.nth(i).evaluate(b=>b===document.activeElement));
+  }
   assert.ok(await tv.locator('.roster').evaluate(el=>el.scrollTop>0));
+  await go(['Enter','#decline'],['Escape','[data-act^="kick-"]']);
   await tv.setViewportSize({width:1280,height:720});
   await go(['Escape','roster'],['ArrowRight','gear'],['Enter','plain'],['ArrowUp','#music'],
     ['ArrowDown','plain'],['ArrowDown','privacy'],['ArrowDown','other'],['ArrowDown','reset'],['Enter','#decline'],
@@ -238,7 +243,7 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   await keys(host,['ArrowUp',reactor],['Enter','start'],['Enter','requestExit']);
   await guest.locator('.machine').waitFor();
   await focused(guest,'tvs');
-  await keys(host,['ArrowLeft','#music'],['ArrowLeft','tvs'],['ArrowLeft',menu],['Enter','[data-voice=all]'],['Enter','[data-voice=all]'],
+  await keys(host,['ArrowLeft','#music'],['ArrowLeft','matchPlayers'],['ArrowLeft','tvs'],['ArrowLeft',menu],['Enter','[data-voice=all]'],['Enter','[data-voice=all]'],
     ['ArrowDown','[data-voice=level]'],['ArrowLeft','[data-voice=level]']);
   assert.equal(await host.locator('[data-voice=all]').getAttribute('aria-pressed'),'true');
   assert.equal(await host.locator('[data-voice=level]').inputValue(),'99');
@@ -250,7 +255,7 @@ test('D-pad linking, guest focus, shared sound, removal and departure',{timeout:
   await keys(host,['ArrowDown','[data-voice="2"]'],['Enter','[data-voice="2"]']);
   assert.equal(await host.locator('[data-voice="2"]').getAttribute('aria-pressed'),'true');
   await keys(host,['Back',menu],['ArrowRight','tvs'],['Enter','remove-2'],['Enter','#decline'],['Back','remove-2'],
-    ['Back','tvs'],['ArrowRight','#music'],['ArrowRight','requestExit'],['Enter','cancelExit']);
+    ['Back','tvs'],['ArrowRight','matchPlayers'],['ArrowRight','#music'],['ArrowRight','requestExit'],['Enter','cancelExit']);
   await guest.locator('.decision').waitFor();
   assert.equal(await guest.locator('.decision button').count(),0);
   await keys(host,['ArrowRight','confirmExit'],['Enter','start'],['Escape',reactor]);

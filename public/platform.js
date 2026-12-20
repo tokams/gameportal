@@ -1,3 +1,4 @@
+import {button,dialog,feedback,confirmOnPhone} from './ui.js';
 import { navigation } from './navigation.js';
 import { televisions, tvControls } from './televisions.js';
 import { matchPlayers, playerControls } from './match-players.js';
@@ -14,7 +15,6 @@ const phone=location.pathname==='/join';
 const stored=JSON.parse(sessionStorage.getItem(phone?'gameportal.controller':'gameportal.display'));
 const preferred=localStorage.getItem('gameportal.locale') || (navigator.language.startsWith('pl')?'pl':'en');
 const brand='<img class="brand" width="502" height="84" src="/wordmark.png" alt="Gameportal">';
-const button=(id,label,kind='',disabled=false)=>`<button type="button" data-act="${id}" class="${kind}" ${disabled?'disabled':''}>${label}</button>`;
 let layoutWidth;
 function viewport() {
   // A phone keyboard changes the visible height without changing orientation.
@@ -39,21 +39,31 @@ document.addEventListener('touchmove',event=>{
   if(event.cancelable && !event.target.closest('input,.shelf,.scroll,.mask,.guess')) event.preventDefault();
 },{passive:false});
 
-export function mount(controllers,bundle,invitation) {
-  let t,view,timer,leaving=false;
-  let activeGame,phoneSetup,loadingRace,pending;
+export function mount(controllers,bundle,invitation,lazy={}) {
+  let t,view,leaving=false;
+  let activeGame,phoneSetup,pending;
+  const loading=new Set();
   function receive(v) {
     pending=v;
-    if(v.game!=='race' || controllers.race)return render(v);
-    if(loadingRace)return;
+    const {game}=v;
+    if(!game || controllers[game])return render(v);
+    if(loading.has(game))return;
+    loading.add(game);
     screen.inert=true;
-    loadingRace=import('./fjord-run/portal.js').then(module=>{
-      controllers.race=module;
-      if(pending?.game==='race')render(pending);
+    lazy[game]().then(module=>{
+      controllers[game]=module;
+      if(pending?.game===game)render(pending);
     }).catch(error=>{
-      console.error('Race unavailable',error);
-      document.querySelector('#retry').hidden=false;
-    });
+      console.error('Game unavailable',game,error);
+      if(pending?.game===game){
+        screen.inert=false;
+        const retry=document.querySelector('#retry')??document.createElement('button');
+        retry.textContent=t('retry');
+        retry.onclick=()=>location.reload();
+        retry.hidden=false;
+        screen.replaceChildren(retry);
+      }
+    }).finally(()=>loading.delete(game));
   }
   const nav=phone?null:navigation(screen);
   function confirmRemoval(room) {
@@ -89,12 +99,13 @@ export function mount(controllers,bundle,invitation) {
     }
   }
   language(stored?.locale ?? (phone?'en':preferred));
-  function message(key) {
-    clearTimeout(timer);
-    notice.textContent=key?t(key):'';
-    timer=setTimeout(()=>notice.textContent='',key==='linkedTV'?2000:3000);
+  const notify=feedback(notice);
+  const message=key=>notify(key?t(key):'',key==='linkedTV'?2000:3000);
+  function action(type,values={}) {
+    const send=()=>transport.send({type,rev:view.rev,...values});
+    if(phone&&type==='leave')return confirmOnPhone(screen,t('confirmLeave'),t('cancel'),t('leave'),send);
+    send();
   }
-  function action(type,values={}) { transport.send({type,rev:view.rev,...values}); }
   const transport=session({phone,locale:preferred,onView:receive,onEvent(data) {
     if(['voiceState','ice','answer'].includes(data.type)) return audio.event(data);
     if(data.type==='unavailable') language(data.locale);
@@ -140,7 +151,7 @@ export function mount(controllers,bundle,invitation) {
   const phoneUI=phone?controller(shared):null;
   const tvs=phone?null:televisions({...shared,nav,confirmRemoval,t:(...args)=>t(...args)});
   const players=phone?null:matchPlayers({...shared,nav,t:(...args)=>t(...args),markSpeakers:()=>audio.markSpeakers()});
-  const tv=phone?null:display({...shared,speaker,nav,invitation,markSpeakers:()=>audio.markSpeakers(),joinOther() {
+  const tv=phone?null:display({...shared,speaker,nav,invitation,joinOther() {
     leaving=true;
     action('end');
   }});
@@ -149,6 +160,10 @@ export function mount(controllers,bundle,invitation) {
       activeGame?.destroy();
       screen.innerHTML=`${phone?'':`<header class="matchbar"><nav></nav>${button('requestExit','×','danger')}</header>`}
         <div class="playfield"></div><section class="center decision" hidden></section>`;
+      screen.querySelector('.playfield').addEventListener('click',event=>{
+        const target=event.target.closest('.gp-results button[data-act]');
+        if(target&&!target.disabled)action(target.dataset.act);
+      });
       activeGame=controllers[v.game].mount({screen:screen.querySelector('.playfield'),t,button,avatar,action,phone,
         effectsEnabled:()=>speaker?.getAttribute('aria-pressed')==='true' && !audio.speaking(),
         resync:()=>action('sync'),
@@ -166,7 +181,6 @@ export function mount(controllers,bundle,invitation) {
       exit.parentElement.querySelector('nav').innerHTML=tvControls(v,t)+playerControls(v,t);
       exit.hidden=!v.host || scores || v.phase==='finale';
       exit.onclick=()=>action('requestExit');
-      exit.parentElement.hidden=scores && v.rooms.length===1 && !v.playerControls;
       exit.parentElement.inert=!decision.hidden;
     }
     screen.querySelector('.playfield').hidden=!decision.hidden;
@@ -187,8 +201,8 @@ export function mount(controllers,bundle,invitation) {
     if(!decision.childElementCount) {
       decision.setAttribute('role','dialog');
       decision.setAttribute('aria-modal','true');
-      decision.innerHTML=`<h2 class="eyebrow">${t('paused')}</h2>${!v.host?`<h1 tabindex="0">${t('watch')}</h1>`:
-        `<h1>${t('confirmExit')}</h1><nav>${button('cancelExit',t('keepPlaying'))}${button('confirmExit',t('exitGame'),'danger')}</nav>`}`;
+      decision.innerHTML=dialog(t('paused'),'<h1 tabindex="0">'+t(v.host?'confirmExit':'watch')+'</h1>',
+        v.host?button('cancelExit',t('keepPlaying'))+button('confirmExit',t('exitGame'),'danger'):'');
       for(const el of decision.querySelectorAll('button')) el.onclick=()=>action(el.dataset.act);
     }
     nav?.show({root:decision,name:'exit',modal:true,depth:v.host?3:0,
@@ -233,6 +247,7 @@ export function mount(controllers,bundle,invitation) {
     if(phone) phoneUI.render(v,t);
     else {
       tv.render(v,previous,t);
+      players(v);
       tvs.update(v,previous);
     }
   }

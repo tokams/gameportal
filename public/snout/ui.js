@@ -1,3 +1,4 @@
+import {resultActions} from '../ui.js';
 export const palette=['#71e8c2','#ffd354','#92c6ff','#ff795f','#c6abff','#ff9ccc','#c4ec68','#83e9fa'];
 export const label=(e,t)=>`<strong class="sc-seat s${e.slot}">${e.slot+1}</strong><span class="sc-name">${e.name}</span>`;
 export const mode=(s,t)=>t(s.mode==='pack'?'snout.packHunt':'snout.freeForAll');
@@ -13,7 +14,7 @@ export function hint(c,t){
   return c.hint?`<strong>${{cold:'▮',warm:'▮▮',hot:'▮▮▮'}[c.hint.heat]} ${t('snout.'+c.hint.heat)}</strong> ${c.hint.room?t('snout.roomHint',{room:room(c.hint.room,t)}):''}`:'';
 }
 export function results(ctx,v){
-  const {screen,t,phone,button,action}=ctx;
+  const {screen,t}=ctx;
   const {complete,winners,rows}=v.end;
   const pack=v.settings.mode==='pack';
   const title=pack?t(complete?'snout.packWin':'snout.packLoss'):!winners.length?t('snout.noFinds'):
@@ -26,7 +27,6 @@ export function results(ctx,v){
     <div>${order.map(({i,finish,count,missing})=>`<div class="sc-result ${winners.includes(i)?'winner':''}">
       ${label(v.grid[i],t)}<span>${t('snout.dog'+v.grid[i].dog)}</span>
       <b>${count}/${v.settings.finds}</b><span>${finish?clock(finish):missing.map(picture).join('')}</span></div>`).join('')}</div>
-    ${v.host?`<nav>${button('start',t('snout.replay'),'primary',!v.canStart)}${button('lobby',t('snout.lobby'))}</nav>`:''}
+    ${resultActions(v,t,{label:t('snout.replay')})}
   </section>`;
-  if(!phone)for(const el of screen.querySelectorAll('button'))el.onclick=()=>action(el.dataset.act);
 }

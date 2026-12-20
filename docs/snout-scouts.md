@@ -11,6 +11,8 @@ Push the left stick up or down to move forward or backward. Push farther to run.
 - Choose one, two or three targets and no timer or two, three or five minutes. Lists end with a covered object. Longer lists add a raised object and then an initial floor search. Replay keeps the group and deals anew.
 - On loopback only, focus the phone page and use WASD, arrows, Space, E, Q, B and hold R.
 
+The shared player menu distinguishes active dogs from spectators when warning about an interrupted match. Removing an active dog returns the room to setup. A spectator can leave without interrupting the hunt.
+
 ## Art and performance
 
 The source proposal stays outside the release. To rebake, run `node tools/snout.mjs <proposal-folder> <Kaziu-glb> <Dobi-glb> <Fredziu-glb>` with the three source files in photo order. Then run `node tools/snout-icons.mjs`. Keep the generated files under public/snout. The shelf uses a 536 × 288 crop of the supplied cover. The Sunpatch JSON and body-local colliders live under games/snout-scouts/houses/sunpatch. Changes to the layout require a matching model and revision.

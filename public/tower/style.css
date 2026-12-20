@@ -1,7 +1,3 @@
-@font-face {font-family:Titan;src:url('/titanone.ttf');font-display:swap}
-@font-face {font-family:Nunito;src:url('/nunito.ttf');font-weight:200 1000;font-display:swap}
-
-/* Keep the native buttons aligned with the painter's logical 480 × 270 grid. */
 .building,.display:has(.tower-tv),main:has(.tower-phone) {
   background:#080e33 url('/tower/night-valley.png') center/cover;
 }
@@ -16,13 +12,8 @@
   z-index:1;inset:2.8% 2.5% auto auto;height:auto;
   font:900 2.3cqh Nunito;flex-direction:column;align-items:end;gap:1.7cqh;
 }
-.building #language,.building .top nav button,
-.display:has(.tower-tv) .matchbar button {
-  height:6.3cqh;min-height:0;min-width:6.3cqh;gap:.3em;
-  border:.28cqh solid #414e82;border-radius:.85cqh;background:#0b1337f2;
-}
+.building #language,.building .top nav button {height:6.3cqh;min-height:0;min-width:6.3cqh;gap:.3em}
 .building #language button {width:7.3cqh;font-size:2.6cqh}
-.building #language [aria-pressed=true] {background:none;color:#60ffd3}
 .building .top nav {gap:1cqh}
 .building .top nav button {padding:0 .48em;width:auto}
 .building .top nav button svg {width:3.7cqh;height:3.7cqh}
@@ -55,11 +46,22 @@ main.display:has(.tower-tv) .playfield,main:has(.tower-phone) .playfield {
   padding:0;
 }
 :is(.tower-phone,.tower-tv,.tower-lobby) canvas {display:block;width:100%;height:100%}
-:is(.tower-phone,.tower-tv,.tower-lobby) button {
-  position:absolute;min-height:0;border:none;padding:0;border-radius:1cqh;
-  background:transparent;touch-action:none;
-}
-:is(.tower-tv,.tower-lobby) button:hover:enabled {background:#cdfbff18}
+.tower-controls {font:900 3cqh/1.2 var(--body)}
+.tower-controls>.gp-back,.tower-controls>.primary,.tower-options,.tower-tv .gp-results {position:absolute;min-height:0}
+.tower-controls>.gp-back {left:2%;top:4.4%;padding:.38em .85em;font-size:.8em}
+.tower-controls>.primary {left:4.4%;width:40.4%;top:82.6%;height:10%;font:400 1.28em var(--title);padding:0}
+.tower-options {inset:38% 55.2% 20% 4.4%;border-radius:.64em;padding:.38em 1em;text-align:left;color:var(--lavender)}
+.tower-fields .gp-segments {position:absolute;bottom:118%;left:0;right:0}
+.tower-fields .gp-segments button {font:400 1.02em var(--title);padding:.46em 0}
+.tower-members,.tower-members>div {display:flex;align-items:center}
+.tower-members {height:2.1em;gap:.6em;border-bottom:1px solid var(--line)}
+.tower-members>div {flex:1}
+.tower-members .portrait {width:1.55em;margin-right:-.48em}
+.tower-members .away {opacity:.45}
+.tower-options .gp-step {padding:.4em 0}
+.tower-options small {display:block;color:var(--gold);margin-top:.4em}
+.tower-tv .gp-results {right:3%;bottom:6%;font-size:2.8cqh}
+.tower-phone button {position:absolute;min-height:0;border:none;padding:0;border-radius:1cqh;background:transparent;box-shadow:none;touch-action:none}
 .tower-phone button {top:50%;left:8%;width:84%;height:28%;border-radius:12%}
 .tower-phone button:disabled {pointer-events:none}
 .tower-phone button:focus-visible {outline:3px solid #60ffd3;outline-offset:3px}
