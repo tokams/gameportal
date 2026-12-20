@@ -1,3 +1,4 @@
+import {gait} from './gait.js';
 import * as T from './three.module.min.js';
 
 async function load(id){
@@ -64,7 +65,7 @@ function model(data){
     g.boundingSphere=new T.Sphere(new T.Vector3(0,.3,0),.56);
     return g;
   }
-  return {...data,clips:data.clips.map(c=>T.AnimationClip.parse(c)),near:body('near'),far:body('far'),
+  return {...data,near:body('near'),far:body('far'),
     nose:facets(data.parts.find(p=>p.name==='Muzzle').near)};
 }
 function actor(data,entry,color){
@@ -76,8 +77,7 @@ function actor(data,entry,color){
     bones.get(p.parent).add(part);
     bones.set(p.name,part);
   }
-  const mixer=new T.AnimationMixer(rig);
-  const actions=Object.fromEntries(data.clips.map(clip=>[clip.name,mixer.clipAction(clip)]));
+  const animate=gait(bones);
   const transforms=data.parts.map(p=>bones.get(p.name).matrixWorld);
   const material=new T.ShaderMaterial({
     vertexColors:true,transparent:true,uniforms:{pose:{value:transforms},fade:{value:1}},
@@ -112,16 +112,10 @@ function actor(data,entry,color){
   const shadow=new T.Mesh(new T.CircleGeometry(.22,8),
     new T.MeshBasicMaterial({color:0x30153e,transparent:true,opacity:.25,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.009;mesh.add(shadow);
-  let clip;
   return {mesh,data,update(pose,dog,delta,tick){
-    const [x,y,z,yaw,,speed]=pose;
+    const [x,y,z,yaw]=pose;
     mesh.position.set(x,y-.28,z);mesh.rotation.y=-yaw;
-    const key=dog.air?'Jump':dog.card.sniff-tick>102?'Sniff':speed>.12?'Trot':'Idle';
-    if(key!==clip){
-      actions[clip]?.fadeOut(.09);
-      actions[key].reset().fadeIn(.09).play();clip=key;
-    }
-    mixer.update(delta*(key==='Trot'?Math.max(.4,speed/2.6):1));
+    this.bob=animate(pose,dog,delta,tick);
     rig.updateMatrixWorld();
     shadow.visible=!dog.air;
   }};
@@ -240,7 +234,7 @@ export async function scene(canvas,view,palette,failed){
       const twitch=!quiet.matches&&frame.dogs[index].card.hint?Math.sin(at*.023)*.018:0;
       const scale=3.65;
       muzzle.scale.set(scale/camera.aspect,scale*(1+Math.min(0,pitch)*.33),scale);
-      muzzle.position.y=-.94+twitch+Math.min(0,pitch)*.065;
+      muzzle.position.y=-.94+twitch+(quiet.matches?0:actors[index].bob)+Math.min(0,pitch)*.065;
       renderer.render(near,noseCamera);
     }
   }

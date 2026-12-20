@@ -12,6 +12,40 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const roomAt=p=>home.rooms.find(r=>p.x>=r.x&&p.x<r.x+r.w&&p.z>=r.z&&p.z<r.z+r.d)?.id;
 const flags=R.QueryFilterFlags.EXCLUDE_SENSORS|R.QueryFilterFlags.EXCLUDE_KINEMATIC;
 const flicks={'dining-4':[2.6,0],'hall-4':[2.3,-.85],'lounge-4':[0,-2.6],'bedroom-4':[0,-2.6]};
+// Pitch is shared by the rendered view and authoritative interaction cone.
+// Score only things ahead. Furniture competes by its nearest edge, not its centre.
+function elevation(d,toys,props){
+  const p=d.body.translation(),sx=Math.sin(d.yaw),cz=Math.cos(d.yaw);
+  let pitch=-.09+clamp(d.vy*.043,.16),best=0;
+  function consider(x,y,z,priority){
+    const dx=x-p.x,dz=z-p.z,forward=dx*sx-dz*cz;
+    if(forward<=0||forward>1.75)return;
+    const side=Math.abs(dx*cz+dz*sx);
+    if(side>.1+forward*.48)return;
+    const score=priority*(1.85-forward)/(1+side*6);
+    if(score<=best)return;
+    best=score;
+    pitch=clamp(Math.atan2(y-p.y-.12,Math.hypot(dx,dz)),1.15);
+  }
+  for(const f of home.furniture){
+    const rise=f.h-p.y+.28;
+    if(rise<.09||rise>.62)continue;
+    const x=Math.max(f.x,Math.min(f.x+f.w,p.x)),z=Math.max(f.z,Math.min(f.z+f.d,p.z));
+    consider(x,f.h+.12,z,.65);
+  }
+  const target=d.queue[d.count]?.slotId;
+  for(const s of home.slots){
+    if(!toys.has(s.id)||Math.abs(s.y-p.y+.28)>.68)continue;
+    consider(s.x,s.y+.08,s.z,s.id===target?4:1);
+  }
+  for(const prop of props){
+    if(prop.removed)continue;
+    const {x,y,z}=prop.body.translation();
+    consider(x,y,z,prop.slot===target&&target?5:1.1);
+  }
+  return pitch;
+}
+
 const round=n=>Math.round(n*1000)/1000;
 const xyz=p=>[round(p.x),round(p.y),round(p.z)];
 const slotById=new Map(home.slots.map(s=>[s.id,s]));
@@ -87,14 +121,14 @@ export class Hunt {
       ctrl.setNormalNudgeFactor(.001);
       ctrl.setApplyImpulsesToDynamicBodies(true);
       ctrl.setCharacterMass(1);
-      return {body,collider,ctrl,yaw,pitch:0,vy:0,index:i,queue:row.slice(-settings.finds),
+      return {body,collider,ctrl,yaw,pitch:-.09,vy:0,drive:0,turn:0,index:i,queue:row.slice(-settings.finds),
         count:0,since:0,sniff:0,bark:0,snap:0,ground:0,jump:-1,safe:vec(x,.28,z),speed:0};
     });
     world.step();
   }
   event(d,key){this.events.push({id:++this.serial,dog:d.index,key,tick:this.tick});}
   reset(){
-    for(const d of this.dogs){d.input=undefined;d.jump=-1;d.recover=undefined;}
+    for(const d of this.dogs){d.drive=d.turn=0;d.input=undefined;d.jump=-1;d.recover=undefined;}
   }
   recover(d){
     const candidates=[d.safe,...home.spawns.map(s=>vec(s.x,.28,s.z))];
@@ -102,7 +136,7 @@ export class Hunt {
       R.QueryFilterFlags.EXCLUDE_SENSORS,undefined,d.collider));
     if(!p)return;
     d.body.setTranslation(p,true);
-    d.vy=0;d.input=undefined;d.jump=-1;d.recover=undefined;d.snap++;
+    d.vy=0;d.drive=d.turn=0;d.input=undefined;d.jump=-1;d.recover=undefined;d.snap++;
     this.event(d,'recover');
   }
   move(d,actions){
@@ -117,18 +151,14 @@ export class Hunt {
     }
     if(d.input&&this.tick-d.input.at>=21){d.input=undefined;d.recover=undefined;}
     if(d.recover!==undefined&&this.tick-d.recover>=60&&d.input)this.recover(d);
-    const input=d.input;
-    let x=0,z=0;
-    if(input){
-      const delta=input.yaw-d.yaw;
-      d.yaw+=clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),.24);
-      d.yaw=Math.atan2(Math.sin(d.yaw),Math.cos(d.yaw));
-      d.pitch+=clamp(input.pitch-d.pitch,.18);
-      const len=Math.hypot(input.x,input.z);
-      const speed=len<.12?0:3.4/Math.max(len,1);
-      x=speed*(Math.cos(d.yaw)*input.x-Math.sin(d.yaw)*input.z);
-      z=speed*(Math.sin(d.yaw)*input.x+Math.cos(d.yaw)*input.z);
-    }
+    // Acceleration and release use the same 60 Hz clock on every controller.
+    const drive=d.input?.drive??0,turn=d.input?.turn??0;
+    d.drive+=clamp(drive-d.drive,1/7);
+    d.turn+=clamp(turn-d.turn,1/5);
+    const yaw=d.yaw+d.turn*2.9/60;
+    d.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    const speed=d.drive*3.4;
+    const x=speed*Math.sin(d.yaw),z=-speed*Math.cos(d.yaw);
     if(d.jump>=this.tick&&this.tick-d.ground<=5){
       d.vy=4.2;d.jump=-1;d.ground=-100;
     }
@@ -253,7 +283,10 @@ export class Hunt {
     for(const o of this.props)if(!o.removed&&o.flick===this.tick)this.flick(o);
     for(const d of this.dogs)this.move(d,inputs[d.index]??[]);
     this.world.step();
-    for(const d of this.dogs)this.interact(d,inputs[d.index]??[]);
+    for(const d of this.dogs){
+      d.pitch+=clamp((elevation(d,this.toys,this.props)-d.pitch)*.16,.043);
+      this.interact(d,inputs[d.index]??[]);
+    }
     if(this.tick%15===0)for(const o of this.props)if(!o.removed)this.checkProp(o);
     const {mode,seconds,finds}=this.settings;
     this.end=result(mode,this.dogs.map(d=>d.count),finds,seconds>0&&this.tick>=seconds*60);
@@ -262,7 +295,7 @@ export class Hunt {
   }
   frame(){
     const dogs=this.dogs.map(d=>({
-      pose:[...xyz(d.body.translation()),round(d.yaw),round(d.pitch),round(d.speed)],snap:d.snap,air:d.ground<this.tick,
+      pose:[...xyz(d.body.translation()),round(d.yaw),round(d.pitch),round(d.speed),round(d.vy)],snap:d.snap,air:d.ground<this.tick,
       card:{item:d.queue[d.count]?.itemId,count:d.count,grab:this.eligible(d),sniff:d.sniff,bark:d.bark,
         hint:d.sniff-this.tick>108?d.hint:undefined,mark:d.bark-this.tick>60?d.mark:undefined}
     }));

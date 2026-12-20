@@ -90,7 +90,7 @@ test('eight-player worker gates every display, preserves private lists, stops on
   assert.equal(m.publicView(200).phase,'loading');
   m.displayAction(4,loaded);m.advance(300);m.advance(3300);
   assert.equal(m.publicView(3300).phase,'hunt');
-  const input={op:'input',x:0,z:-1,yaw:0,pitch:0,live:true,seq:2};
+  const input={op:'input',turn:0,drive:1,live:true,seq:2};
   m.handleAction(members[0].id,input,3301);
   m.handleAction(members[0].id,{...input,seq:1},3302);
   assert.equal(m.playerView(members[0].id,3303).seq,2);

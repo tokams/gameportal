@@ -7,8 +7,7 @@ import type {ScoutLobby} from './lobby.ts';
 
 const seq=z.int().positive(),axis=z.number().min(-1).max(1);
 const control=z.union([
-  z.strictObject({op:z.literal('input'),seq,x:axis,z:axis,yaw:z.number().min(-Math.PI).max(Math.PI),
-    pitch:z.number().min(-Math.PI/3).max(65*Math.PI/180),live:z.boolean()}),
+  z.strictObject({op:z.literal('input'),seq,turn:axis,drive:axis,live:z.boolean()}),
   z.strictObject({op:z.literal('press'),seq,key:z.enum(['jump','sniff','bark','nudge','recover','cancel'])}),
   z.strictObject({op:z.literal('press'),seq,key:z.literal('grab'),targetRev:z.int().min(0).max(2)})
 ]);
@@ -155,7 +154,7 @@ export class ScoutMatch implements Match {
   }
   playerView(id:string,now:number){
     const index=this.grid.findIndex(e=>e.id===id),dog=this.frame?.dogs[index];
-    return {...this.state(now),card:dog?.card,angles:dog?.pose.slice(3,5),seq:this.sequences[index],
+    return {...this.state(now),card:dog?.card,seq:this.sequences[index],
       ...(this.finished&&{grid:this.grid})};
   }
   pause(){this.commands=[];this.reset=true;}

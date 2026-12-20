@@ -31,13 +31,16 @@ const routes = {
   'bedroom-4': [[13.15,11.14],[14.43,11.14]]
 };
 const settings={mode:'pack',seconds:180,finds:3};
-function input(h,x=0,z=0,yaw=0,pitch=0){
-  return {op:'input',x,z,yaw,pitch,live:true,at:h.tick+1};
+function input(h,drive=0,turn=0){
+  return {op:'input',drive,turn,live:true,at:h.tick+1};
 }
 function aim(h,d,item){
-  const p=d.body.translation(),x=item.x-p.x,z=item.z-p.z;
-  const yaw=Math.atan2(x,-z),pitch=Math.atan2(item.y-p.y-.12,Math.hypot(x,z));
-  for(let i=0;i<15;i++)h.step([[input(h,0,0,yaw,pitch)]]);
+  const p=d.body.translation(),yaw=Math.atan2(item.x-p.x,p.z-item.z);
+  for(let i=0;i<120;i++){
+    const diff=yaw-d.yaw;
+    const turn=Math.max(-1,Math.min(1,Math.atan2(Math.sin(diff),Math.cos(diff))*5));
+    h.step([[input(h,0,turn)]]);
+  }
 }
 function place(d,[x,z],y=0){d.body.setTranslation({x,y:y+.28,z},true);}
 function target(h,slot){return {itemId:h.bindings[slot],slotId:slot};}
@@ -54,9 +57,10 @@ for(const s of home.slots)test('Reach and collect '+s.id+' with a real shuffled 
   for(const [x,z] of steps){
     const p=d.body.translation(),dx=(x-p.x)/1.36,dz=(z-p.z)/1.36;
     assert.ok(Math.hypot(dx,dz)<=1);
+    aim(h,d,{x,z});
     for(let i=0;i<45;i++){
-      const moving=i>=3&&i<27;
-      h.step([[input(h,moving?dx:0,moving?dz:0),...(!i?[{key:'jump'}]:[])]]);
+      const drive=i>=3&&i<27?Math.hypot(dx,dz):0;
+      h.step([[input(h,drive),...(!i?[{key:'jump'}]:[])]]);
     }
     const q=d.body.translation();
     assert.ok(Math.hypot(x-q.x,z-q.z)<.04,JSON.stringify(q));
@@ -116,7 +120,7 @@ test('a table blocks grabs, held motion expires, recovery is deliberate and cann
   h.step([[{key:'jump'}]]);run(h,12);
   assert.ok(d.body.translation().y<.43);
   place(d,[8,9]);run(h,10);
-  h.step([[input(h,0,-1)]]);
+  h.step([[input(h,1)]]);
   run(h,30);
   assert.ok(d.speed<.001);
   h.step([[{key:'recover'},input(h)]]);run(h,62);
@@ -134,4 +138,41 @@ test('all effort tiers deal without replacement, and a wall never gives a hot sc
     for(const q of queues)assert.equal(new Set(q.map(e=>e.room)).size,3);
   }
   assert.notEqual(scent({x:6.1,y:.28,z:.5},{x:5.8,y:0,z:.5,room:'kitchen'}),'hot');
+});
+
+test('analog drive, independent turning, braking and auto pitch follow real motion',t=>{
+  const h=new Hunt(settings,1,1),[d]=h.dogs;
+  t.after(()=>h.dispose());
+  const at=d.body.translation();
+  for(let i=0;i<10;i++)h.step([[input(h,0,1)]]);
+  assert.ok(d.yaw>.3&&d.yaw<.5);
+  assert.ok(Math.abs(d.body.translation().x-at.x)<.002);
+  for(let i=0;i<8;i++)h.step([[input(h,.3,0)]]);
+  assert.ok(d.speed>.9&&d.speed<1.1);
+  const yaw=d.yaw;
+  for(let i=0;i<10;i++)h.step([[input(h,1,-.5)]]);
+  assert.ok(d.speed>3&&d.yaw<yaw);
+  h.step([[input(h)]]);
+  assert.ok(d.speed>1&&d.speed<3.4);
+  run(h,9);
+  const p=d.body.translation();
+  for(let i=0;i<10;i++)h.step([[input(h,-.5)]]);
+  assert.ok(d.body.translation().z>p.z);
+  run(h,40);
+  place(d,[.68,2.9]);aim(h,d,{x:.68,z:1.67});
+  assert.ok(d.pitch>0);
+  place(d,routes['kitchen-1'][0]);
+  aim(h,d,h.toys.get('kitchen-1').translation());
+  assert.ok(d.pitch<-.25);
+});
+
+test('paws plant at ground speed in walk and run, then lift for the return',async()=>{
+  const {paw}=await import('../public/snout/gait.js');
+  for(const [stride,duty] of [[.475,.55],[.785,.34]]){
+    const [a]=paw(.1,stride,duty,.05),[b,y]=paw(.2,stride,duty,.05);
+    assert.ok(Math.abs(b-a-stride*.1)<1e-6);
+    assert.equal(y,0);
+    assert.ok(paw((1+duty)/2,stride,duty,.05)[1]>.04);
+    assert.deepEqual(paw(-.25,stride,duty,.05),paw(.75,stride,duty,.05));
+  }
 });

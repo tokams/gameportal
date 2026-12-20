@@ -3,11 +3,11 @@ import {label,card,hint} from './ui.js';
 export function phoneGame({screen,t,send}){
   const abort=new AbortController(),options={signal:abort.signal};
   const qa=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  let received=0,current,seq=0,x=0,z=0,yaw=0,pitch=0,enabled=false,stick,look,recover=false,last=0,dirty=false;
+  let received=0,current,seq=0,turn=0,drive=0,enabled=false,stick,recover=false,last=0,dirty=false;
   const keys=new Set(),captures=new Map();
   const el=s=>screen.querySelector(s);
   const input=live=>{
-    send({op:'input',seq:++seq,x,z,yaw,pitch,live});
+    send({op:'input',seq:++seq,turn,drive,live});
     last=performance.now();dirty=false;
   };
   function press(key){
@@ -16,7 +16,7 @@ export function phoneGame({screen,t,send}){
     send({op:'press',key,seq:++seq,...(key==='grab'&&{targetRev:current.card.count})});
   }
   function clear(notify=true){
-    x=z=0;stick=look=undefined;keys.clear();recover=false;
+    drive=turn=0;stick=undefined;keys.clear();recover=false;
     for(const [id,node] of captures)if(node.hasPointerCapture(id))node.releasePointerCapture(id);
     captures.clear();
     const knob=el('.sc-stick i');
@@ -24,9 +24,10 @@ export function phoneGame({screen,t,send}){
     if(notify&&enabled)input(false);
     dirty=false;
   }
-  function rotate(dx,dy){
-    yaw=Math.atan2(Math.sin(yaw+dx),Math.cos(yaw+dx));
-    pitch=Math.min(65*Math.PI/180,Math.max(-Math.PI/3,pitch+dy));
+  function steer(x,y){
+    const axis=n=>Math.sign(n)*Math.max(0,Math.min(1,(Math.abs(n)-.085)/.915));
+    turn=axis(x)*el('input[type=range]').valueAsNumber;
+    drive=axis(-y);
     dirty=true;
   }
   const interval=setInterval(()=>{
@@ -36,10 +37,10 @@ export function phoneGame({screen,t,send}){
     if(el('#sc-bark'))el('#sc-bark').disabled=current.card.bark>now;
     if(keys.size){
       const held=key=>Number(keys.has(key));
-      x=held('d')-held('a');z=held('s')-held('w');
-      rotate((held('arrowright')-held('arrowleft'))*.09,(held('arrowup')-held('arrowdown'))*.07);
+      steer(held('d')+held('arrowright')-held('a')-held('arrowleft'),
+        held('s')+held('arrowdown')-held('w')-held('arrowup'));
     }
-    if(dirty||((stick!==undefined||look||recover||keys.size)&&performance.now()-last>=120))input(true);
+    if(dirty||((stick!==undefined||recover||keys.size)&&performance.now()-last>=120))input(true);
   },45);
   function bind(target,down,move,up){
     target.onpointerdown=e=>{
@@ -50,12 +51,12 @@ export function phoneGame({screen,t,send}){
       down(e);
     };
     target.onpointermove=e=>{if(captures.get(e.pointerId)===target)move?.(e);};
-    target.onpointerup=e=>{
-      if(!captures.delete(e.pointerId))return;
+    function release(e){
+      if(captures.get(e.pointerId)!==target)return;
+      captures.delete(e.pointerId);
       up?.();
-    };
-    target.onlostpointercapture=e=>{if(captures.has(e.pointerId))clear();};
-    target.onpointercancel=()=>clear();
+    }
+    target.onpointerup=target.onlostpointercapture=target.onpointercancel=release;
   }
   function beginRecovery(){recover=true;input(true);press('recover');}
   function endRecovery(){recover=false;press('cancel');}
@@ -66,36 +67,30 @@ export function phoneGame({screen,t,send}){
         ${v.settings.mode==='pack'?`<button id="sc-bark">${t('snout.bark')}</button>`:''}
         <button id="sc-options" aria-label="${t('snout.settings')}">⚙</button></header>
       <div class="sc-pads">
-        <div class="sc-stick" aria-label="${t('snout.movePad')}"><div><i>✤</i></div><small>${t('snout.move')}</small></div>
-        <div class="sc-look" aria-label="${t('snout.lookPad')}"><strong>✥</strong><small>${t('snout.look')}</small></div>
+        <div class="sc-stick" aria-label="${t('snout.movePad')}"><div><i>✤</i><span aria-hidden="true">▲</span><span aria-hidden="true">▼</span></div><small>${t('snout.move')}</small></div>
         <div class="sc-buttons"><button id="sc-jump">${t('snout.jump')}</button>
           <button id="sc-sniff">${t('snout.sniff')}</button><button id="sc-use"></button></div>
       </div>
       <footer><small class="sc-rotate">${t('snout.rotate')}</small><strong class="sc-hint"></strong></footer>
       <div class="sc-wait"></div>
       <div class="sc-preferences" hidden>
-        <label>${t('snout.sensitivity')} <input type="range" min="0.4" max="2.4" step="0.1" value="1"></label>
-        <label><input type="checkbox"> ${t('snout.invertY')}</label>
+        <label>${t('snout.sensitivity')} <input type="range" min="0.4" max="1" step="0.1" value="1"></label>
         <button id="sc-recover">${t('snout.holdRecover')}</button>
         <button class="primary">${t('back')}</button>
       </div></section>`;
-    const pad=el('.sc-stick'),area=el('.sc-look');
+    const pad=el('.sc-stick');
     function move(e){
       const r=pad.firstElementChild.getBoundingClientRect();
       const dx=e.clientX-r.x-r.width/2,dz=e.clientY-r.y-r.height/2;
       const radius=r.width*.36,len=Math.max(radius,Math.hypot(dx,dz));
-      x=dx/len;z=dz/len;
+      const x=dx/len,z=dz/len;
+      steer(x,z);
       el('.sc-stick i').style.transform=`translate(${x*radius}px,${z*radius}px)`;
       dirty=true;
     }
     bind(pad,e=>{stick=e.pointerId;move(e);},move,()=>{
-      stick=undefined;x=z=0;el('.sc-stick i').style.transform='';input(true);
+      stick=undefined;turn=drive=0;el('.sc-stick i').style.transform='';input(true);
     });
-    bind(area,e=>look=[e.clientX,e.clientY],e=>{
-      const factor=Math.PI/area.clientWidth*el('input[type=range]').valueAsNumber;
-      rotate((e.clientX-look[0])*factor,(look[1]-e.clientY)*factor*(el('input[type=checkbox]').checked?-1:1));
-      look=[e.clientX,e.clientY];
-    },()=>{look=undefined;input(true);});
     bind(el('#sc-jump'),()=>press('jump'));
     bind(el('#sc-sniff'),()=>press('sniff'));
     bind(el('#sc-use'),interact);
@@ -115,7 +110,7 @@ export function phoneGame({screen,t,send}){
       window.addEventListener('keyup',e=>{
         const k=e.key.toLowerCase();
         if(k==='r')endRecovery();
-        if(keys.delete(k)){x=z=0;dirty=true;}
+        if(keys.delete(k))steer(0,0);
       },options);
     }
   }
@@ -133,11 +128,6 @@ export function phoneGame({screen,t,send}){
       seq=Math.max(seq,v.seq??0);
       received=performance.now();
       current=v;
-      if(!enabled&&v.angles){
-        [yaw,pitch]=v.angles;
-        rotate(0,0);
-        dirty=false;
-      }
       if(v.phase!=='hunt')clear(false);
       enabled=v.phase==='hunt';
       el('.sc-wait').hidden=enabled;

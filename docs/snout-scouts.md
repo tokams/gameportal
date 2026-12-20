@@ -4,7 +4,7 @@ Choose the game from the shelf. Each of 2–8 players joins through the TV they 
 
 ## Hunt
 
-Move with the left pad and drag the middle pad to look. Look down for floor toys and up to plan a jump. A short step up can be essential. In the kitchen, jump onto the stool and then the counter. Aim at a cover and nudge it aside. Grab appears only when your current item is exposed, close enough and in view. Sniff gives a temperature every three seconds, plus a room clue after 25 seconds on one toy. In Pack hunt, bark to call teammates. Controller settings include sensitivity, inverted look and a one-second hold to get unstuck.
+Push the left stick up or down to move forward or backward. Push farther to run. Turn with the same stick, including while standing still. The camera follows the dog and tilts gently toward low toys, jumps and reachable surfaces. Use your right thumb for Jump, Nudge or Grab, and Sniff. A short step up can be essential. In the kitchen, jump onto the stool and then the counter. Aim at a cover and nudge it aside. Grab appears only when your current item is exposed, close enough and in view. Sniff gives a temperature every three seconds, plus a room clue after 25 seconds on one toy. In Pack hunt, bark to call teammates. Controller settings include turn speed and a one-second hold to get unstuck.
 
 - Pack hunt defaults to three minutes. Everyone finishes their own list. A finished dog can still help reveal items. Results group missing items by player.
 - Free-for-all defaults to untimed. Finish first or lead on finds at timeout. Same-tick finishes and equal leading scores share the win. Zero finds awards no winner.
@@ -22,6 +22,8 @@ The source proposal stays outside the release. To rebake, run `node tools/snout.
 | Fredziu | 11,170 | 864 | 348 |
 
 A stock Race kart has 885 triangles. The static house uses 1,132 triangles across six room batches. A pixel atlas stores floor patterns, wall art, furniture relief and lighting. The renderer switches dog detail at 2.6 m for three or four local cameras and 3.5 m otherwise. It limits vertical field of view to 50° and horizontal field of view to 76°. The shared buffer starts at 768 pixels wide and steps down to 640 then 480 under sustained load. The HUD remains at display resolution.
+
+The server smooths drive and turn at 60 Hz. It computes camera pitch from the house and current props before testing grabs and nudges. The TV animates the rig once per dog from interpolated travel. Alternating stance and swing, jumps, the landing compression and nose motion are visual only. Reduced motion disables the nose offset.
 
 ## Checks
 

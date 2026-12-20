@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Snout Scouts now uses one analog stick, automatic pitch and procedural dog movement tied to travel.
+
 - The relay runs precompiled server modules with V8 memory savings and keeps one copy of the Race island per simulation.
 
 - Large public assets stream from the image in 32 KiB chunks to leave room for simulation startup during concurrent joins.
