@@ -68,7 +68,7 @@ test('a healthy build serves the catalog and identifies its revision', async t =
   assert.match(html, /src="\/app\.js"/);
   await get('/join', 200, 'text/html');
   const catalog = await (await get('/catalog.json',200,'application/json')).json();
-  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.race[lang].title && catalog.tower[lang].title && catalog.shared[lang].join);
+  for (const lang of ['en','pl']) assert.ok(catalog.draw[lang].title && catalog.reactor[lang].title && catalog.rush[lang].title && catalog.race[lang].title && catalog.tower[lang].title && catalog.snout[lang].title && catalog.shared[lang].join);
   await get('/fjord-run/portal.js',200,'text/javascript');
   await get('/fjord-run/playground',404);
   for (const pack of ['family','adult']) await get('/games/draw-and-guess/server/words/'+pack+'.json',404);
@@ -78,6 +78,11 @@ test('a healthy build serves the catalog and identifies its revision', async t =
     await get('/'+script+'.js',200,'text/javascript');
   for (const path of ['/invitation.gif','/invitation-intro.gif','/orbit-41-loop.orbit','/portal-worker.js','/portal-orbit.js','/invitation.mp4'])
     await get(path,404);
+  await get('/snout/scene.js',200,'text/javascript');
+  await get('/snout/three.module.min.js',200,'text/javascript');
+  await get('/snout/sunpatch.png',200,'image/png');
+  for(const name of ['sunpatch','Kaziu','Dobi','Fredziu'])await get('/snout/'+name+'.gz',200,'application/gzip');
+  await get('/snout/Sunpatch-Colliders.json',404);
   await get('/tower.png',200,'image/png');
   await get('/tower/night-valley.png',200,'image/png');
   await get('/tower/style.css',200,'text/css');
@@ -174,7 +179,7 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
     ws.on('message',raw=>{
       const data=JSON.parse(raw);
       if(data.type==='view')p.view=data;
-      if(data.type==='raceFrame')p.frame=data.frame;
+      if(data.type==='raceFrame'||data.type==='snoutFrame')p.frame=data.frame;
       if(data.type==='notice')p.notice=data.key;
     });
     await once(ws,'open');
@@ -234,6 +239,21 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
   await waitFor(()=>b.notice,'capacity notice');
   assert.equal(b.notice,'race.busy');
   assert.equal(b.view.canStart,true);
+  const hunt=await open({type:'create',locale:'en'});
+  hunt.send({type:'select',game:'snout-scouts',rev:hunt.view.rev});
+  await waitFor(()=>hunt.view.setup,'hunt setup');
+  for(let i=0;i<4;i++){
+    const phone=await open({type:'code',device:randomUUID().replaceAll('-',''),code:hunt.view.code});
+    phone.send({type:'join',rev:phone.view.rev,avatar:i,name:'Scout'+i});
+    await waitFor(()=>phone.view.self,'scout join');
+  }
+  for(const p of peers.filter(p=>p.view.self&&p.view.game==='snout-scouts'))
+    p.send({type:'configure',rev:p.view.rev,input:{op:'ready',value:true}});
+  await waitFor(()=>hunt.view.canStart,'hunt ready');
+  start(hunt);
+  await waitFor(()=>hunt.notice,'race excludes a hunt');
+  assert.equal(hunt.notice,'snout.busy');
+  assert.equal(hunt.view.canStart,true);
   a.send({type:'requestExit',rev:a.view.rev});
   await waitFor(()=>a.view.phase==='confirmExit','confirm');
   a.send({type:'confirmExit',rev:a.view.rev});
@@ -245,4 +265,26 @@ test(origin+' can start an eight-kart race within relay limits and keep a second
     await waitFor(()=>b.view.match || b.notice,'retry');
   }
   await waitFor(()=>b.view.frame,'second room loads');
+  b.send({type:'requestExit',rev:b.view.rev});
+  await waitFor(()=>b.view.phase==='confirmExit','race exit');
+  b.send({type:'confirmExit',rev:b.view.rev});
+  await waitFor(()=>b.view.phase==='lobby','second retirement');
+  for(let i=0;i<20&&!hunt.view.match;i++){
+    await sleep(150);
+    hunt.notice=undefined;
+    start(hunt);
+    await waitFor(()=>hunt.view.match||hunt.notice,'hunt admission');
+  }
+  await waitFor(()=>hunt.view.frame,'hunt loads after race');
+  hunt.send({type:'displayGame',match:hunt.view.match,input:{op:'loaded',revision:1}});
+  await waitFor(()=>hunt.frame?.tick>120,'moving dogs');
+  assert.equal(hunt.frame.dogs.length,4);
+  assert.equal(hunt.frame.props.length,11);
+  b.notice=undefined;
+  const driver=peers.find(p=>p.view.self&&p.view.game==='race'&&p.view.setup.entries[0].id===b.view.setup.entries[0].id);
+  driver.send({type:'configure',rev:driver.view.rev,input:{op:'ready'}});
+  await waitFor(()=>b.view.canStart,'race ready during hunt');
+  start(b);
+  await waitFor(()=>b.notice,'hunt excludes a race');
+  assert.equal(b.notice,'race.busy');
 });

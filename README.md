@@ -4,6 +4,8 @@ Open [Gameportal](https://gameportal.hereme.no/) on the shared screen and choose
 
 Select the portal or the steps for a larger invitation. The spiral loops while the TV loads the invitation, then the droplets swirl into the QR code. If the camera struggles, use **Settings → Show plain QR code**. It works as soon as the invitation arrives, even while the animation loads. Reduced motion and devices unable to run the animation use a plain code automatically. Both views stay open for the next player. Back restores the previous view. Filling the room or starting a game hides both the QR and digits. A newcomer with an existing code can wait for the lobby if there is space.
 
+Choose **[Snout Scouts / Psi trop](docs/snout-scouts.md)** for 2–8 people. Explore Sunpatch House in first person, jump onto furniture and sniff out hidden toys together or compete for the first complete list. Each TV supports four views. Everyone can pick Kaziu, Dobi or Fredziu, including duplicate picks.
+
 Choose **Draw & Guess** for 2–8 people. The default is four turns with family prompts and no letter hints. Settings let the host choose 1–24 turns, hints, category, difficulty and an optional adult pack. The adult pack requires each player to opt in privately. This is self-declaration. A decline restores family play.
 
 Only the artist sees the offered prompt. Choose **Another word** or **Accept word**. Drawing starts after three seconds. Guessers submit with **Guess** or Enter. With hints enabled, the last letter submits automatically. The first correct guess within 90 seconds earns one point for each of the artist and guesser. Spelling and Polish accents matter.

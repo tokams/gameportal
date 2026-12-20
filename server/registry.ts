@@ -1,3 +1,4 @@
+import { scouts } from '../games/snout-scouts/server.ts';
 import { tower } from '../games/tower-drop/server.ts';
 import { rush } from '../games/category-rush/server.ts';
 import { reactor } from '../games/dont-press-it/server.ts';
@@ -13,4 +14,4 @@ export const games:Game[]=[{
     const snapshot=settings.parse(config);
     return new Match(players,snapshot,locale,new Deck(pool(snapshot)));
   }
-},reactor,rush,tower];
+},reactor,rush,tower,scouts];

@@ -1,0 +1,2637 @@
+{
+  "house": "sunpatch",
+  "revision": 1,
+  "unit": "m",
+  "up": "+Y",
+  "east": "+X",
+  "south": "+Z",
+  "convention": "XYZ body positions are world space. Collider centers are body-local offsets. Half extents use XYZ. All initial rotations are identity. Sensors are fixed overlaps only.",
+  "bodies": [
+    {
+      "node": "foundation",
+      "body": "fixed",
+      "position": [
+        8.0,
+        -0.08,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            8.06,
+            0.08,
+            6.06
+          ]
+        }
+      ],
+      "role": "floor"
+    },
+    {
+      "node": "ceiling",
+      "body": "fixed",
+      "position": [
+        8.0,
+        2.76,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            8.0,
+            0.06,
+            6.0
+          ]
+        }
+      ],
+      "role": "ceiling"
+    },
+    {
+      "node": "wall.north",
+      "body": "fixed",
+      "position": [
+        8.0,
+        1.35,
+        0.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            8.06,
+            1.35,
+            0.06
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.south",
+      "body": "fixed",
+      "position": [
+        8.0,
+        1.35,
+        12.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            8.06,
+            1.35,
+            0.06
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.west",
+      "body": "fixed",
+      "position": [
+        0.0,
+        1.35,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            5.94
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.east",
+      "body": "fixed",
+      "position": [
+        16.0,
+        1.35,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            5.94
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.x6",
+      "body": "fixed",
+      "position": [
+        6.0,
+        1.35,
+        1.13
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            1.07
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            1.05,
+            1.87
+          ],
+          "halfExtents": [
+            0.06,
+            0.3,
+            0.8
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            4.87
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            2.2
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            1.05,
+            7.87
+          ],
+          "halfExtents": [
+            0.06,
+            0.3,
+            0.8
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            9.74
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            1.07
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.x10",
+      "body": "fixed",
+      "position": [
+        10.0,
+        1.35,
+        1.13
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            1.07
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            1.05,
+            1.87
+          ],
+          "halfExtents": [
+            0.06,
+            0.3,
+            0.8
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            4.87
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            2.2
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            1.05,
+            7.87
+          ],
+          "halfExtents": [
+            0.06,
+            0.3,
+            0.8
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            9.74
+          ],
+          "halfExtents": [
+            0.06,
+            1.35,
+            1.07
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.z6.0",
+      "body": "fixed",
+      "position": [
+        1.13,
+        1.35,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.07,
+            1.35,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            1.87,
+            1.05,
+            0.0
+          ],
+          "halfExtents": [
+            0.8,
+            0.3,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            3.74,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.07,
+            1.35,
+            0.06
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.z6.1",
+      "body": "fixed",
+      "position": [
+        6.63,
+        1.35,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.57,
+            1.35,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            1.37,
+            1.05,
+            0.0
+          ],
+          "halfExtents": [
+            0.8,
+            0.3,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            2.74,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.57,
+            1.35,
+            0.06
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "wall.z6.2",
+      "body": "fixed",
+      "position": [
+        11.13,
+        1.35,
+        6.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.07,
+            1.35,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            1.87,
+            1.05,
+            0.0
+          ],
+          "halfExtents": [
+            0.8,
+            0.3,
+            0.06
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            3.74,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.07,
+            1.35,
+            0.06
+          ]
+        }
+      ],
+      "role": "wall"
+    },
+    {
+      "node": "furniture.counter",
+      "body": "fixed",
+      "position": [
+        1.14,
+        0.46,
+        0.66
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.0,
+            0.46,
+            0.52
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "counter"
+    },
+    {
+      "node": "furniture.stool",
+      "body": "fixed",
+      "position": [
+        0.68,
+        0.23,
+        1.66
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.43,
+            0.23,
+            0.43
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "stool"
+    },
+    {
+      "node": "furniture.cart",
+      "body": "fixed",
+      "position": [
+        4.89,
+        0.22,
+        0.69
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.93,
+            0.22,
+            0.53
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "cart"
+    },
+    {
+      "node": "furniture.k-chair",
+      "body": "fixed",
+      "position": [
+        0.67,
+        0.395,
+        4.92
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.51,
+            0.045,
+            0.52
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.435,
+            -0.22,
+            -0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.175,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.435,
+            -0.22,
+            0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.175,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.435,
+            -0.22,
+            -0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.175,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.435,
+            -0.22,
+            0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.175,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.46,
+            0.285,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.24,
+            0.52
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "k-chair"
+    },
+    {
+      "node": "furniture.crate",
+      "body": "fixed",
+      "position": [
+        5.37,
+        0.2,
+        5.19
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.43,
+            0.2,
+            0.55
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "crate"
+    },
+    {
+      "node": "furniture.table",
+      "body": "fixed",
+      "position": [
+        6.65,
+        0.735,
+        0.77
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.53,
+            0.045,
+            0.63
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.455,
+            -0.39,
+            -0.555
+          ],
+          "halfExtents": [
+            0.045,
+            0.345,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.455,
+            -0.39,
+            0.555
+          ],
+          "halfExtents": [
+            0.045,
+            0.345,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.455,
+            -0.39,
+            -0.555
+          ],
+          "halfExtents": [
+            0.045,
+            0.345,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.455,
+            -0.39,
+            0.555
+          ],
+          "halfExtents": [
+            0.045,
+            0.345,
+            0.045
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "table"
+    },
+    {
+      "node": "furniture.d-chair",
+      "body": "fixed",
+      "position": [
+        6.64,
+        0.365,
+        1.81
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.44,
+            0.045,
+            0.37
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.365,
+            -0.205,
+            -0.295
+          ],
+          "halfExtents": [
+            0.045,
+            0.16,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.365,
+            -0.205,
+            0.295
+          ],
+          "halfExtents": [
+            0.045,
+            0.16,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.365,
+            -0.205,
+            -0.295
+          ],
+          "halfExtents": [
+            0.045,
+            0.16,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.365,
+            -0.205,
+            0.295
+          ],
+          "halfExtents": [
+            0.045,
+            0.16,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.285,
+            0.32
+          ],
+          "halfExtents": [
+            0.44,
+            0.24,
+            0.05
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "d-chair"
+    },
+    {
+      "node": "furniture.buffet",
+      "body": "fixed",
+      "position": [
+        9.36,
+        0.22,
+        1.13
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.5,
+            0.22,
+            0.99
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "buffet"
+    },
+    {
+      "node": "furniture.stool-d",
+      "body": "fixed",
+      "position": [
+        9.36,
+        0.2,
+        4.94
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.42,
+            0.2,
+            0.42
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "stool-d"
+    },
+    {
+      "node": "furniture.box-d",
+      "body": "fixed",
+      "position": [
+        6.61,
+        0.225,
+        5.29
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.43,
+            0.225,
+            0.44
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "box-d"
+    },
+    {
+      "node": "furniture.desk",
+      "body": "fixed",
+      "position": [
+        14.82,
+        0.715,
+        0.67
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            1.0,
+            0.045,
+            0.52
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.925,
+            -0.38,
+            -0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.335,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.925,
+            -0.38,
+            0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.335,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.925,
+            -0.38,
+            -0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.335,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.925,
+            -0.38,
+            0.445
+          ],
+          "halfExtents": [
+            0.045,
+            0.335,
+            0.045
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "desk"
+    },
+    {
+      "node": "furniture.s-chair",
+      "body": "fixed",
+      "position": [
+        14.41,
+        0.375,
+        1.68
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.42,
+            0.045,
+            0.43
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.345,
+            -0.21,
+            -0.355
+          ],
+          "halfExtents": [
+            0.045,
+            0.165,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.345,
+            -0.21,
+            0.355
+          ],
+          "halfExtents": [
+            0.045,
+            0.165,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.345,
+            -0.21,
+            -0.355
+          ],
+          "halfExtents": [
+            0.045,
+            0.165,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.345,
+            -0.21,
+            0.355
+          ],
+          "halfExtents": [
+            0.045,
+            0.165,
+            0.045
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.285,
+            0.38
+          ],
+          "halfExtents": [
+            0.42,
+            0.24,
+            0.05
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "s-chair"
+    },
+    {
+      "node": "furniture.trunk",
+      "body": "fixed",
+      "position": [
+        10.85,
+        0.23,
+        0.98
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.62,
+            0.23,
+            0.55
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "trunk"
+    },
+    {
+      "node": "furniture.bin",
+      "body": "fixed",
+      "position": [
+        10.61,
+        0.22,
+        5.33
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.36,
+            0.22,
+            0.36
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "bin"
+    },
+    {
+      "node": "furniture.s-bench",
+      "body": "fixed",
+      "position": [
+        15.32,
+        0.215,
+        5.0
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.42,
+            0.215,
+            0.79
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "s-bench"
+    },
+    {
+      "node": "furniture.sofa",
+      "body": "fixed",
+      "position": [
+        0.76,
+        0.215,
+        8.95
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.62,
+            0.215,
+            1.95
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.57,
+            0.455,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.24,
+            1.95
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.05,
+            0.31,
+            -1.87
+          ],
+          "halfExtents": [
+            0.57,
+            0.095,
+            0.08
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.05,
+            0.31,
+            1.87
+          ],
+          "halfExtents": [
+            0.57,
+            0.095,
+            0.08
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "sofa"
+    },
+    {
+      "node": "furniture.ottoman",
+      "body": "fixed",
+      "position": [
+        4.975,
+        0.2,
+        6.865
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.665,
+            0.2,
+            0.535
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "ottoman"
+    },
+    {
+      "node": "furniture.console",
+      "body": "fixed",
+      "position": [
+        4.965,
+        0.23,
+        11.31
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.885,
+            0.23,
+            0.52
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "console"
+    },
+    {
+      "node": "furniture.shoe-bench",
+      "body": "fixed",
+      "position": [
+        6.66,
+        0.22,
+        7.11
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.5,
+            0.22,
+            0.91
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "shoe-bench"
+    },
+    {
+      "node": "furniture.pouffe",
+      "body": "fixed",
+      "position": [
+        9.34,
+        0.22,
+        7.09
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.4,
+            0.22,
+            0.45
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "pouffe"
+    },
+    {
+      "node": "furniture.rack",
+      "body": "fixed",
+      "position": [
+        6.65,
+        0.22,
+        11.34
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.45,
+            0.22,
+            0.45
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "rack"
+    },
+    {
+      "node": "furniture.bin-h",
+      "body": "fixed",
+      "position": [
+        9.42,
+        0.23,
+        10.55
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.39,
+            0.23,
+            0.4
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "bin-h"
+    },
+    {
+      "node": "furniture.bed",
+      "body": "fixed",
+      "position": [
+        14.9,
+        0.24,
+        10.9
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.9,
+            0.24,
+            0.93
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.48,
+            0.88
+          ],
+          "halfExtents": [
+            0.9,
+            0.24,
+            0.05
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "bed"
+    },
+    {
+      "node": "furniture.chest",
+      "body": "fixed",
+      "position": [
+        11.085,
+        0.23,
+        11.19
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.825,
+            0.23,
+            0.54
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "chest"
+    },
+    {
+      "node": "furniture.pouf",
+      "body": "fixed",
+      "position": [
+        15.18,
+        0.215,
+        7.02
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.52,
+            0.215,
+            0.54
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "pouf"
+    },
+    {
+      "node": "furniture.nightstand",
+      "body": "fixed",
+      "position": [
+        10.735,
+        0.22,
+        6.77
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.465,
+            0.22,
+            0.53
+          ]
+        }
+      ],
+      "role": "furniture",
+      "furniture": "nightstand"
+    },
+    {
+      "node": "item.pretzel",
+      "body": "sensor",
+      "position": [
+        4.46,
+        0.11,
+        5.25
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "kitchen-1",
+      "item": "pretzel"
+    },
+    {
+      "node": "item.lemon",
+      "body": "sensor",
+      "position": [
+        0.73,
+        0.55,
+        4.94
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "kitchen-2",
+      "item": "lemon"
+    },
+    {
+      "node": "cover.kitchen-3",
+      "body": "dynamic",
+      "position": [
+        1.61,
+        1.17,
+        0.79
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.26,
+            0.25,
+            0.22
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "kitchen-3",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.26,
+          0.25,
+          0.22
+        ]
+      }
+    },
+    {
+      "node": "item.red-sock",
+      "body": "sensor",
+      "position": [
+        1.61,
+        1.03,
+        0.36
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "kitchen-3",
+      "item": "red-sock"
+    },
+    {
+      "node": "cover.kitchen-4",
+      "body": "dynamic",
+      "position": [
+        5.16,
+        0.63,
+        0.7
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "kitchen-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.tea-cup",
+      "body": "sensor",
+      "position": [
+        5.16,
+        0.55,
+        0.7
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "kitchen-4",
+      "item": "tea-cup"
+    },
+    {
+      "node": "item.apple",
+      "body": "sensor",
+      "position": [
+        6.63,
+        0.11,
+        4.36
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "dining-1",
+      "item": "apple"
+    },
+    {
+      "node": "item.donut",
+      "body": "sensor",
+      "position": [
+        9.36,
+        0.51,
+        4.94
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "dining-2",
+      "item": "donut"
+    },
+    {
+      "node": "item.pear",
+      "body": "sensor",
+      "position": [
+        9.38,
+        0.55,
+        1.12
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "dining-3",
+      "item": "pear"
+    },
+    {
+      "node": "cover.dining-4",
+      "body": "dynamic",
+      "position": [
+        6.65,
+        0.97,
+        0.52
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "dining-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.taco",
+      "body": "sensor",
+      "position": [
+        6.65,
+        0.89,
+        0.52
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "dining-4",
+      "item": "taco"
+    },
+    {
+      "node": "item.pencil",
+      "body": "sensor",
+      "position": [
+        11.33,
+        0.11,
+        5.34
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "study-1",
+      "item": "pencil"
+    },
+    {
+      "node": "item.toy-car",
+      "body": "sensor",
+      "position": [
+        14.4,
+        0.11,
+        4.61
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "study-2",
+      "item": "toy-car"
+    },
+    {
+      "node": "item.book",
+      "body": "sensor",
+      "position": [
+        10.87,
+        0.57,
+        0.98
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "study-3",
+      "item": "book"
+    },
+    {
+      "node": "cover.study-4",
+      "body": "dynamic",
+      "position": [
+        15.2,
+        0.95,
+        0.67
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "study-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.blue-ball",
+      "body": "sensor",
+      "position": [
+        15.2,
+        0.87,
+        0.67
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "study-4",
+      "item": "blue-ball"
+    },
+    {
+      "node": "item.rope",
+      "body": "sensor",
+      "position": [
+        1.93,
+        0.11,
+        10.27
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "lounge-1",
+      "item": "rope"
+    },
+    {
+      "node": "item.bone",
+      "body": "sensor",
+      "position": [
+        4.99,
+        0.51,
+        6.89
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "lounge-2",
+      "item": "bone"
+    },
+    {
+      "node": "cover.lounge-3",
+      "body": "dynamic",
+      "position": [
+        0.81,
+        0.62,
+        8.65
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "lounge-3",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.yellow-duck",
+      "body": "sensor",
+      "position": [
+        0.81,
+        0.54,
+        8.65
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "lounge-3",
+      "item": "yellow-duck"
+    },
+    {
+      "node": "cover.lounge-4",
+      "body": "dynamic",
+      "position": [
+        5.16,
+        0.65,
+        11.3
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "lounge-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.gamepad",
+      "body": "sensor",
+      "position": [
+        5.16,
+        0.57,
+        11.3
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "lounge-4",
+      "item": "gamepad"
+    },
+    {
+      "node": "item.keys",
+      "body": "sensor",
+      "position": [
+        6.67,
+        0.11,
+        10.4
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "hall-1",
+      "item": "keys"
+    },
+    {
+      "node": "item.cap",
+      "body": "sensor",
+      "position": [
+        9.43,
+        0.11,
+        11.45
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "hall-2",
+      "item": "cap"
+    },
+    {
+      "node": "item.mitten",
+      "body": "sensor",
+      "position": [
+        9.34,
+        0.55,
+        7.1
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "hall-3",
+      "item": "mitten"
+    },
+    {
+      "node": "cover.hall-4",
+      "body": "dynamic",
+      "position": [
+        6.66,
+        0.63,
+        6.91
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "hall-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.trainer",
+      "body": "sensor",
+      "position": [
+        6.66,
+        0.55,
+        6.91
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "hall-4",
+      "item": "trainer"
+    },
+    {
+      "node": "item.moon",
+      "body": "sensor",
+      "position": [
+        11.6,
+        0.11,
+        6.81
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "bedroom-1",
+      "item": "moon"
+    },
+    {
+      "node": "item.teddy",
+      "body": "sensor",
+      "position": [
+        11.08,
+        0.57,
+        11.19
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "bedroom-2",
+      "item": "teddy"
+    },
+    {
+      "node": "item.comb",
+      "body": "sensor",
+      "position": [
+        15.15,
+        0.54,
+        7.03
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "bedroom-3",
+      "item": "comb"
+    },
+    {
+      "node": "cover.bedroom-4",
+      "body": "dynamic",
+      "position": [
+        15.15,
+        0.67,
+        11.14
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "halfExtents": [
+            0.28,
+            0.065,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            -0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        },
+        {
+          "shape": "cuboid",
+          "center": [
+            0.23,
+            -0.065,
+            0.0
+          ],
+          "halfExtents": [
+            0.05,
+            0.125,
+            0.28
+          ]
+        }
+      ],
+      "role": "cover",
+      "slot": "bedroom-4",
+      "visibilityBox": {
+        "shape": "cuboid",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "halfExtents": [
+          0.28,
+          0.19,
+          0.28
+        ]
+      }
+    },
+    {
+      "node": "item.plush-carrot",
+      "body": "sensor",
+      "position": [
+        15.15,
+        0.59,
+        11.14
+      ],
+      "colliders": [
+        {
+          "shape": "cuboid",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halfExtents": [
+            0.13,
+            0.11,
+            0.13
+          ]
+        }
+      ],
+      "role": "item",
+      "slot": "bedroom-4",
+      "item": "plush-carrot"
+    }
+  ]
+}

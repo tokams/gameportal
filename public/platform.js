@@ -41,7 +41,7 @@ document.addEventListener('touchmove',event=>{
 
 export function mount(controllers,bundle,invitation) {
   let t,view,timer,leaving=false;
-  let activeGame,garage,loadingRace,pending;
+  let activeGame,phoneSetup,loadingRace,pending;
   function receive(v) {
     pending=v;
     if(v.game!=='race' || controllers.race)return render(v);
@@ -120,7 +120,7 @@ export function mount(controllers,bundle,invitation) {
     screen.onclick=null;
     if(leaving && reason==='ended') return location.replace('/join');
     pending=view=null;
-    garage?.destroy();garage=null;
+    phoneSetup?.destroy();phoneSetup=null;
     connection.hidden=true;
     connection.replaceChildren();
     screen.inert=false;
@@ -211,14 +211,16 @@ export function mount(controllers,bundle,invitation) {
     }
     if(speaker && !previous) startMusic().catch(error=>console.error('Music unavailable',error));
     if(!phone) localStorage.setItem('gameportal.locale',v.locale);
-    if(phone && !v.match && v.game==='race' && v.self){
+    if(previous?.game!==v.game){phoneSetup?.destroy();phoneSetup=null;}
+    const setup=controllers[v.game]?.phoneSetup;
+    if(phone && !v.match && setup && v.self){
       activeGame?.destroy();
       activeGame=null;
       screen.onclick=null;
-      garage??=controllers.race.garage({screen,action});
-      return garage.render(v,t);
+      phoneSetup??=setup({screen,action});
+      return phoneSetup.render(v,t);
     }
-    garage?.destroy();garage=null;
+    phoneSetup?.destroy();phoneSetup=null;
     if(v.match) {
       screen.onclick=null;
       if(!previous?.match) tv?.hide();

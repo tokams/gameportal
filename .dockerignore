@@ -11,6 +11,7 @@
 !tests/
 !tests/*.ts
 !tests/race-physics.mjs
+!tests/snout-physics.mjs
 !tests/world.mjs
 !tests/tower-*.test.mjs
 !worlds/

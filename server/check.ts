@@ -9,7 +9,7 @@ for(const directory of ['./admin/','../games/category-rush/server/studio/']){
 const bundle=catalogs(games);
 bundle.race=catalog('race');
 const root=new URL('../public/',import.meta.url);
-const sources=[...readdirSync(root),...readdirSync(new URL('tower/',root)).map(file=>'tower/'+file)];
+const sources=[...readdirSync(root),...['tower','snout'].flatMap(dir=>readdirSync(new URL(dir+'/',root)).map(file=>dir+'/'+file))];
 for(const file of sources.filter(f=>f.endsWith('.js')||f==='index.html')){
   const source=readFileSync(new URL(file,root),'utf8');
   for(const [,id] of source.matchAll(/\bt\('([\w.]+)'(?=[,)])/g)){

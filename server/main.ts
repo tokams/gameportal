@@ -38,6 +38,11 @@ function readAssets(directory: URL, prefix: string) {
     .map(({name}) => [prefix + name, readFileSync(new URL(name, directory))]));
 }
 const files = readAssets(root, '/');
+const snoutAssets=readAssets(new URL('snout/',root),'/snout/');
+const three=new URL(import.meta.resolve('three'));
+for(const name of ['three.core.min.js','three.module.min.js'])
+  snoutAssets.set('/snout/'+name,readFileSync(new URL(name,three)));
+snoutAssets.set('/snout/LICENSE.txt',readFileSync(new URL('../LICENSE',three)));
 const towerAssets = readAssets(new URL('tower/',root),'/tower/');
 // The shared game renders server frames. Only the standalone tools run Rapier in the browser.
 const raceAssets = new Set([
@@ -99,7 +104,7 @@ export function createPortal(origin: string, revision: string, modules:Game[],op
     if (path === '/ready') return res.writeHead(200, {'Content-Type':'application/json'})
       .end(JSON.stringify({ service:'gameportal', revision }));
     let file = path === '/' || path === '/join' ? '/index.html' : path;
-    let assets = path.startsWith('/tower/')?towerAssets:files;
+    let assets = path.startsWith('/snout/')?snoutAssets:path.startsWith('/tower/')?towerAssets:files;
     if (allowRace && path.startsWith('/fjord-run/')) {
       if (!allowTools && !raceAssets.has(path)) return res.writeHead(404).end();
       if (path==='/fjord-run/catalog.json')

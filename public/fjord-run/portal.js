@@ -5,7 +5,7 @@ import {miniature} from './miniature.js';
 import {portrait} from './portrait.js';
 import {colours,controller} from './garage.js';
 import {television} from './television.js';
-export {garage} from './garage.js';
+export {garage as phoneSetup} from './garage.js';
 
 const styles=document.createElement('link');
 styles.rel='stylesheet';

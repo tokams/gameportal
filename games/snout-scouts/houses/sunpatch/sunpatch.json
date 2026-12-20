@@ -1,0 +1,1702 @@
+{
+  "id": "sunpatch",
+  "revision": 1,
+  "en": "Sunpatch House",
+  "pl": "Słoneczny dom",
+  "w": 16,
+  "d": 12,
+  "wallHeight": 2.7,
+  "wallThickness": 0.12,
+  "doorHeight": 2.1,
+  "rooms": [
+    {
+      "id": "kitchen",
+      "en": "Kitchen",
+      "pl": "Kuchnia",
+      "x": 0,
+      "z": 0,
+      "w": 6,
+      "d": 6
+    },
+    {
+      "id": "dining",
+      "en": "Dining room",
+      "pl": "Jadalnia",
+      "x": 6,
+      "z": 0,
+      "w": 4,
+      "d": 6
+    },
+    {
+      "id": "study",
+      "en": "Study",
+      "pl": "Gabinet",
+      "x": 10,
+      "z": 0,
+      "w": 6,
+      "d": 6
+    },
+    {
+      "id": "lounge",
+      "en": "Lounge",
+      "pl": "Salon",
+      "x": 0,
+      "z": 6,
+      "w": 6,
+      "d": 6
+    },
+    {
+      "id": "hall",
+      "en": "Hall",
+      "pl": "Przedpokój",
+      "x": 6,
+      "z": 6,
+      "w": 4,
+      "d": 6
+    },
+    {
+      "id": "bedroom",
+      "en": "Bedroom",
+      "pl": "Sypialnia",
+      "x": 10,
+      "z": 6,
+      "w": 6,
+      "d": 6
+    }
+  ],
+  "doors": [
+    {
+      "a": "kitchen",
+      "b": "dining",
+      "x": 6,
+      "z": 3,
+      "axis": "z",
+      "width": 1.6
+    },
+    {
+      "a": "dining",
+      "b": "study",
+      "x": 10,
+      "z": 3,
+      "axis": "z",
+      "width": 1.6
+    },
+    {
+      "a": "lounge",
+      "b": "hall",
+      "x": 6,
+      "z": 9,
+      "axis": "z",
+      "width": 1.6
+    },
+    {
+      "a": "hall",
+      "b": "bedroom",
+      "x": 10,
+      "z": 9,
+      "axis": "z",
+      "width": 1.6
+    },
+    {
+      "a": "kitchen",
+      "b": "lounge",
+      "x": 3,
+      "z": 6,
+      "axis": "x",
+      "width": 1.6
+    },
+    {
+      "a": "dining",
+      "b": "hall",
+      "x": 8,
+      "z": 6,
+      "axis": "x",
+      "width": 1.6
+    },
+    {
+      "a": "study",
+      "b": "bedroom",
+      "x": 13,
+      "z": 6,
+      "axis": "x",
+      "width": 1.6
+    }
+  ],
+  "spawns": [
+    {
+      "x": 7.53,
+      "z": 7.38,
+      "yaw": 0
+    },
+    {
+      "x": 8.47,
+      "z": 7.38,
+      "yaw": 0
+    },
+    {
+      "x": 7.53,
+      "z": 8.46,
+      "yaw": 0
+    },
+    {
+      "x": 8.47,
+      "z": 8.46,
+      "yaw": 0
+    },
+    {
+      "x": 7.53,
+      "z": 9.54,
+      "yaw": 0
+    },
+    {
+      "x": 8.47,
+      "z": 9.54,
+      "yaw": 0
+    },
+    {
+      "x": 7.53,
+      "z": 10.62,
+      "yaw": 0
+    },
+    {
+      "x": 8.47,
+      "z": 10.62,
+      "yaw": 0
+    }
+  ],
+  "furniture": [
+    {
+      "id": "counter",
+      "room": "kitchen",
+      "name": "Counter",
+      "x": 0.14,
+      "z": 0.14,
+      "w": 2,
+      "d": 1.04,
+      "h": 0.92,
+      "color": "#539E97",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 0.14,
+          "y": 0,
+          "z": 0.14,
+          "w": 2,
+          "d": 1.04,
+          "h": 0.92
+        }
+      ]
+    },
+    {
+      "id": "stool",
+      "room": "kitchen",
+      "name": "Step stool",
+      "x": 0.25,
+      "z": 1.23,
+      "w": 0.86,
+      "d": 0.86,
+      "h": 0.46,
+      "color": "#E9AE49",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 0.25,
+          "y": 0,
+          "z": 1.23,
+          "w": 0.86,
+          "d": 0.86,
+          "h": 0.46
+        }
+      ]
+    },
+    {
+      "id": "cart",
+      "room": "kitchen",
+      "name": "Tea cart",
+      "x": 3.96,
+      "z": 0.16,
+      "w": 1.86,
+      "d": 1.06,
+      "h": 0.44,
+      "color": "#BD7947",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 3.96,
+          "y": 0,
+          "z": 0.16,
+          "w": 1.86,
+          "d": 1.06,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "k-chair",
+      "room": "kitchen",
+      "name": "Kitchen chair",
+      "x": 0.16,
+      "z": 4.4,
+      "w": 1.02,
+      "d": 1.04,
+      "h": 0.44,
+      "color": "#5986AF",
+      "shape": "chair",
+      "front": "E",
+      "boxes": [
+        {
+          "x": 0.16,
+          "y": 0.35,
+          "z": 4.4,
+          "w": 1.02,
+          "d": 1.04,
+          "h": 0.09
+        },
+        {
+          "x": 0.19,
+          "y": 0,
+          "z": 4.43,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.35
+        },
+        {
+          "x": 0.19,
+          "y": 0,
+          "z": 5.32,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.35
+        },
+        {
+          "x": 1.06,
+          "y": 0,
+          "z": 4.43,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.35
+        },
+        {
+          "x": 1.06,
+          "y": 0,
+          "z": 5.32,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.35
+        },
+        {
+          "x": 0.16,
+          "y": 0.44,
+          "z": 4.4,
+          "w": 0.1,
+          "d": 1.04,
+          "h": 0.48
+        }
+      ]
+    },
+    {
+      "id": "crate",
+      "room": "kitchen",
+      "name": "Apple crate",
+      "x": 4.94,
+      "z": 4.64,
+      "w": 0.86,
+      "d": 1.1,
+      "h": 0.4,
+      "color": "#BD7947",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 4.94,
+          "y": 0,
+          "z": 4.64,
+          "w": 0.86,
+          "d": 1.1,
+          "h": 0.4
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "room": "dining",
+      "name": "Dining table",
+      "x": 6.12,
+      "z": 0.14,
+      "w": 1.06,
+      "d": 1.26,
+      "h": 0.78,
+      "color": "#BD7947",
+      "shape": "table",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 6.12,
+          "y": 0.69,
+          "z": 0.14,
+          "w": 1.06,
+          "d": 1.26,
+          "h": 0.09
+        },
+        {
+          "x": 6.15,
+          "y": 0,
+          "z": 0.17,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.69
+        },
+        {
+          "x": 6.15,
+          "y": 0,
+          "z": 1.28,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.69
+        },
+        {
+          "x": 7.06,
+          "y": 0,
+          "z": 0.17,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.69
+        },
+        {
+          "x": 7.06,
+          "y": 0,
+          "z": 1.28,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.69
+        }
+      ]
+    },
+    {
+      "id": "d-chair",
+      "room": "dining",
+      "name": "Dining chair",
+      "x": 6.2,
+      "z": 1.44,
+      "w": 0.88,
+      "d": 0.74,
+      "h": 0.41,
+      "color": "#539E97",
+      "shape": "chair",
+      "front": "N",
+      "boxes": [
+        {
+          "x": 6.2,
+          "y": 0.32,
+          "z": 1.44,
+          "w": 0.88,
+          "d": 0.74,
+          "h": 0.09
+        },
+        {
+          "x": 6.23,
+          "y": 0,
+          "z": 1.47,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.32
+        },
+        {
+          "x": 6.23,
+          "y": 0,
+          "z": 2.06,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.32
+        },
+        {
+          "x": 6.96,
+          "y": 0,
+          "z": 1.47,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.32
+        },
+        {
+          "x": 6.96,
+          "y": 0,
+          "z": 2.06,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.32
+        },
+        {
+          "x": 6.2,
+          "y": 0.41,
+          "z": 2.08,
+          "w": 0.88,
+          "d": 0.1,
+          "h": 0.48
+        }
+      ]
+    },
+    {
+      "id": "buffet",
+      "room": "dining",
+      "name": "Low sideboard",
+      "x": 8.86,
+      "z": 0.14,
+      "w": 1,
+      "d": 1.98,
+      "h": 0.44,
+      "color": "#5986AF",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 8.86,
+          "y": 0,
+          "z": 0.14,
+          "w": 1,
+          "d": 1.98,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "stool-d",
+      "room": "dining",
+      "name": "Footstool",
+      "x": 8.94,
+      "z": 4.52,
+      "w": 0.84,
+      "d": 0.84,
+      "h": 0.4,
+      "color": "#E9AE49",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 8.94,
+          "y": 0,
+          "z": 4.52,
+          "w": 0.84,
+          "d": 0.84,
+          "h": 0.4
+        }
+      ]
+    },
+    {
+      "id": "box-d",
+      "room": "dining",
+      "name": "Napkin chest",
+      "x": 6.18,
+      "z": 4.85,
+      "w": 0.86,
+      "d": 0.88,
+      "h": 0.45,
+      "color": "#EB775E",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 6.18,
+          "y": 0,
+          "z": 4.85,
+          "w": 0.86,
+          "d": 0.88,
+          "h": 0.45
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "room": "study",
+      "name": "Writing desk",
+      "x": 13.82,
+      "z": 0.15,
+      "w": 2,
+      "d": 1.04,
+      "h": 0.76,
+      "color": "#BD7947",
+      "shape": "table",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 13.82,
+          "y": 0.67,
+          "z": 0.15,
+          "w": 2,
+          "d": 1.04,
+          "h": 0.09
+        },
+        {
+          "x": 13.85,
+          "y": 0,
+          "z": 0.18,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.67
+        },
+        {
+          "x": 13.85,
+          "y": 0,
+          "z": 1.07,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.67
+        },
+        {
+          "x": 15.7,
+          "y": 0,
+          "z": 0.18,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.67
+        },
+        {
+          "x": 15.7,
+          "y": 0,
+          "z": 1.07,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.67
+        }
+      ]
+    },
+    {
+      "id": "s-chair",
+      "room": "study",
+      "name": "Desk chair",
+      "x": 13.99,
+      "z": 1.25,
+      "w": 0.84,
+      "d": 0.86,
+      "h": 0.42,
+      "color": "#E9AE49",
+      "shape": "chair",
+      "front": "N",
+      "boxes": [
+        {
+          "x": 13.99,
+          "y": 0.33,
+          "z": 1.25,
+          "w": 0.84,
+          "d": 0.86,
+          "h": 0.09
+        },
+        {
+          "x": 14.02,
+          "y": 0,
+          "z": 1.28,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.33
+        },
+        {
+          "x": 14.02,
+          "y": 0,
+          "z": 1.99,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.33
+        },
+        {
+          "x": 14.71,
+          "y": 0,
+          "z": 1.28,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.33
+        },
+        {
+          "x": 14.71,
+          "y": 0,
+          "z": 1.99,
+          "w": 0.09,
+          "d": 0.09,
+          "h": 0.33
+        },
+        {
+          "x": 13.99,
+          "y": 0.42,
+          "z": 2.01,
+          "w": 0.84,
+          "d": 0.1,
+          "h": 0.48
+        }
+      ]
+    },
+    {
+      "id": "trunk",
+      "room": "study",
+      "name": "Map chest",
+      "x": 10.23,
+      "z": 0.43,
+      "w": 1.24,
+      "d": 1.1,
+      "h": 0.46,
+      "color": "#539E97",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 10.23,
+          "y": 0,
+          "z": 0.43,
+          "w": 1.24,
+          "d": 1.1,
+          "h": 0.46
+        }
+      ]
+    },
+    {
+      "id": "bin",
+      "room": "study",
+      "name": "Paper bin",
+      "x": 10.25,
+      "z": 4.97,
+      "w": 0.72,
+      "d": 0.72,
+      "h": 0.44,
+      "color": "#5986AF",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 10.25,
+          "y": 0,
+          "z": 4.97,
+          "w": 0.72,
+          "d": 0.72,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "s-bench",
+      "room": "study",
+      "name": "Window seat",
+      "x": 14.9,
+      "z": 4.21,
+      "w": 0.84,
+      "d": 1.58,
+      "h": 0.43,
+      "color": "#9E88BD",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 14.9,
+          "y": 0,
+          "z": 4.21,
+          "w": 0.84,
+          "d": 1.58,
+          "h": 0.43
+        }
+      ]
+    },
+    {
+      "id": "sofa",
+      "room": "lounge",
+      "name": "Coral sofa",
+      "x": 0.14,
+      "z": 7,
+      "w": 1.24,
+      "d": 3.9,
+      "h": 0.43,
+      "color": "#EB775E",
+      "shape": "sofa",
+      "front": "E",
+      "boxes": [
+        {
+          "x": 0.14,
+          "y": 0,
+          "z": 7,
+          "w": 1.24,
+          "d": 3.9,
+          "h": 0.43
+        },
+        {
+          "x": 0.14,
+          "y": 0.43,
+          "z": 7,
+          "w": 0.1,
+          "d": 3.9,
+          "h": 0.48
+        },
+        {
+          "x": 0.24,
+          "y": 0.43,
+          "z": 7,
+          "w": 1.14,
+          "d": 0.16,
+          "h": 0.19
+        },
+        {
+          "x": 0.24,
+          "y": 0.43,
+          "z": 10.74,
+          "w": 1.14,
+          "d": 0.16,
+          "h": 0.19
+        }
+      ]
+    },
+    {
+      "id": "ottoman",
+      "room": "lounge",
+      "name": "Ottoman",
+      "x": 4.31,
+      "z": 6.33,
+      "w": 1.33,
+      "d": 1.07,
+      "h": 0.4,
+      "color": "#E9AE49",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 4.31,
+          "y": 0,
+          "z": 6.33,
+          "w": 1.33,
+          "d": 1.07,
+          "h": 0.4
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "room": "lounge",
+      "name": "TV bench",
+      "x": 4.08,
+      "z": 10.79,
+      "w": 1.77,
+      "d": 1.04,
+      "h": 0.46,
+      "color": "#539E97",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 4.08,
+          "y": 0,
+          "z": 10.79,
+          "w": 1.77,
+          "d": 1.04,
+          "h": 0.46
+        }
+      ]
+    },
+    {
+      "id": "shoe-bench",
+      "room": "hall",
+      "name": "Shoe bench",
+      "x": 6.16,
+      "z": 6.2,
+      "w": 1,
+      "d": 1.82,
+      "h": 0.44,
+      "color": "#5986AF",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 6.16,
+          "y": 0,
+          "z": 6.2,
+          "w": 1,
+          "d": 1.82,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "pouffe",
+      "room": "hall",
+      "name": "Pouffe",
+      "x": 8.94,
+      "z": 6.64,
+      "w": 0.8,
+      "d": 0.9,
+      "h": 0.44,
+      "color": "#EB775E",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 8.94,
+          "y": 0,
+          "z": 6.64,
+          "w": 0.8,
+          "d": 0.9,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "rack",
+      "room": "hall",
+      "name": "Boot rack",
+      "x": 6.2,
+      "z": 10.89,
+      "w": 0.9,
+      "d": 0.9,
+      "h": 0.44,
+      "color": "#539E97",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 6.2,
+          "y": 0,
+          "z": 10.89,
+          "w": 0.9,
+          "d": 0.9,
+          "h": 0.44
+        }
+      ]
+    },
+    {
+      "id": "bin-h",
+      "room": "hall",
+      "name": "Umbrella box",
+      "x": 9.03,
+      "z": 10.15,
+      "w": 0.78,
+      "d": 0.8,
+      "h": 0.46,
+      "color": "#BD7947",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 9.03,
+          "y": 0,
+          "z": 10.15,
+          "w": 0.78,
+          "d": 0.8,
+          "h": 0.46
+        }
+      ]
+    },
+    {
+      "id": "bed",
+      "room": "bedroom",
+      "name": "Low bed",
+      "x": 14,
+      "z": 9.97,
+      "w": 1.8,
+      "d": 1.86,
+      "h": 0.48,
+      "color": "#5986AF",
+      "shape": "bed",
+      "front": "N",
+      "boxes": [
+        {
+          "x": 14,
+          "y": 0,
+          "z": 9.97,
+          "w": 1.8,
+          "d": 1.86,
+          "h": 0.48
+        },
+        {
+          "x": 14,
+          "y": 0.48,
+          "z": 11.73,
+          "w": 1.8,
+          "d": 0.1,
+          "h": 0.48
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "room": "bedroom",
+      "name": "Blanket box",
+      "x": 10.26,
+      "z": 10.65,
+      "w": 1.65,
+      "d": 1.08,
+      "h": 0.46,
+      "color": "#BD7947",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 10.26,
+          "y": 0,
+          "z": 10.65,
+          "w": 1.65,
+          "d": 1.08,
+          "h": 0.46
+        }
+      ]
+    },
+    {
+      "id": "pouf",
+      "room": "bedroom",
+      "name": "Knitted pouffe",
+      "x": 14.66,
+      "z": 6.48,
+      "w": 1.04,
+      "d": 1.08,
+      "h": 0.43,
+      "color": "#539E97",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 14.66,
+          "y": 0,
+          "z": 6.48,
+          "w": 1.04,
+          "d": 1.08,
+          "h": 0.43
+        }
+      ]
+    },
+    {
+      "id": "nightstand",
+      "room": "bedroom",
+      "name": "Nightstand",
+      "x": 10.27,
+      "z": 6.24,
+      "w": 0.93,
+      "d": 1.06,
+      "h": 0.44,
+      "color": "#E9AE49",
+      "shape": "solid",
+      "front": "S",
+      "boxes": [
+        {
+          "x": 10.27,
+          "y": 0,
+          "z": 6.24,
+          "w": 0.93,
+          "d": 1.06,
+          "h": 0.44
+        }
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "kitchen-1",
+      "room": "kitchen",
+      "x": 4.46,
+      "y": 0,
+      "z": 5.25,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "pretzel"
+    },
+    {
+      "id": "kitchen-2",
+      "room": "kitchen",
+      "x": 0.73,
+      "y": 0.44,
+      "z": 4.94,
+      "tier": 2,
+      "support": "k-chair",
+      "cover": null,
+      "route": [
+        "k-chair"
+      ],
+      "item": "lemon"
+    },
+    {
+      "id": "kitchen-3",
+      "room": "kitchen",
+      "x": 1.61,
+      "y": 0.92,
+      "z": 0.36,
+      "tier": 3,
+      "support": "counter",
+      "cover": {
+        "name": "Flour bag",
+        "color": "#E9D4A0",
+        "kind": "behind",
+        "x": 1.35,
+        "y": 0.92,
+        "z": 0.57,
+        "w": 0.52,
+        "d": 0.44,
+        "h": 0.5,
+        "boxes": [
+          {
+            "x": 1.35,
+            "y": 0.92,
+            "z": 0.57,
+            "w": 0.52,
+            "d": 0.44,
+            "h": 0.5
+          }
+        ]
+      },
+      "route": [
+        "stool",
+        "counter"
+      ],
+      "item": "red-sock"
+    },
+    {
+      "id": "kitchen-4",
+      "room": "kitchen",
+      "x": 5.16,
+      "y": 0.44,
+      "z": 0.7,
+      "tier": 3,
+      "support": "cart",
+      "cover": {
+        "name": "Tea cosy",
+        "color": "#EB775E",
+        "kind": "over",
+        "x": 4.88,
+        "y": 0.44,
+        "z": 0.42,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 4.88,
+            "y": 0.69,
+            "z": 0.42,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 4.88,
+            "y": 0.44,
+            "z": 0.42,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 5.34,
+            "y": 0.44,
+            "z": 0.42,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "cart"
+      ],
+      "item": "tea-cup"
+    },
+    {
+      "id": "dining-1",
+      "room": "dining",
+      "x": 6.63,
+      "y": 0,
+      "z": 4.36,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "apple"
+    },
+    {
+      "id": "dining-2",
+      "room": "dining",
+      "x": 9.36,
+      "y": 0.4,
+      "z": 4.94,
+      "tier": 2,
+      "support": "stool-d",
+      "cover": null,
+      "route": [
+        "stool-d"
+      ],
+      "item": "donut"
+    },
+    {
+      "id": "dining-3",
+      "room": "dining",
+      "x": 9.38,
+      "y": 0.44,
+      "z": 1.12,
+      "tier": 2,
+      "support": "buffet",
+      "cover": null,
+      "route": [
+        "buffet"
+      ],
+      "item": "pear"
+    },
+    {
+      "id": "dining-4",
+      "room": "dining",
+      "x": 6.65,
+      "y": 0.78,
+      "z": 0.52,
+      "tier": 3,
+      "support": "table",
+      "cover": {
+        "name": "Serving dome",
+        "color": "#E9AE49",
+        "kind": "over",
+        "x": 6.37,
+        "y": 0.78,
+        "z": 0.24,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 6.37,
+            "y": 1.03,
+            "z": 0.24,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 6.37,
+            "y": 0.78,
+            "z": 0.24,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 6.83,
+            "y": 0.78,
+            "z": 0.24,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "d-chair",
+        "table"
+      ],
+      "item": "taco"
+    },
+    {
+      "id": "study-1",
+      "room": "study",
+      "x": 11.33,
+      "y": 0,
+      "z": 5.34,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "pencil"
+    },
+    {
+      "id": "study-2",
+      "room": "study",
+      "x": 14.4,
+      "y": 0,
+      "z": 4.61,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "toy-car"
+    },
+    {
+      "id": "study-3",
+      "room": "study",
+      "x": 10.87,
+      "y": 0.46,
+      "z": 0.98,
+      "tier": 2,
+      "support": "trunk",
+      "cover": null,
+      "route": [
+        "trunk"
+      ],
+      "item": "book"
+    },
+    {
+      "id": "study-4",
+      "room": "study",
+      "x": 15.2,
+      "y": 0.76,
+      "z": 0.67,
+      "tier": 3,
+      "support": "desk",
+      "cover": {
+        "name": "Cardboard box",
+        "color": "#E9AE49",
+        "kind": "over",
+        "x": 14.92,
+        "y": 0.76,
+        "z": 0.39,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 14.92,
+            "y": 1.01,
+            "z": 0.39,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 14.92,
+            "y": 0.76,
+            "z": 0.39,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 15.38,
+            "y": 0.76,
+            "z": 0.39,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "s-chair",
+        "desk"
+      ],
+      "item": "blue-ball"
+    },
+    {
+      "id": "lounge-1",
+      "room": "lounge",
+      "x": 1.93,
+      "y": 0,
+      "z": 10.27,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "rope"
+    },
+    {
+      "id": "lounge-2",
+      "room": "lounge",
+      "x": 4.99,
+      "y": 0.4,
+      "z": 6.89,
+      "tier": 2,
+      "support": "ottoman",
+      "cover": null,
+      "route": [
+        "ottoman"
+      ],
+      "item": "bone"
+    },
+    {
+      "id": "lounge-3",
+      "room": "lounge",
+      "x": 0.81,
+      "y": 0.43,
+      "z": 8.65,
+      "tier": 3,
+      "support": "sofa",
+      "cover": {
+        "name": "Teal cushion",
+        "color": "#1A9B97",
+        "kind": "over",
+        "x": 0.53,
+        "y": 0.43,
+        "z": 8.37,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 0.53,
+            "y": 0.68,
+            "z": 8.37,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 0.53,
+            "y": 0.43,
+            "z": 8.37,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 0.99,
+            "y": 0.43,
+            "z": 8.37,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "sofa"
+      ],
+      "item": "yellow-duck"
+    },
+    {
+      "id": "lounge-4",
+      "room": "lounge",
+      "x": 5.16,
+      "y": 0.46,
+      "z": 11.3,
+      "tier": 3,
+      "support": "console",
+      "cover": {
+        "name": "Woven basket",
+        "color": "#E9D4A0",
+        "kind": "over",
+        "x": 4.88,
+        "y": 0.46,
+        "z": 11.02,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 4.88,
+            "y": 0.71,
+            "z": 11.02,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 4.88,
+            "y": 0.46,
+            "z": 11.02,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 5.34,
+            "y": 0.46,
+            "z": 11.02,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "console"
+      ],
+      "item": "gamepad"
+    },
+    {
+      "id": "hall-1",
+      "room": "hall",
+      "x": 6.67,
+      "y": 0,
+      "z": 10.4,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "keys"
+    },
+    {
+      "id": "hall-2",
+      "room": "hall",
+      "x": 9.43,
+      "y": 0,
+      "z": 11.45,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "cap"
+    },
+    {
+      "id": "hall-3",
+      "room": "hall",
+      "x": 9.34,
+      "y": 0.44,
+      "z": 7.1,
+      "tier": 2,
+      "support": "pouffe",
+      "cover": null,
+      "route": [
+        "pouffe"
+      ],
+      "item": "mitten"
+    },
+    {
+      "id": "hall-4",
+      "room": "hall",
+      "x": 6.66,
+      "y": 0.44,
+      "z": 6.91,
+      "tier": 3,
+      "support": "shoe-bench",
+      "cover": {
+        "name": "Shoe box",
+        "color": "#E9AE49",
+        "kind": "over",
+        "x": 6.38,
+        "y": 0.44,
+        "z": 6.63,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 6.38,
+            "y": 0.69,
+            "z": 6.63,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 6.38,
+            "y": 0.44,
+            "z": 6.63,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 6.84,
+            "y": 0.44,
+            "z": 6.63,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "shoe-bench"
+      ],
+      "item": "trainer"
+    },
+    {
+      "id": "bedroom-1",
+      "room": "bedroom",
+      "x": 11.6,
+      "y": 0,
+      "z": 6.81,
+      "tier": 1,
+      "support": "floor",
+      "cover": null,
+      "route": [],
+      "item": "moon"
+    },
+    {
+      "id": "bedroom-2",
+      "room": "bedroom",
+      "x": 11.08,
+      "y": 0.46,
+      "z": 11.19,
+      "tier": 2,
+      "support": "chest",
+      "cover": null,
+      "route": [
+        "chest"
+      ],
+      "item": "teddy"
+    },
+    {
+      "id": "bedroom-3",
+      "room": "bedroom",
+      "x": 15.15,
+      "y": 0.43,
+      "z": 7.03,
+      "tier": 2,
+      "support": "pouf",
+      "cover": null,
+      "route": [
+        "pouf"
+      ],
+      "item": "comb"
+    },
+    {
+      "id": "bedroom-4",
+      "room": "bedroom",
+      "x": 15.15,
+      "y": 0.48,
+      "z": 11.14,
+      "tier": 3,
+      "support": "bed",
+      "cover": {
+        "name": "Lilac pillow",
+        "color": "#9E88BD",
+        "kind": "over",
+        "x": 14.87,
+        "y": 0.48,
+        "z": 10.86,
+        "w": 0.56,
+        "d": 0.56,
+        "h": 0.38,
+        "boxes": [
+          {
+            "x": 14.87,
+            "y": 0.73,
+            "z": 10.86,
+            "w": 0.56,
+            "d": 0.56,
+            "h": 0.13
+          },
+          {
+            "x": 14.87,
+            "y": 0.48,
+            "z": 10.86,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          },
+          {
+            "x": 15.33,
+            "y": 0.48,
+            "z": 10.86,
+            "w": 0.1,
+            "d": 0.56,
+            "h": 0.25
+          }
+        ]
+      },
+      "route": [
+        "bed"
+      ],
+      "item": "plush-carrot"
+    }
+  ],
+  "items": [
+    {
+      "id": "pretzel",
+      "en": "Pretzel",
+      "pl": "Precel"
+    },
+    {
+      "id": "lemon",
+      "en": "Lemon",
+      "pl": "Cytryna"
+    },
+    {
+      "id": "red-sock",
+      "en": "Red striped sock",
+      "pl": "Czerwona skarpetka w paski"
+    },
+    {
+      "id": "tea-cup",
+      "en": "Teacup",
+      "pl": "Filiżanka"
+    },
+    {
+      "id": "apple",
+      "en": "Apple",
+      "pl": "Jabłko"
+    },
+    {
+      "id": "donut",
+      "en": "Doughnut",
+      "pl": "Pączek"
+    },
+    {
+      "id": "pear",
+      "en": "Pear",
+      "pl": "Gruszka"
+    },
+    {
+      "id": "taco",
+      "en": "Taco",
+      "pl": "Taco"
+    },
+    {
+      "id": "pencil",
+      "en": "Pencil",
+      "pl": "Ołówek"
+    },
+    {
+      "id": "toy-car",
+      "en": "Toy car",
+      "pl": "Samochodzik"
+    },
+    {
+      "id": "book",
+      "en": "Book",
+      "pl": "Książka"
+    },
+    {
+      "id": "blue-ball",
+      "en": "Blue ball",
+      "pl": "Niebieska piłka"
+    },
+    {
+      "id": "rope",
+      "en": "Rope knot",
+      "pl": "Węzeł ze sznura"
+    },
+    {
+      "id": "bone",
+      "en": "Toy bone",
+      "pl": "Kość do zabawy"
+    },
+    {
+      "id": "yellow-duck",
+      "en": "Yellow rubber duck",
+      "pl": "Żółta gumowa kaczka"
+    },
+    {
+      "id": "gamepad",
+      "en": "Gamepad",
+      "pl": "Pad"
+    },
+    {
+      "id": "keys",
+      "en": "Keys",
+      "pl": "Klucze"
+    },
+    {
+      "id": "cap",
+      "en": "Cap",
+      "pl": "Czapka z daszkiem"
+    },
+    {
+      "id": "mitten",
+      "en": "Mitten",
+      "pl": "Rękawiczka"
+    },
+    {
+      "id": "trainer",
+      "en": "Sneaker",
+      "pl": "Trampek"
+    },
+    {
+      "id": "moon",
+      "en": "Crescent moon",
+      "pl": "Półksiężyc"
+    },
+    {
+      "id": "teddy",
+      "en": "Teddy bear",
+      "pl": "Miś"
+    },
+    {
+      "id": "comb",
+      "en": "Comb",
+      "pl": "Grzebień"
+    },
+    {
+      "id": "plush-carrot",
+      "en": "Plush carrot",
+      "pl": "Pluszowa marchewka"
+    }
+  ]
+}

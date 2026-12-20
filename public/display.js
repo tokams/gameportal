@@ -233,7 +233,7 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     act('roster').setAttribute('aria-label',t('players')+' '+v.players.length+' / '+v.capacity);
     const gate=find('.gate');
     gate.innerHTML=racing?'':canScan()?`<button class="steps" data-act="enlarge">
-      ${v.game==='tower-drop'?'<img class="plain-qr" alt="'+t('scan')+'">':'<span class="aperture"></span>'}<span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
+      ${['tower-drop','snout-scouts'].includes(v.game)?'<img class="plain-qr" alt="'+t('scan')+'">':'<span class="aperture"></span>'}<span class="plaque"><strong>${t('join')}</strong> · ${digits(v)} ↗</span></button>`:
       `<span class="plaque">${t('full')}</span>`;
     if(!gameLobby)placePlayers(find('.seats'),v,previous,t,avatar);
     else find('.seats').replaceChildren();
