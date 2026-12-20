@@ -269,6 +269,10 @@ export function display({screen,brand,button,avatar,controllers,action,speaker,j
     for(const key of ['setup','launch']){
       if(editorMarkup?.[key]!==markup[key])find('.editor .'+key).innerHTML=markup[key];
     }
+    if(editorMarkup?.launch!==markup.launch||editorMarkup.status!==markup.status){
+      find('.readiness [role=status] span').textContent=markup.status;
+    }
+    act('start').disabled=!markup.canStart;
     editorMarkup=markup;
     art??=preview(find('.preview'),game);
     art.render(projected,t,spec);

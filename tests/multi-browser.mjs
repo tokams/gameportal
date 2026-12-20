@@ -136,10 +136,8 @@ test('TV redemption, local invitations, remote play and recovery', {timeout:1100
     await click(a,'remove-3');
     await a.locator('#approve').click();
     await back(a);
-    await click(fourth,'roster');
-    await fourth.getByText(/Room 4 · This TV/).waitFor();
-    await back(fourth);
     await menu(fourth);
+    await fourth.getByText(/Room 4 · This TV/).waitFor();
     await click(fourth,'remove-4');
     await fourth.locator('#approve').click();
     await fourth.locator('.join-link').waitFor();

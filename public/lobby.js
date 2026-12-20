@@ -46,9 +46,9 @@ export function panel(spec,v,t,saving) {
     <div class="fields">${spec.rows.map(f=>row(f,v.host)).join('')}</div>
     `;
   const launch=`<div class="readiness">
-      <b role="status">${symbol('users')}${status}</b>${button('rules',symbol('book')+t('lobbyRules'))}</div>
-      ${startButton({...v,canStart:v.canStart&&!saving},t,symbol('go')+t('start'))}`;
-  return {setup,launch};
+      <b role="status">${symbol('users')}<span></span></b>${button('rules',symbol('book')+t('lobbyRules'))}</div>
+      ${startButton({canStart:false},t,symbol('go')+t('start'))}`;
+  return {setup,launch,status,canStart:v.canStart&&!saving};
 }
 
 export function picker(field,draft,t) {

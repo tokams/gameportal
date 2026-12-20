@@ -66,7 +66,7 @@ for(const locale of ['en','pl']) for(const classic of [false,true]) {
     await tv.locator('.lobby').getByText(translate('rush.title'),{exact:true}).waitFor();
     assert.ok(await tv.locator('.lobby .description').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
 
-    await tv.locator('#rush-timeMinus').focus();
+    await tv.locator('.editor:not([inert]) #rush-timeMinus').focus();
     await tv.keyboard.press('ArrowLeft');
     const clock=tv.locator('[data-row=time] output');
     await clock.filter({hasText:'15'}).waitFor();
